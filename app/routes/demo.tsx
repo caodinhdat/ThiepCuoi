@@ -1,5 +1,6 @@
 import { useLoaderData } from "react-router";
 import { demoWedding, isTemplate } from "../lib/wedding";
+import { RsvpForm } from "../components/RsvpForm";
 import { Invitation } from "../components/Invitation";
 export async function loader({request}: {request: Request}) {
   const t = new URL(request.url).searchParams.get("template");
@@ -12,4 +13,4 @@ export function meta() { return [
   {property:"og:description",content:"Trân trọng kính mời bạn chung vui · Thiệp mẫu"},
   {name:"robots",content:"noindex"}
 ]; }
-export default function Demo() { const {template}=useLoaderData<typeof loader>(); return <main className="public-invitation"><Invitation wedding={demoWedding} template={template}/></main>; }
+export default function Demo() { const {template}=useLoaderData<typeof loader>(); return <main className="public-invitation"><Invitation wedding={demoWedding} template={template} guestForm={<RsvpForm slug="demo" demo/>}/></main>; }

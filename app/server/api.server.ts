@@ -1,0 +1,48 @@
+import { initialDraft, parseDraft, parseRsvp, validSlug } from "../lib/lifecycle";
+import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses } from "./repository.server";
+import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
+const asObject=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
+export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile):Promise<Response>{
+ try{
+  const path=new URL(req.url).pathname;
+  if(!ready(req,env))return fail(503,"Pilot chưa được cấu hình.");
+  if(req.method!=="POST")return fail(405,"Phương thức không hỗ trợ.");
+  if(!sameOrigin(req))return fail(403,"Nguồn yêu cầu không hợp lệ.");
+  const ip=clientIp(req,env),db=env.DB!;
+  const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
+  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses)$/.exec(path);
+  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create"].includes(path))return fail(404,"Không tìm thấy.");
+  // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
+  await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
+  await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
+  if(guest){await checkLimit(env.WRITE_LIMIT,"invite:"+guest[1]);}
+  if(path==="/api/auth/logout")return json({ok:true},200,{"Set-Cookie":clearSession(req,env)});
+  if(path==="/api/auth/login"){
+   const b=asObject(await readJson(req));if(typeof b.code!=="string"||! /^[A-Za-z0-9_-]{43}$/.test(b.code))return fail(401,"Mã truy cập không hợp lệ.");
+   const owner=await getCreator(db,await digest(b.code));if(!owner)return fail(401,"Mã truy cập không hợp lệ.");
+   return json({ok:true},200,{"Set-Cookie":await makeSession(req,env,owner.id)});
+  }
+  if(guest){
+   const b=asObject(await readJson(req));if(typeof b.website!=="undefined"&&b.website!=="")return fail(400,"Phản hồi không hợp lệ.");
+   const r=parseRsvp(b);if(!r)return fail(400,"Kiểm tra tên, số người và lời chúc.");
+   if(!await verify(req,env,b.turnstileToken,guest[1]))return fail(403,"Không xác minh được. Vui lòng thử lại.");
+   return await addResponse(db,guest[1],r)?json({ok:true}):fail(409,"Thiệp đã đóng phản hồi hoặc đạt giới hạn.");
+  }
+  const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
+  await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
+  if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
+  const b=asObject(await readJson(req));
+  if(path==="/api/studio/create"){
+    const draft=b.draft===undefined?initialDraft():parseDraft(b.draft);if(!draft)return fail(400,"Nội dung thiệp chưa hợp lệ.");
+    const slug=await createInvite(db,owner,draft);return slug?json({slug},201):fail(409,"Đã đạt 20 thiệp trong pilot.");
+  }
+  if(!edit||!validSlug(edit[1]))return fail(404,"Không tìm thấy.");
+  const current=await ownerInvite(db,owner,edit[1]);if(!current)return fail(404,"Không tìm thấy.");
+  if(edit[2]==="responses")return json({responses:await responses(db,owner,edit[1]),total:current.responseCount});
+  if(!Number.isSafeInteger(b.revision)||b.revision!==current.revision)return fail(409,"Thiệp đã thay đổi. Tải lại trước khi lưu.");
+  const kind=edit[2] as "save"|"publish"|"unpublish";
+  const draft=kind==="save"?parseDraft(b.draft):null;if(kind==="save"&&!draft)return fail(400,"Nội dung thiệp chưa hợp lệ.");
+  if(!await mutateInvite(db,owner,edit[1],current.revision,kind,draft||undefined))return fail(409,"Thiệp đã thay đổi. Tải lại trước khi lưu.");
+  return json({revision:current.revision+1,published:kind==="publish"?true:kind==="unpublish"?false:current.published});
+ }catch(e){if(e instanceof HttpError)return fail(e.status,e.message);return fail(503,"Hệ thống tạm bận. Thử lại sau.")}
+}

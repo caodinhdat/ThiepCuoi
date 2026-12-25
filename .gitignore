@@ -21,3 +21,6 @@ worker-configuration.d.ts
 /test-results/
 .env.*
 !.env.example
+
+# Local pilot credentials (never commit)
+.pilot-owner.txt

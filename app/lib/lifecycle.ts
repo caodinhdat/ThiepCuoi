@@ -1,0 +1,30 @@
+import { demoWedding, isTemplate, type Wedding, type Template } from "./wedding";
+export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
+export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number };
+export type GuestResponse = { name: string; attendance: "yes" | "no"; guests: number; wish: string; createdAt: number };
+export const initialDraft = (): InvitationDraft => ({wedding: structuredClone(demoWedding), template:"do-son",rsvpEnabled:true});
+export const validSlug = (s: unknown): s is string => typeof s==="string" && /^[A-Za-z0-9_-]{22}$/.test(s);
+const object = (x: unknown): x is Record<string,unknown> => x!==null && typeof x==="object" && !Array.isArray(x);
+const text = (x: unknown, max: number, min=0): x is string => typeof x==="string" && x.trim().length>=min && x.length<=max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(x);
+const date = (x: unknown): x is string => {
+  if(typeof x!=="string" || !/^20\d{2}-\d{2}-\d{2}$/.test(x))return false;
+  const d=new Date(x+"T00:00:00Z");return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10)===x;
+};
+const time = (x:unknown): x is string => typeof x==="string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x);
+export function parseDraft(body: unknown): InvitationDraft | null {
+  if(!object(body)||typeof body.template!=="string"||!isTemplate(body.template)||typeof body.rsvpEnabled!=="boolean")return null;
+  const w=body.wedding;
+  if(!object(w)||!text(w.bride,60,1)||!text(w.groom,60,1)||!date(w.date)||!text(w.greeting,300,1)||!text(w.story,500))return null;
+  if(!Array.isArray(w.ceremonies)||w.ceremonies.length!==2)return null;
+  const parsed=w.ceremonies.map((c:unknown,i:number)=>{
+    if(!object(c)||!date(c.date)||!time(c.time)||!text(c.venue,100,1)||!text(c.address,200,1))return null;
+    return {side:i===0?"Nhà gái":"Nhà trai",date:c.date,time:c.time,venue:c.venue.trim(),address:c.address.trim()};
+  });
+  if(!parsed[0]||!parsed[1])return null;
+  return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]]}};
+}
+export function parseRsvp(body: unknown) {
+  if(!object(body)||!text(body.name,80,1)||!text(body.wish,240)||!["yes","no"].includes(String(body.attendance))||typeof body.attendance!=="string"||!Number.isInteger(body.guests)||typeof body.guests!=="number"||!Number.isSafeInteger(body.guests)||!text(body.requestId,36,36)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return null;
+  if(body.attendance==="yes"?(body.guests<1||body.guests>5):body.guests!==0)return null;
+  return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,requestId:body.requestId};
+}

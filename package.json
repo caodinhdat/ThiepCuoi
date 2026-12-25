@@ -12,7 +12,13 @@
     "postinstall": "wrangler types",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "export:demo": "npm run build && node scripts/export-demo.mjs"
+    "export:demo": "npm run build && node scripts/export-demo.mjs",
+    "test:worker": "node scripts/check-worker.mjs",
+    "preview:pilot": "npm run build && node scripts/preview-pilot.mjs",
+    "pilot:setup": "node scripts/setup-pilot.mjs",
+    "dev:pilot": "node scripts/dev-pilot.mjs",
+    "test:e2e:pilot": "playwright test -c playwright.pilot.config.ts",
+    "test:workerd": "node scripts/check-workerd.mjs"
   },
   "dependencies": {
     "isbot": "^5.1.36",
@@ -32,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "miniflare": "5.20261217.1",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "vite": "^8.0.3",

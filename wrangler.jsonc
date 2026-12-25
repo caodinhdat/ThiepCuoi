@@ -7,13 +7,32 @@
 	"name": "thiepcuoi",
 	"compatibility_date": "2026-12-17",
 	"main": "./workers/app.ts",
+    "workers_dev": false,
+    "preview_urls": false,
+    "ratelimits": [{"name":"READ_LIMIT","namespace_id":"732100","simple":{"limit":120,"period":60}}],
 	"vars": {
-		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare"
+		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare",
+        "PILOT_ENABLED": "0"
 	},
 	"observability": {
 		"enabled": true
 	},
-	"upload_source_maps": true
+	"upload_source_maps": true,
+    "env": {
+      "pilot": {
+        "workers_dev": false,
+        "preview_urls": false,
+        "vars": {"VALUE_FROM_CLOUDFLARE":"Hello from Cloudflare","PILOT_ENABLED":"0","LOCAL_PILOT":"0","ALLOWED_HOST":"","TURNSTILE_SITEKEY":""},
+        "d1_databases": [{"binding":"DB","database_name":"thiepcuoi-pilot","database_id":"00000000-0000-0000-0000-000000000000","migrations_dir":"migrations"}],
+        "ratelimits": [
+          {"name":"READ_LIMIT","namespace_id":"732101","simple":{"limit":120,"period":60}},
+          {"name":"LOGIN_LIMIT","namespace_id":"732102","simple":{"limit":6,"period":60}},
+          {"name":"WRITE_LIMIT","namespace_id":"732103","simple":{"limit":20,"period":60}},
+          {"name":"RSVP_LIMIT","namespace_id":"732104","simple":{"limit":8,"period":60}},
+          {"name":"GLOBAL_WRITE_LIMIT","namespace_id":"732105","simple":{"limit":180,"period":60}}
+        ]
+      }
+    }
 	/**
 	 * Smart Placement
 	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement

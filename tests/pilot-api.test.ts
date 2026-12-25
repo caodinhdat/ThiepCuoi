@@ -1,0 +1,130 @@
+import { beforeEach,afterEach,describe,it,expect,vi } from "vitest";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {handleApi} from "../app/server/api.server";
+import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
+import {initialDraft,parseDraft,parseRsvp} from "../app/lib/lifecycle";
+import {publicInvite} from "../app/server/repository.server";
+
+class TestDatabase {
+ sql=new DatabaseSync(":memory:");
+ count=0;
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"))}
+ prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
+  const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
+  return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
+ }
+}
+const codeA="a".repeat(43),codeB="b".repeat(43),idA="A".repeat(22),idB="B".repeat(22);
+const allow=():Limiter=>({limit:async()=>({success:true})});
+const deny=():Limiter=>({limit:async()=>({success:false})});
+let db:TestDatabase, env:PilotEnv, cookieA:string,cookieB:string;
+const origin="http://localhost:5173";
+const request=(path:string,body:unknown={},cookie?:string,headers:Record<string,string>={},base=origin)=>new Request(base+path,{method:"POST",headers:{"Origin":base,"Content-Type":"application/json",...(cookie?{"Cookie":cookie}:{}),...headers},body:typeof body==="string"?body:JSON.stringify(body)});
+const call=(path:string,body:unknown={},cookie?:string,headers:Record<string,string>={})=>handleApi(request(path,body,cookie,headers),env);
+const rsvp=(overrides:Record<string,unknown>={})=>({name:"Khách Mời",attendance:"yes",guests:2,wish:"Trăm năm hạnh phúc",requestId:crypto.randomUUID(),website:"",...overrides});
+async function create(cookie=cookieA){const r=await call("/api/studio/create",{},cookie);expect(r.status).toBe(201);return (await r.json() as {slug:string}).slug}
+async function publish(slug:string,revision=1,cookie=cookieA){return call("/api/studio/"+slug+"/publish",{revision},cookie)}
+beforeEach(async()=>{
+ db=new TestDatabase();
+ db.sql.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").run(idA,await digest(codeA));
+ db.sql.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").run(idB,await digest(codeB));
+ env={DB:db as unknown as D1Database,SESSION_SECRET:"fixture-secret-".repeat(4),PILOT_ENABLED:"1",LOCAL_PILOT:"1",READ_LIMIT:allow(),LOGIN_LIMIT:allow(),WRITE_LIMIT:allow(),RSVP_LIMIT:allow(),GLOBAL_WRITE_LIMIT:allow()};
+ cookieA=(await makeSession(request("/"),env,idA)).split(";")[0];cookieB=(await makeSession(request("/"),env,idB)).split(";")[0];
+});
+afterEach(()=>db.sql.close());
+describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
+ it("denies unauthenticated create, creates a private draft and keeps snapshots stable",async()=>{
+  expect((await call("/api/studio/create")).status).toBe(401);
+  const slug=await create();
+  expect(await publicInvite(env.DB!,slug)).toBeNull();
+  expect((await publish(slug)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.wedding.groom).toBe("Minh Quân");
+  const draft=initialDraft();draft.wedding.groom="Nguyễn Đặng Quốc Khánh";draft.template="dong-co";
+  expect((await call("/api/studio/"+slug+"/save",{draft,revision:2},cookieA)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.wedding.groom).toBe("Minh Quân");
+  expect((await publish(slug,2)).status).toBe(409);
+  expect((await publish(slug,3)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.wedding.groom).toBe(draft.wedding.groom);
+  expect((await publicInvite(env.DB!,slug))?.template).toBe("dong-co");
+  expect((await call("/api/studio/"+slug+"/unpublish",{revision:4},cookieA)).status).toBe(200);
+  expect(await publicInvite(env.DB!,slug)).toBeNull();
+ });
+ it("rejects cross-tenant writes and response reads",async()=>{
+  const slug=await create();
+  for(const kind of ["save","publish","unpublish","responses"])expect((await call("/api/studio/"+slug+"/"+kind,{revision:1,draft:initialDraft()},cookieB)).status).toBe(404)
+ });
+ it("validates login, uses secure production cookie and detects tampering or disabled owner",async()=>{
+  const bad=await call("/api/auth/login",{code:"q".repeat(43)});expect(bad.status).toBe(401);
+  const ok=await call("/api/auth/login",{code:codeA});expect(ok.status).toBe(200);expect(ok.headers.get("Set-Cookie")).toContain("HttpOnly");expect(ok.headers.get("Set-Cookie")).toContain("SameSite=Strict");
+  const prod=await makeSession(new Request("https://wedding.test"),{...env,LOCAL_PILOT:"0"},idA);expect(prod).toContain("__Host-hy=");expect(prod).toContain("; Secure");
+  const tamper=cookieA.replace(idA,idB);expect(await sessionOwner(request("/",{},tamper),env)).toBeNull();
+  db.sql.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(idA);
+  expect((await call("/api/studio/create",{},cookieA)).status).toBe(401);
+ });
+ it("owner cap is enforced by SQL, not the UI",async()=>{
+  for(let i=0;i<20;i++)await create();
+  expect((await call("/api/studio/create",{},cookieA)).status).toBe(409);
+  expect((await call("/api/studio/create",{},cookieB)).status).toBe(201);
+ });
+ it("accepts RSVP only on published enabled snapshots; retries do not duplicate, private responses only",async()=>{
+  const slug=await create();const path="/api/rsvp/"+slug;
+  expect((await call(path,rsvp())).status).toBe(409);
+  await publish(slug);
+  const r=rsvp();expect((await call(path,r)).status).toBe(200);expect((await call(path,r)).status).toBe(200);
+  expect((await call(path,rsvp({guests:99}))).status).toBe(400);
+  expect((await call(path,rsvp({website:"spam"}))).status).toBe(400);
+  const result=await call("/api/studio/"+slug+"/responses",{},cookieA);expect(result.status).toBe(200);
+  expect(await result.json()).toEqual({responses:[expect.objectContaining({name:r.name,wish:r.wish,guests:2})],total:1});
+  const off=initialDraft();off.rsvpEnabled=false;
+  await call("/api/studio/"+slug+"/save",{revision:2,draft:off},cookieA);await publish(slug,3);
+  expect((await call(path,rsvp())).status).toBe(409);
+  expect((await call("/api/studio/"+slug+"/responses",{},cookieB)).status).toBe(404)
+ });
+ it("caps guest submissions with a durable counter",async()=>{
+  const slug=await create();await publish(slug);
+  const stmt=db.sql.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at) VALUES (?,?,?,?,?,?,?)");
+  for(let i=0;i<500;i++)stmt.run(slug,String(i),"Fixture","yes",1,"",i);
+  expect((await call("/api/rsvp/"+slug,rsvp())).status).toBe(409);
+  expect(db.sql.prepare("SELECT response_count FROM invitations WHERE slug=?").get(slug)?.response_count).toBe(500)
+ });
+ it("rejects malformed fields, keeps display data as text and validates real calendar dates",async()=>{
+  const bad=initialDraft();bad.wedding.date="2027-02-30";
+  expect(parseDraft(bad)).toBeNull();expect(parseRsvp(rsvp({attendance:"no",guests:2}))).toBeNull();
+  const d=initialDraft();d.wedding.groom="'; DROP TABLE invitations; --";const slug=await create();
+  expect((await call("/api/studio/"+slug+"/save",{draft:d,revision:1},cookieA)).status).toBe(200);
+  await publish(slug,2);expect((await publicInvite(env.DB!,slug))?.wedding.groom).toBe(d.wedding.groom)
+ });
+});
+describe("quota and input boundary",()=>{
+ it("rejects cross-origin and oversized or unsupported bodies before D1",async()=>{
+  const start=db.count;
+  expect((await call("/api/studio/create",{},cookieA,{Origin:"https://evil.test"})).status).toBe(403);
+  expect((await call("/api/auth/login","x".repeat(17_000))).status).toBe(413);
+  expect((await call("/api/auth/login",{code:codeA},undefined,{"Content-Length":"999999"})).status).toBe(413);
+  expect((await call("/api/auth/login","{")).status).toBe(400);
+  expect((await call("/api/auth/login",{code:codeA},undefined,{"Content-Type":"text/plain"})).status).toBe(415);
+  expect(db.count).toBe(start);
+ });
+ it("rate limit precedes database and returns Retry-After; missing binding fails closed",async()=>{
+  const start=db.count;env.LOGIN_LIMIT=deny();
+  const r=await call("/api/auth/login",{code:codeA});expect(r.status).toBe(429);expect(r.headers.get("Retry-After")).toBe("60");expect(db.count).toBe(start);
+  env.LOGIN_LIMIT=allow();env.GLOBAL_WRITE_LIMIT=deny();expect((await call("/api/studio/create",{},cookieA)).status).toBe(429);expect(db.count).toBe(start);
+  env.GLOBAL_WRITE_LIMIT=undefined;expect((await call("/api/studio/create",{},cookieA)).status).toBe(503);expect(db.count).toBe(start);
+ });
+ it("challenge failure causes no D1 call; remote local bypass impossible",async()=>{
+  const prod={...env,LOCAL_PILOT:"1",ALLOWED_HOST:"wedding.test",TURNSTILE_SECRET:"fixture",TURNSTILE_SITEKEY:"fixture"};
+  expect(ready(new Request("https://other.test"),prod)).toBe(false);
+  const req=request("/api/rsvp/"+"a".repeat(22),rsvp(),undefined,{},"https://wedding.test");
+  const n=db.count;expect((await handleApi(req,prod,async()=>false)).status).toBe(403);expect(db.count).toBe(n);
+  const mock=vi.fn(async()=>Response.json({success:true,hostname:"wedding.test",action:"rsvp",cdata:"a".repeat(22)}));
+  expect(await verifyTurnstile(req,prod,"fake","a".repeat(22),mock)).toBe(true);
+  expect(await verifyTurnstile(req,prod,"fake","b".repeat(22),mock)).toBe(false);
+  const failFetch=async()=>Response.json({success:false});expect(await verifyTurnstile(req,prod,"fake","a".repeat(22),failFetch)).toBe(false);
+ });
+ it("session and API responses are not cached, security policy uses nonce",()=>{
+  const r=secured(Response.json({ok:true}),"fixtureNonce");
+  expect(r.headers.get("Cache-Control")).toBe("no-store");expect(r.headers.get("X-Frame-Options")).toBe("DENY");
+  expect(r.headers.get("Content-Security-Policy")).toContain("'nonce-fixtureNonce'");expect(r.headers.get("Content-Security-Policy")).not.toContain("'unsafe-eval'");
+ });
+});

@@ -10,7 +10,9 @@ Bán thiệp cưới online với album cho cặp đôi và studio/nhà in ở v
 - Giao diện khách có bìa ảnh full-width, phần lời mời, câu chuyện, lịch cưới, album và lời cảm ơn với bảng màu phù hợp.
 - Ảnh tạo mới minh hoạ; không chép ảnh đối thủ. Các bìa có ảnh cặp đôi là composite demo; ở bản sản phẩm phải tách ảnh người dùng khỏi layer nền/họa tiết, hỗ trợ tải ảnh/cắt ảnh, xem trước trên điện thoại. Không có nhạc, thanh toán hoặc upload thật trong bước này.
 - Nguồn tham chiếu thiết kế: https://www.thiepcuoionline.com.vn/, https://chungdoi.com/, https://ngaychungdoi.com/. Figma V1: https://www.figma.com/design/e6XdCLnaYGO0QQsbhX3JlO. Chưa đồng bộ bản nền vì giới hạn MCP.
-## Mốc 02 (chưa triển khai)
+## Mốc 02b — pilot lifecycle (đã có code và test local)
+Mã truy cập creator, dashboard, lưu nháp/đăng snapshot/thu hồi, khách RSVP và lời chúc riêng, rate limit và validate. Đọc [lifecycle](LIFECYCLE.md) và [security](SECURITY.md). Chưa mở đăng ký hoặc remote, không có dữ liệu thật.
+## Mốc 02c (chưa triển khai)
 Xác thực và quyền quản trị, dữ liệu bền vững D1, trạng thái draft/published, slug, bản xem trước, album R2 riêng tư, cấp quyền/expiry/xóa, thumbnail và dữ liệu mẫu. Test cô lập tenant và không upload thật cho đến khi bảo vệ được dữ liệu.
 ## Mốc 03 (sau pilot)
 Studio theo tenant, quyền nhân viên, thương hiệu, số lượt mua; RSVP/lời chúc và thanh toán sau khi chốt nghiệp vụ. Chưa cam kết giá, thời hạn album hay lưu ảnh gốc.

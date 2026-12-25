@@ -1,0 +1,47 @@
+import {useEffect,useRef,useState} from "react";
+import {post} from "../lib/client-api";
+type WidgetApi={render:(node:HTMLElement,options:{sitekey:string;action:string;cData:string;callback:(token:string)=>void;"expired-callback":()=>void;"error-callback":()=>void})=>string;reset:(id:string)=>void;remove:(id:string)=>void};
+declare global {interface Window{turnstile?:WidgetApi}}
+let loading:Promise<WidgetApi>|undefined;
+function getTurnstile():Promise<WidgetApi>{
+ if(window.turnstile)return Promise.resolve(window.turnstile);
+ if(!loading)loading=new Promise<WidgetApi>((resolve,reject)=>{
+  const script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;
+  script.onload=()=>window.turnstile?resolve(window.turnstile):reject(Error("Không tải được xác minh"));
+  script.onerror=()=>{script.remove();reject(Error("Không tải được xác minh"))};document.head.appendChild(script);
+ }).catch(e=>{loading=undefined;throw e});
+ return loading;
+}
+export function RsvpForm({slug,sitekey,local=false,demo=false}:{slug:string;sitekey?:string;local?:boolean;demo?:boolean}){
+ const [name,setName]=useState(""),[attendance,setAttendance]=useState<"yes"|"no">("yes"),[guests,setGuests]=useState(1),[wish,setWish]=useState(""),[website,setWebsite]=useState("");
+ const [token,setToken]=useState(""),[status,setStatus]=useState<"idle"|"busy"|"done">("idle"),[error,setError]=useState("");
+ const box=useRef<HTMLDivElement>(null),widget=useRef<string|undefined>(undefined),requestId=useRef<string|undefined>(undefined);
+ useEffect(()=>{
+  if(local||demo||!sitekey)return;let disposed=false;let api:WidgetApi|undefined;
+  getTurnstile().then(t=>{api=t;if(disposed||!box.current)return;widget.current=t.render(box.current,{sitekey,action:"rsvp",cData:slug,callback:setToken,"expired-callback":()=>setToken(""),"error-callback":()=>{setToken("");setError("Không xác minh được. Hãy tải lại trang.")}})}).catch(()=>{if(!disposed)setError("Không tải được xác minh. Hãy tải lại trang.")});
+  return ()=>{disposed=true;if(api&&widget.current){api.remove(widget.current);widget.current=undefined}};
+ },[sitekey,slug,local,demo]);
+ async function submit(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();if(status!=="idle")return;setError("");setStatus("busy");
+  if(!demo)requestId.current??=crypto.randomUUID();
+  try{
+   if(!demo)await post("/api/rsvp/"+slug,{name,attendance,guests:attendance==="yes"?guests:0,wish,website,requestId:requestId.current,turnstileToken:token});
+   setStatus("done")
+  }catch(e){setStatus("idle");setError(e instanceof Error?e.message:"Không thể gửi phản hồi.");setToken("");if(widget.current)window.turnstile?.reset(widget.current)}
+ }
+ return <section className="invite-section rsvp-section" id="rsvp">
+  <p className="invite-overline">04 / XÁC NHẬN THAM DỰ</p><h2>Hẹn gặp trong ngày vui</h2>
+  {status==="done"?<div className="rsvp-success" role="status"><span aria-hidden="true">✓</span><h3>Cảm ơn bạn!</h3><p>{demo?"Phản hồi minh họa, chưa được lưu.":"Phản hồi đã được ghi nhận."}</p></div>:<form className="rsvp-form" onSubmit={submit}>
+   <p>Cho chúng mình biết bạn có thể đến chung vui không nhé.</p>
+   <label>Tên của bạn<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)} autoComplete="name"/></label>
+   <fieldset><legend>Bạn sẽ tham dự?</legend><div className="rsvp-options"><label><input type="radio" name="attendance" checked={attendance==="yes"} onChange={()=>setAttendance("yes")}/> Có, tôi sẽ đến</label><label><input type="radio" name="attendance" checked={attendance==="no"} onChange={()=>setAttendance("no")}/> Rất tiếc, không thể đến</label></div></fieldset>
+   {attendance==="yes"&&<label>Số người (bao gồm bạn)<select value={guests} onChange={e=>setGuests(Number(e.target.value))}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} người</option>)}</select></label>}
+   <label>Lời chúc (không bắt buộc)<textarea rows={3} maxLength={240} value={wish} onChange={e=>setWish(e.target.value)}/></label>
+   <div className="honeypot" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
+   {!local&&!demo&&<div ref={box} className="turnstile-box"/>}
+   <p className="rsvp-privacy">Thông tin phản hồi chỉ dành cho người quản lý thiệp. {demo&&"Đây là bản xem thử."}</p>
+   {error&&<p className="form-error" role="alert">{error}</p>}
+   <button className="primary-button" disabled={status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
+  </form>}
+ </section>
+}

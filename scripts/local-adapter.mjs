@@ -1,0 +1,14 @@
+// Node-only local fixture adapter: same SQL migration and Worker handler; not a substitute for Cloudflare D1/rate limiter testing.
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {createHash,randomBytes} from "node:crypto";
+export function localBindings({code=randomBytes(32).toString("base64url"),secret=randomBytes(32).toString("base64url"),limit=true}={}){
+ const sqlite=new DatabaseSync(":memory:");
+ sqlite.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));
+ const owner=randomBytes(16).toString("base64url");
+ sqlite.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").run(owner,createHash("sha256").update(code).digest("hex"));
+ const DB={prepare(sql){const st=sqlite.prepare(sql);const bind=(...args)=>({first:async()=>st.get(...args)??null,all:async()=>({results:st.all(...args)}),run:async()=>({meta:{changes:Number(st.run(...args).changes)}})});return {bind,...bind()}}};
+ const limiter=max=>{const counts=new Map();let minute=-1;return {async limit({key}){if(!limit)return {success:true};const now=Math.floor(Date.now()/60000);if(now!==minute){minute=now;counts.clear()}if(!counts.has(key)&&counts.size>=5000)return {success:false};const n=(counts.get(key)||0)+1;counts.set(key,n);return {success:n<=max}}}};
+ const env={DB,PILOT_ENABLED:"1",LOCAL_PILOT:"1",SESSION_SECRET:secret,READ_LIMIT:limiter(120),LOGIN_LIMIT:limiter(6),WRITE_LIMIT:limiter(20),RSVP_LIMIT:limiter(8),GLOBAL_WRITE_LIMIT:limiter(180)};
+ return {env,code,sqlite,owner}
+}
