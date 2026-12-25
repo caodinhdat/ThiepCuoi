@@ -44,3 +44,6 @@ Thêm tranh album kể chuyện, nhập khách CSV/dán Excel, link cá nhân c�
 
 ## V8
 Editor sáu bước, ưu tiên mobile, nhạc nền chọn từ 2 bản nguyên bản hoặc không nhạc, nghe thử và lưu trong snapshot. Xem [task V8](tasks/008-guided-editor-music.md).
+
+## V9
+Kiểm tra nội dung theo từng bước, xem trước toàn màn hình đúng draft, QR PNG thiệp chung/cá nhân và sao chép lời mời từng khách. Xem [task V9](tasks/009-preview-qr.md).

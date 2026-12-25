@@ -11,6 +11,7 @@ test("creator to guest to response dashboard with published snapshot",async({pag
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
  const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");expect(href).toMatch(/^\/i\//);
+ await page.getByRole("link",{name:"Quản lý khách & RSVP",exact:true}).click();
  await page.getByRole("button",{name:"Mở danh sách khách"}).click();
  await page.getByRole("button",{name:"Nhập nhiều khách"}).click();
  await page.getByLabel("Danh sách khách (CSV, Excel dán hoặc văn bản)").fill("Nguyễn Văn An,Bạn bè\nTrần Thị Mai,Gia đình");
@@ -37,7 +38,7 @@ test("creator to guest to response dashboard with published snapshot",async({pag
  await guest.getByRole("radio",{name:"Có, tôi sẽ đến"}).check();await guest.getByLabel("Số người (bao gồm bạn)").selectOption("2");await guest.getByLabel("Lời chúc (không bắt buộc)").fill("Chúc mừng");
  await guest.getByRole("button",{name:"Gửi phản hồi"}).click();await expect(guest.getByText("Phản hồi đã được ghi nhận.")).toBeVisible();
  await page.getByRole("button",{name:"Tải phản hồi mới nhất"}).click();await expect(page.getByText("Khách kiểm thử")).toBeVisible();
- page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Dừng xuất bản"}).click();await expect(page.getByText("Đã dừng hiển thị thiệp.")).toBeVisible();
+ page.once("dialog",d=>d.accept());await page.getByRole("link",{name:"Xuất bản & chia sẻ",exact:true}).click();await page.getByRole("button",{name:"Dừng xuất bản"}).click();await expect(page.getByText("Đã thu hồi thiệp.")).toBeVisible();
  const status=await guest.goto(href!);expect(status?.status()).toBe(404);
  await guestContext.close();
 });

@@ -32,3 +32,6 @@ Migration 0004 thêm guest_id nullable và unique index (slug, guest_id). Token 
 
 ## V8 nhạc nền
 Chỉ chấp nhận ID nhạc trong allowlist hoặc none, không URL bên thứ ba, không upload audio. Nhạc MP3 nhỏ cùng origin; media-src self, preload none, người nhận chủ động bật. Không cần D1 migration, không phát sinh API write riêng hoặc R2 mới. Trước upload nhạc thực cần xác nhận quyền sử dụng, giới hạn dung lượng/loại, kiểm tra chi phí và quyền truy cập tương tự album, không cho remote URL/streaming tùy ý.
+
+## V9 QR / full-screen preview
+QR được tạo trong browser với qrcode-generator, không gửi URL/token tới nhà cung cấp ngoài. URL chỉ cùng origin + route /i/{slug} + guest token (nếu có), không giữ query ngoài ý muốn. Chỉ cung cấp QR sau published; thu hồi thiệp hoặc xoá khách vẫn làm URL từ QR ngừng hoạt động ở server. QR cá nhân chứa bearer token nên chỉ chia sẻ đúng người. Full preview dùng draft trong memory và RSVP demo không gọi API; validation phía client giúp UX, server vẫn dùng parseDraft. Không thêm D1 migration, network write hoặc R2 resource.
