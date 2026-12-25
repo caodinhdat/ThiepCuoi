@@ -37,7 +37,7 @@ npx wrangler deploy --config build/server/wrangler.staging.json --dry-run
 npx wrangler d1 migrations apply DB --config build/server/wrangler.staging.json --remote
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
-V12 hiện có migration 0001–0007; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
+V13 hiện có migration 0001–0008; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
 ## 4. Bảo vệ Worker bằng Access trước khi mở route
 Cloudflare Workers & Pages > thiepcuoi-staging > Access > Protect this Worker behind Access > All traffic. Chọn policy chỉ email tester cụ thể (chỉnh trong Zero Trust ở phần policies nếu cần). Không dùng email-domain gmail.com, không chọn Everyone hoặc Bypass. Worker-level Access bảo vệ mọi URL; không thay đổi Access account-wide của các Worker khác.
 Sau khi xác minh policy đã lưu mới tạo config pha access (chưa có backend):
@@ -64,6 +64,7 @@ Hai cờ xác nhận không tự đo Access; chỉ cung cấp sau khi verified. 
 - Kiểm tra iOS Safari/Android Zalo in-app: mở im lặng, định vị địa chỉ, nút bật/tắt nhạc và xác nhận. Không hứa hoạt động trong Zalo cho tới khi test thật.
 - Đo quota/CPU ở dashboard cho vài lượt được phép; không stress test remote. Workers Free request limit theo account; a 429 trả bởi Worker vẫn tốn invocation. Kiểm tra metrics D1. Với public sau này cần domain sở hữu, WAF edge + rate limit, đăng ký được kiểm soát, hồi phục tài khoản, session revocation, retention, cảnh báo ngân sách, audit.
 - Nếu cấu hình lỗi, tạo lại `--phase locked` rồi deploy để tắt route và tắt PILOT (giữ D1); nếu gần cạn quota, disable route tại dashboard ngay. Không xóa D1. Ghi version/SHA lần deploy và check rollback trước khi remote migration.
+Sau khi xác minh Google/D1/Access, cấp admin theo [task V13](../tasks/013-admin-roles.md) bằng operator trên đúng creator ID; không mở HTTP cấp admin.
 ## Tài liệu chính thức
 - [Cloudflare Worker-level Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
 - [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)

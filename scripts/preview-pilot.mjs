@@ -6,7 +6,7 @@ import {resolve,sep,extname} from "node:path";
 import {fileURLToPath} from "node:url";
 import worker from "../build/server/index.js";
 import {localBindings} from "./local-adapter.mjs";
-const {env,code}=localBindings({code:process.env.PILOT_TEST_CODE||undefined});
+const {env,code,adminCode}=localBindings({code:process.env.PILOT_TEST_CODE||undefined,adminCode:process.env.PILOT_ADMIN_TEST_CODE||undefined,adminPreview:process.env.PREVIEW_ADMIN==="1",limit:!process.env.PILOT_TEST_CODE});
 const root=fileURLToPath(new URL("../build/client/",import.meta.url));
 const port=Number(process.env.PORT||5173);if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid port");
 const mime={".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".ico":"image/x-icon",".woff2":"font/woff2"};
@@ -25,4 +25,4 @@ const server=http.createServer(async(req,res)=>{
   if(response.body&&req.method!=="HEAD")Readable.fromWeb(response.body).pipe(res);else res.end();
  }catch{if(!res.headersSent)res.writeHead(503,{"Content-Type":"text/plain"});res.end("Preview temporarily unavailable")}
 });
-server.listen(port,"127.0.0.1",()=>{console.log("LOCAL PREVIEW ONLY (fictional data; resets on stop): http://127.0.0.1:"+port+"/studio");if(!process.env.PILOT_TEST_CODE)console.log("Local access code: "+code);else console.log("Using explicit local test code")});
+server.listen(port,"127.0.0.1",()=>{console.log("LOCAL PREVIEW ONLY (fictional data; resets on stop): http://127.0.0.1:"+port+"/studio");if(!process.env.PILOT_TEST_CODE)console.log("Local access code: "+code);else console.log("Using explicit local test code");if(adminCode&&!process.env.PILOT_ADMIN_TEST_CODE)console.log("Local admin access code: "+adminCode)});

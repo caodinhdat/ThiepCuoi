@@ -56,3 +56,6 @@ Google sign-in cho người thử nghiệm (allowlist), creator tách biệt, mi
 
 ## V12
 So sánh gói dịch vụ, dự toán giá giả định cho cặp đôi/studio và lưu nhu cầu nâng cấp trong pilot (migration 0007). Không tạo đơn hàng, thu tiền hay cấp quyền mới. Xem [task V12](tasks/012-plan-interest.md). URL Cloudflare demo do chủ repo bật vẫn giữ, backend mặc định khóa.
+
+## V13
+Phân quyền khách / user dùng thử / user cấp quyền nâng cao / admin. Navbar admin có Cấu hình, quản lý quyền gói, giá thử nghiệm và giới hạn; paid/privileged owner xuất RSVP toàn bộ. Migration 0008; chưa có thanh toán thật. [Chi tiết và cách thử hai tài khoản local](tasks/013-admin-roles.md).

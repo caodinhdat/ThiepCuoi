@@ -9,7 +9,7 @@ import {publicInvite,personalInvite,publicWishes} from "../app/server/repository
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -34,6 +34,29 @@ beforeEach(async()=>{
 });
 afterEach(()=>db.sql.close());
 describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
+ it("separates admin, free, paid and expired access; guards settings and exports",async()=>{
+  const adminId="C".repeat(22);db.sql.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").run(adminId,"fixture-admin");
+  const admin=(await makeSession(request("/"),env,adminId)).split(";")[0],set="/api/admin/settings-save",grant="/api/admin/access-save";
+  const config={couplePrice:199000,studioPrice:499000,acceptInterest:false,revision:1},paid={id:idA,plan:"couple",days:30,revision:1};
+  expect((await call(set,config)).status).toBe(401);expect((await call(set,config,cookieA)).status).toBe(403);expect((await call(grant,paid,cookieA)).status).toBe(403);
+  expect((await call(grant,{...paid,role:"admin"},admin)).status).toBe(400);
+  expect((await call(grant,{...paid,id:adminId},admin)).status).toBe(409);
+  expect((await call(set,config,admin,{Origin:"https://foreign.test"})).status).toBe(403);
+  const n=db.count;env.WRITE_LIMIT=deny();expect((await call(set,config,admin)).status).toBe(429);expect(db.count).toBe(n);env.WRITE_LIMIT=allow();
+  expect((await call(set,config,admin)).status).toBe(200);expect(db.sql.prepare("SELECT updated_by FROM product_settings WHERE id=1").get()).toMatchObject({updated_by:adminId});expect((await call(set,config,admin)).status).toBe(409);
+  expect((await call("/api/studio/plan-save",{plan:"couple",quantity:1,revision:0},cookieA)).status).toBe(409);
+  expect((await call(set,{...config,revision:2,acceptInterest:true},admin)).status).toBe(200);
+  expect((await call("/api/studio/plan-save",{plan:"couple",quantity:1,revision:0},cookieA)).status).toBe(200);
+  const slug=await create();await publish(slug);await call("/api/rsvp/"+slug,rsvp({name:"=1+1"}));const path="/api/studio/"+slug+"/response-export";
+  expect((await call(path,{},cookieA)).status).toBe(403);expect((await call(path,{},cookieB)).status).toBe(404);expect((await call(path,{},admin)).status).toBe(404);
+  expect((await call(grant,paid,admin)).status).toBe(200);expect(db.sql.prepare("SELECT access_updated_by FROM creators WHERE id=?").get(idA)).toMatchObject({access_updated_by:adminId});expect((await call(grant,paid,admin)).status).toBe(409);
+  const exported=await call(path,{},cookieA);expect(exported.status).toBe(200);expect(await exported.json()).toMatchObject({rows:[{name:"=1+1",guests:2}]});
+  expect((await call(set,{...config,revision:3},cookieA)).status).toBe(403);
+  db.sql.prepare("UPDATE creators SET paid_until=0 WHERE id=?").run(idA);expect((await call(path,{},cookieA)).status).toBe(403);
+  expect((await call(grant,{...paid,revision:2},admin)).status).toBe(200);
+  expect((await call(grant,{...paid,plan:"free",days:0,revision:3},admin)).status).toBe(200);expect((await call(path,{},cookieA)).status).toBe(403);
+  db.sql.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(adminId);expect((await call(set,{...config,revision:3},admin)).status).toBe(401);
+ });
  it("saves a private plan interest, never charges or changes rights",async()=>{
   const get="/api/studio/plan-get",save="/api/studio/plan-save";
   expect((await call(save,{plan:"studio",quantity:6,revision:0})).status).toBe(401);

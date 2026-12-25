@@ -2,6 +2,8 @@ import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
 import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
+import {parseAccessChange,parseSettingsSave,canExportAll} from "../lib/access";
+import {readViewer,productSettings,saveProductSettings,updateAccess,exportResponses} from "./access.server";
 import {parsePlanSave} from "../lib/plans";
 import {readPlan,savePlan} from "./plans.server";
 import {parseProfile} from "../lib/media";
@@ -15,8 +17,8 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(!sameOrigin(req))return fail(403,"Nguồn yêu cầu không hợp lệ.");
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
-  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
-  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get"].includes(path))return fail(404,"Không tìm thấy.");
+  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
+  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -38,8 +40,13 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
   const b=asObject(await readJson(req));
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
+  if(path.startsWith("/api/admin/")){
+   if((await readViewer(db,owner)).kind!=="admin")return fail(403,"Chỉ quản trị hệ thống được phép.");
+   if(path==="/api/admin/settings-save"){const next=parseSettingsSave(b);if(!next)return fail(400,"Cấu hình không hợp lệ.");return await saveProductSettings(db,owner,next)?json({settings:await productSettings(db)}):fail(409,"Cấu hình đã thay đổi. Tải lại.");}
+   const next=parseAccessChange(b);if(!next)return fail(400,"Quyền gói không hợp lệ.");return await updateAccess(db,owner,next)?json({ok:true}):fail(409,"Tài khoản không khả dụng hoặc đã thay đổi. Tải lại.");
+  }
   if(path==="/api/studio/plan-get")return json({choice:await readPlan(db,owner)});
-  if(path==="/api/studio/plan-save"){const input=parsePlanSave(b);if(!input)return fail(400,"Lựa chọn gói không hợp lệ.");const choice=await savePlan(db,owner,input);return choice?json({choice}):fail(409,"Lựa chọn đã thay đổi. Tải lại trước khi lưu.")}
+  if(path==="/api/studio/plan-save"){const input=parsePlanSave(b);if(!input)return fail(400,"Lựa chọn gói không hợp lệ.");if(!(await productSettings(db)).acceptInterest)return fail(409,"Tạm dừng ghi nhận nhu cầu gói.");const choice=await savePlan(db,owner,input);return choice?json({choice}):fail(409,"Lựa chọn đã thay đổi. Tải lại trước khi lưu.")}
   if(path==="/api/studio/profile-get")return json({profile:await profile(db,owner)});
   if(path==="/api/studio/profile-save"){const p=parseProfile(b);if(!p)return fail(400,"Thông tin hồ sơ không hợp lệ.");await saveProfile(db,owner,p);return json({profile:p})}
   if(path==="/api/studio/create"){
@@ -54,6 +61,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
     if(!validSlug(b.id))return fail(400,"Ảnh không hợp lệ.");
     return await deleteMedia(env,owner,edit[1],b.id)?json({ok:true}):fail(409,"Ảnh đang dùng trong bản nháp/đã xuất bản hoặc không thể xoá.");
   }
+  if(edit[2]==="response-export"){if(!canExportAll(await readViewer(db,owner)))return fail(403,"Cần quyền gói nâng cao.");return json({rows:await exportResponses(db,owner,edit[1])})}
   if(edit[2]==="responses"){const page=b.page??1;if(typeof page!=="number"||!Number.isInteger(page)||page<1||page>20)return fail(400,"Trang phản hồi không hợp lệ.");return json(await responses(db,owner,edit[1],page))}
   if(edit[2]==="response-moderate"){
    if(!validResponseEdit(b)||typeof b.approved!=="boolean")return fail(400,"Dữ liệu kiểm duyệt chưa hợp lệ.");

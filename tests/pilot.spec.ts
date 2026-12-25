@@ -57,3 +57,24 @@ test("V12 plan estimate and private interest persist without a purchase",async({
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.getByRole("radio",{name:/Dùng thử/}).check();await page.getByRole("button",{name:"Lưu nhu cầu"}).click();await expect(page.getByText("Lựa chọn đã lưu: Dùng thử · 1 thiệp.",{exact:false})).toBeVisible();
 });
+test("V13 admin nav, config actions and paid user view are isolated",async({page,browser})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto("/");
+ await expect(page.getByRole("link",{name:/Cấu hình/})).toHaveCount(0);
+ await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(page.getByText("Tài khoản dùng thử",{exact:true})).toBeVisible();
+ await expect(page.getByRole("link",{name:/Cấu hình/})).toHaveCount(0);
+ const denied=await page.goto("/admin/config");expect(denied?.status()).toBe(403);
+ const adminContext=await browser.newContext({viewport:{width:390,height:844},baseURL:"http://127.0.0.1:8173"}),admin=await adminContext.newPage();
+ await admin.goto("/studio");await admin.getByLabel("Mã truy cập").fill("b".repeat(43));await admin.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(admin.getByRole("link",{name:"⚙ Cấu hình"})).toBeVisible();
+ await admin.getByRole("link",{name:"⚙ Cấu hình"}).click();
+ await expect(admin.getByRole("heading",{name:"Cấu hình hệ thống"})).toBeVisible();
+ const row=admin.locator(".admin-account").filter({has:admin.getByRole("button",{name:"Lưu quyền gói"})});await expect(row).toHaveCount(1);
+ await row.getByLabel("Gói thử nghiệm").selectOption("couple");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Nâng cao · quyền thử nghiệm")).toBeVisible();
+ await admin.getByRole("button",{name:"Gói & giá"}).click();await admin.getByLabel("Giá Cặp đôi / thiệp (VNĐ)").fill("199000");await admin.getByRole("button",{name:"Lưu cấu hình"}).click();await expect(admin.getByText("Đã lưu cấu hình thử nghiệm.")).toBeVisible();
+ expect(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.goto("/studio");await expect(page.getByText("Gói nâng cao đang hoạt động",{exact:true})).toBeVisible();await expect(page.getByRole("link",{name:/Cấu hình/})).toHaveCount(0);
+ await page.goto("/studio/billing");await expect(page.locator(".plan-price").filter({hasText:"199.000"})).toBeVisible();
+ await admin.getByRole("button",{name:"Tài khoản & quyền"}).click();await row.getByLabel("Gói thử nghiệm").selectOption("free");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Dùng thử",{exact:true})).toBeVisible();
+ await page.goto("/studio");await expect(page.getByText("Tài khoản dùng thử",{exact:true})).toBeVisible();await adminContext.close();
+});

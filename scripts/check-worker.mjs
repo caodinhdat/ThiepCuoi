@@ -8,6 +8,10 @@ let cookie;
 async function get(path){return worker.fetch(new Request(origin+path,{headers:cookie?{cookie}:{}}),env)}
 async function post(path,body){return worker.fetch(new Request(origin+path,{method:"POST",headers:{origin,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)}),env)}
 try{
+ const locked={PILOT_ENABLED:"0",READ_LIMIT:{limit:async()=>({success:true})}};
+ assert.equal((await worker.fetch(new Request(origin+"/admin/config"),locked)).status,404);
+ assert.equal((await worker.fetch(new Request(origin+"/pricing"),locked)).status,200);
+ assert.equal((await worker.fetch(new Request(origin+"/api/admin/settings-save",{method:"POST",headers:{origin,"content-type":"application/json"},body:"{}"}),locked)).status,503);
  const login=await post("/api/auth/login",{code});assert.equal(login.status,200);cookie=login.headers.get("set-cookie").split(";")[0];
  const dashboard=await get("/studio");assert.equal(dashboard.status,200);assert.match(await dashboard.text(),/Thiệp của bạn/);
  const newInvite=await post("/api/studio/create",{});assert.equal(newInvite.status,201);const {slug}=await newInvite.json();

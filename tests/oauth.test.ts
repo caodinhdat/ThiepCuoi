@@ -6,7 +6,7 @@ import {sessionOwner,randomToken,type PilotEnv} from "../app/server/security.ser
 import {handleApi} from "../app/server/api.server";
 class TestDb {
  sql=new DatabaseSync(":memory:");reads=0;
- constructor(){for(const f of ["0001_pilot.sql","0002_guest_planner.sql","0003_media_profile.sql","0004_personal_guest.sql","0005_google_oidc.sql","0006_wishbook.sql","0007_plan_interest.sql"])this.sql.exec(readFileSync(new URL("../migrations/"+f,import.meta.url),"utf8"))}
+ constructor(){for(const f of ["0001_pilot.sql","0002_guest_planner.sql","0003_media_profile.sql","0004_personal_guest.sql","0005_google_oidc.sql","0006_wishbook.sql","0007_plan_interest.sql","0008_admin_access.sql"])this.sql.exec(readFileSync(new URL("../migrations/"+f,import.meta.url),"utf8"))}
  prepare(query:string){this.reads++;const stmt=this.sql.prepare(query);const wrap=(args:unknown[])=>({first:async()=>stmt.get(...args as never[])??null,all:async()=>({results:stmt.all(...args as never[])}),run:async()=>({meta:{changes:Number(stmt.run(...args as never[]).changes)}})});return {...wrap([]),bind:(...args:unknown[])=>wrap(args)}}
 }
 const base="https://staging.example.test",startPath="/auth/google/start",callback="/auth/google/callback";

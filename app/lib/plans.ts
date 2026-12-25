@@ -21,5 +21,6 @@ export function parsePlanSave(value:unknown):(PlanChoice&{revision:number})|null
  if(Object.keys(d).some(k=>!["plan","quantity","revision"].includes(k))||typeof d.revision!=="number"||!Number.isSafeInteger(d.revision)||d.revision<0||d.revision>=2147483647)return null;
  return {...choice,revision:d.revision};
 }
-export function estimatePlan(choice:PlanChoice){const p=PLAN_CATALOG[choice.plan];const packages=Math.ceil(choice.quantity/p.capacity);return {packages,total:packages*p.price,period:choice.plan==="studio"?"mỗi tháng":choice.plan==="couple"?"một lần":"thử nghiệm"}}
+export type PlanPrices={couplePrice:number;studioPrice:number};
+export function estimatePlan(choice:PlanChoice,prices?:PlanPrices){const p=PLAN_CATALOG[choice.plan];const packages=Math.ceil(choice.quantity/p.capacity);return {packages,total:packages*(choice.plan==="couple"?prices?.couplePrice??p.price:choice.plan==="studio"?prices?.studioPrice??p.price:p.price),period:choice.plan==="studio"?"mỗi tháng":choice.plan==="couple"?"một lần":"thử nghiệm"}}
 export const vnd=(amount:number)=>new Intl.NumberFormat("vi-VN").format(amount)+" ₫";

@@ -25,6 +25,7 @@ try{
  const oauthSql=readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(oauthSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const wishSql=readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(wishSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const planSql=readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8");await db.batch(planSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const accessSql=readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8");await db.batch(accessSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -36,6 +37,17 @@ try{
  const interest=await post("/api/studio/plan-save",{plan:"studio",quantity:6,revision:0});assert.equal(interest.status,200,await interest.clone().text());assert.equal((await interest.json()).choice.revision,1);
  assert.equal((await post("/api/studio/plan-save",{plan:"couple",quantity:1,revision:0})).status,409);
  assert.match(await (await get("/studio/billing")).text(),/Lựa chọn đã lưu: Studio/);
+ assert.equal((await get("/admin/config")).status,403);
+ const adminCode=randomBytes(32).toString("base64url"),adminId=randomBytes(16).toString("base64url"),userCookie=cookie;
+ await db.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").bind(adminId,createHash("sha256").update(adminCode).digest("hex")).run();
+ const adminLogin=await post("/api/auth/login",{code:adminCode});assert.equal(adminLogin.status,200);cookie=adminLogin.headers.get("set-cookie").split(";")[0];
+ const adminPage=await get("/admin/config");assert.equal(adminPage.status,200,await adminPage.clone().text());assert.match(await adminPage.text(),/Cấu hình hệ thống/);
+ assert.equal((await post("/api/admin/access-save",{id:owner,plan:"couple",days:30,revision:1})).status,200);
+ assert.equal((await post("/api/admin/settings-save",{couplePrice:199000,studioPrice:499000,acceptInterest:true,revision:1})).status,200);
+ assert.match(await (await mf.dispatchFetch(origin+"/pricing")).text(),/199\.000/);
+ cookie=userCookie;assert.match(await (await get("/studio")).text(),/Gói nâng cao đang hoạt động/);
+ assert.equal((await post("/api/studio/"+slug+"/response-export",{})).status,200);
+ assert.equal((await post("/api/admin/settings-save",{couplePrice:100000,studioPrice:300000,acceptInterest:false,revision:1})).status,403);
  const guestPrefix="/api/studio/"+slug+"/guest-";
  const added=await post(guestPrefix+"add",{name:"Đặng Thị Huyền",group:"Bạn bè"});assert.equal(added.status,201);const {id}=await added.json();
  const imported=await post(guestPrefix+"import",{guests:[{name:"Mai Anh",group:"Gia đình"},{name:"Minh An",group:"Gia đình"}]});assert.equal(imported.status,201,await imported.clone().text());assert.equal((await imported.json()).guests.length,2);
@@ -142,5 +154,5 @@ try{
  await db.prepare("UPDATE media_daily SET attempts=20 WHERE owner_id=?").bind(owner).run();assert.equal((await upload(uploadPath,jpeg)).status,409);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, paid export, and local login 429.");
 }finally{await mf.dispose()}
