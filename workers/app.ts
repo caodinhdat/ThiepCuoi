@@ -3,6 +3,7 @@ import { pilotContext } from "../app/server/context.server";
 import { handleApi } from "../app/server/api.server";
 import { checkLimit, clientIp, fail, HttpError, randomToken, secured, type PilotEnv, ready } from "../app/server/security.server";
 
+import {handleUpload,handlePhoto} from "../app/server/media.server";
 const requestHandler=createRequestHandler(()=>import("virtual:react-router/server-build"),import.meta.env.MODE);
 export default {
  async fetch(request,rawEnv){
@@ -12,10 +13,14 @@ export default {
   const protect=(r:Response)=>secured(r,nonce,privatePage,import.meta.env.DEV);
   try{
    if(url.pathname.length+url.search.length>2048)return protect(fail(414,"Đường dẫn quá dài."));
+   const upload=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/media-upload$/.exec(url.pathname);
+   if(upload)return protect(await handleUpload(request,env,upload[1]));
+   const photo=/^\/m\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
+   if(photo)return protect(await handlePhoto(request,env,photo[1],photo[2]));
    if(api)return protect(await handleApi(request,env));
    if(!["GET","HEAD"].includes(request.method))return protect(fail(405,"Phương thức không hỗ trợ."));
    if(env.READ_LIMIT)await checkLimit(env.READ_LIMIT,clientIp(request,env));
-   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing)(?:\.data)?|\/studio(?:\.data)?|\/(?:studio|i)\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname))return protect(fail(404,"Không tìm thấy."));
+   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing)(?:\.data)?|\/studio(?:\.data)?|\/studio\/(?:account|billing|albums)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}\/(?:album|guests|share)(?:\.data)?|\/(?:studio|i)\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname))return protect(fail(404,"Không tìm thấy."));
    if(url.pathname.startsWith("/i/") && !ready(request,env))return protect(fail(503,"Thiệp chưa sẵn sàng."));
    const context=new RouterContextProvider();context.set(pilotContext,{env,nonce});
    return protect(await requestHandler(request,context));

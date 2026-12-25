@@ -21,5 +21,5 @@ export function meta({loaderData:data}:Route.MetaArgs){
 }
 export default function Guest(){
  const {slug,draft,sitekey,local}=useLoaderData<typeof loader>();
- return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} published guestForm={draft.rsvpEnabled?<RsvpForm slug={slug} sitekey={sitekey} local={local}/>:undefined}/></main>
+ return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} published guestForm={draft.rsvpEnabled?<RsvpForm slug={slug} sitekey={sitekey} local={local}/>:undefined}/></main>
 }

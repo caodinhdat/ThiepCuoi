@@ -3,7 +3,7 @@ import { formatDate, templates, defaultDetails } from "../lib/wedding";
 import { scrollToSection } from "../lib/scroll";
 import {Countdown} from "./Countdown";
 import {Album} from "./Album";
-export function Invitation({ wedding, template, embedded = false, guestForm, published = false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: React.ReactNode; published?:boolean }) {
+export function Invitation({ wedding, template, embedded = false, guestForm, published = false,slug }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: React.ReactNode; published?:boolean;slug?:string }) {
   const date = formatDate(wedding.date),details=wedding.details??defaultDetails();
   return (
     <article className={`invitation ${template}${embedded ? " embedded" : ""}`} aria-label="Thiệp cưới">
@@ -39,9 +39,9 @@ export function Invitation({ wedding, template, embedded = false, guestForm, pub
           {details.showMaps?<a className="map-button" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.venue+" "+c.address)} target="_blank" rel="noopener noreferrer">Xem địa điểm trên bản đồ</a>:<span className="map-label">{published?"Địa chỉ do chủ thiệp cung cấp":"Địa điểm minh hoạ"}</span>}
         </div>)}
       </section>
-      {details.showAlbum&&<Album ids={details.album}/>}
+      {details.showAlbum&&<Album ids={details.album} uploaded={details.photos} slug={slug}/>}
       {guestForm}
-      <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Hẹn gặp trong ngày vui!</h2><p>Cảm ơn vì đã là một phần câu chuyện của chúng mình.</p><small>{published?"Tạo với Hỷ Studio · Album minh hoạ":"Thiệp demo · Dữ liệu hư cấu"}</small></footer>
+      <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Hẹn gặp trong ngày vui!</h2><p>Cảm ơn vì đã là một phần câu chuyện của chúng mình.</p><small>{published?"Tạo với Hỷ Studio":"Thiệp demo · Dữ liệu hư cấu"}</small></footer>
     </article>
   );
 }

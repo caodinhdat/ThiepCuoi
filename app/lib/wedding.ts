@@ -1,8 +1,8 @@
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
 export const albumArt = [{id:"couple",src:"/art/couple.svg",name:"Minh hoạ uyên ương"},{id:"lotus",src:"/art/lotus.svg",name:"Hoa sen & thiệp"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
 export type AlbumId=typeof albumArt[number]["id"];
-export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[]};
-export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"]});
+export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[]};
+export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[]});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co";
 export const templates: { id: Template; name: string; description: string; cover: string; tones: string[] }[] = [

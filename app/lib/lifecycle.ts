@@ -1,6 +1,7 @@
 import { demoWedding, isTemplate, albumArt, defaultDetails, type AlbumId, type WeddingDetails, type Wedding, type Template } from "./wedding";
+import {MEDIA_SELECTED_MAX} from "./media";
 export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
-export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number };
+export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; publishedDraft?:InvitationDraft|null };
 export type GuestResponse = { name: string; attendance: "yes" | "no"; guests: number; wish: string; createdAt: number };
 export const initialDraft = (): InvitationDraft => ({wedding: structuredClone(demoWedding), template:"do-son",rsvpEnabled:true});
 export const validSlug = (s: unknown): s is string => typeof s==="string" && /^[A-Za-z0-9_-]{22}$/.test(s);
@@ -24,7 +25,8 @@ export function parseDraft(body: unknown): InvitationDraft | null {
   const raw=w.details;let details:WeddingDetails=defaultDetails();
   if(raw!==undefined){
     if(!object(raw)||!text(raw.groomParents,120)||!text(raw.brideParents,120)||!["showStory","showCountdown","showMaps","showAlbum"].every(k=>typeof raw[k]==="boolean")||!Array.isArray(raw.album)||raw.album.length>5||new Set(raw.album).size!==raw.album.length||!raw.album.every(id=>albumArt.some(a=>a.id===id)))return null;
-    details={groomParents:raw.groomParents.trim(),brideParents:raw.brideParents.trim(),showStory:raw.showStory as boolean,showCountdown:raw.showCountdown as boolean,showMaps:raw.showMaps as boolean,showAlbum:raw.showAlbum as boolean,album:raw.album as AlbumId[]};
+    const photos=raw.photos??[];if(!Array.isArray(photos)||photos.length>MEDIA_SELECTED_MAX||new Set(photos).size!==photos.length||!photos.every(validSlug))return null;
+    details={photos:photos as string[],groomParents:raw.groomParents.trim(),brideParents:raw.brideParents.trim(),showStory:raw.showStory as boolean,showCountdown:raw.showCountdown as boolean,showMaps:raw.showMaps as boolean,showAlbum:raw.showAlbum as boolean,album:raw.album as AlbumId[]};
   }
   return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]],details}};
 }

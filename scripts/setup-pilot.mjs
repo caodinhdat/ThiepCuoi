@@ -8,7 +8,8 @@ const file=root+".pilot-owner.txt",vars=root+".dev.vars.pilot";
 const code=existsSync(file)?readFileSync(file,"utf8").trim():randomBytes(32).toString("base64url");
 if(!/^[A-Za-z0-9_-]{43}$/.test(code))throw Error("Invalid local access code file.");
 if(!existsSync(file))writeFileSync(file,code+"\n",{flag:"wx",mode:0o600});
-if(!existsSync(vars))writeFileSync(vars,`PILOT_ENABLED="1"\nLOCAL_PILOT="1"\nSESSION_SECRET="${randomBytes(32).toString("base64url")}"\n`,{flag:"wx",mode:0o600});
+if(!existsSync(vars))writeFileSync(vars,`PILOT_ENABLED="1"\nLOCAL_PILOT="1"\nMEDIA_ENABLED="1"\nSESSION_SECRET="${randomBytes(32).toString("base64url")}"\n`,{flag:"wx",mode:0o600});
+if(existsSync(vars)){const existing=readFileSync(vars,"utf8");if(!/^MEDIA_ENABLED=/m.test(existing))writeFileSync(vars,existing.trimEnd()+'\nMEDIA_ENABLED="1"\n',{mode:0o600})}
 const cli=root+"node_modules/wrangler/bin/wrangler.js";
 function run(args){const result=spawnSync(process.execPath,[cli,...args],{cwd:root,stdio:"inherit"});if(result.status!==0)process.exit(result.status||1)}
 run(["d1","migrations","apply","DB","--env","pilot","--local"]);

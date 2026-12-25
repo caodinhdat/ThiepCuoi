@@ -1,0 +1,10 @@
+import {redirect,type LoaderFunctionArgs,type RouterContextProvider} from "react-router";
+import {pilotContext} from "./context.server";
+import {ready,sessionOwner} from "./security.server";
+import {activeOwner,listInvitations} from "./repository.server";
+import {profile,mediaUsage} from "./media.server";
+export async function workspaceLoader({request,context}:LoaderFunctionArgs,kind:"account"|"billing"|"albums"){
+ const {env}=(context as RouterContextProvider).get(pilotContext);if(!ready(request,env))return redirect("/studio");
+ const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return redirect("/studio");
+ return {kind,profile:await profile(env.DB!,owner),records:kind==="account"?[]:await listInvitations(env.DB!,owner),usage:kind==="billing"?await mediaUsage(env.DB!,owner):undefined};
+}

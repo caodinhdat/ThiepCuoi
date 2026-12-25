@@ -17,7 +17,7 @@ Mở địa chỉ localhost mà Vite in ra (mặc định http://localhost:5173)
 npm ci
 npm run preview:pilot
 ```
-Mở http://127.0.0.1:5173/studio và dùng mã truy cập ngẫu nhiên in ở terminal của bạn. Tạo thiệp, đổi nội dung, lưu nháp, xuất bản, mở link khách, gửi RSVP và tải phản hồi, thu hồi xuất bản. Danh sách khách dự kiến riêng tư (thêm/đánh dấu đã mời/xoá), lọc RSVP, xuất CSV. Đây là Worker build thật chạy qua Node HTTP + SQLite **in-memory adapter**; dữ liệu mất khi dừng server. Chỉ dùng dữ liệu hư cấu. Không expose ra LAN/Internet.
+Mở http://127.0.0.1:5173/studio và dùng mã truy cập ngẫu nhiên in ở terminal của bạn. Tạo thiệp, đổi nội dung, lưu nháp, xuất bản, mở link khách, gửi RSVP và tải phản hồi, thu hồi xuất bản. V5: quản lý album ảnh riêng, hồ sơ studio, gói & giới hạn, màn khách/chia sẻ riêng. Danh sách khách dự kiến riêng tư (thêm/đánh dấu đã mời/xoá), lọc RSVP, xuất CSV. Đây là Worker build thật chạy qua Node HTTP + SQLite **in-memory adapter**; dữ liệu mất khi dừng server. Chỉ dùng dữ liệu hư cấu. Không expose ra LAN/Internet.
 ### Local Workerd/D1 (khác với preview adapter)
 ```bash
 npm run pilot:setup
@@ -37,4 +37,4 @@ npm run test:worker
 npm run test:workerd
 npm run test:e2e:pilot
 ```
-Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. [Lifecycle V3](docs/LIFECYCLE.md), [Security & quota](docs/SECURITY.md), [task 003](tasks/003-pilot-lifecycle.md). [Mốc 04](tasks/004-product-v4.md). Đã có bản cloud review mô phỏng riêng tư; chưa deploy backend Cloudflare hoặc bật tài nguyên tính phí.
+Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. [Lifecycle V3](docs/LIFECYCLE.md), [Security & quota](docs/SECURITY.md), [task 003](tasks/003-pilot-lifecycle.md). [Mốc 04](tasks/004-product-v4.md), [Mốc 05](tasks/005-workspace-media.md). Đã có bản cloud review mô phỏng riêng tư; chưa deploy backend Cloudflare hoặc bật tài nguyên tính phí. Album R2/D1 đã kiểm tra local; bucket cloud chưa cấp, MEDIA_ENABLED mặc định tắt.

@@ -5,7 +5,7 @@ import {WeddingEditor} from "./home";
 import {pilotContext} from "../server/context.server";
 import {ready,sessionOwner} from "../server/security.server";
 import {activeOwner,ownerInvite} from "../server/repository.server";
-import {validSlug,type InvitationDraft,type GuestResponse} from "../lib/lifecycle";
+import {parseDraft,validSlug,type InvitationDraft,type GuestResponse} from "../lib/lifecycle";
 import {GuestPlanner,downloadCsv} from "../components/GuestPlanner";
 import {post} from "../lib/client-api";
 export async function loader({request,params,context}:Route.LoaderArgs){
@@ -38,8 +38,8 @@ export default function StudioEdit(){
   try{const r=await post<{responses:GuestResponse[];total:number}>("/api/studio/"+record.slug+"/responses",{});setResponseList(r.responses);setTotal(r.total)}
   catch(e){setError(e instanceof Error?e.message:"Không thể tải phản hồi.")}finally{setBusy(false)}
  }
- return <WeddingEditor initial={record.draft} publicPath={published?pathname:undefined} renderControls={draft=>{
-  const dirty=JSON.stringify(draft)!==JSON.stringify(saved);
+ return <WeddingEditor projectSlug={record.slug} initial={record.draft} publicPath={published?pathname:undefined} renderControls={draft=>{
+  const canonical=parseDraft(draft);const dirty=!canonical||JSON.stringify(canonical)!==JSON.stringify(parseDraft(saved));
   return <div className="lifecycle-controls">
    <div className="lifecycle-heading"><p className="label">05 / XUẤT BẢN</p><span className={published?"status published":"status"}>{published?"Đang hiển thị":"Bản nháp"}</span></div>
    <p>{dirty?"Có thay đổi chưa lưu.":published?"Bản nháp đã lưu. Bản công khai chỉ đổi khi bạn bấm xuất bản.":"Bản nháp đã lưu, khách chưa thể xem."}</p>
