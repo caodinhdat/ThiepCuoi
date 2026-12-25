@@ -8,8 +8,8 @@ npm ci
 npm run dev
 ```
 Mở địa chỉ localhost mà Vite in ra (mặc định http://localhost:5173).
-- `/`: editor thay đổi nội dung, lịch hai nhà, lựa chọn 3 biến thể phong cách và xem trước.
-- `/demo?template=do-son`: thiệp độc lập render phía server bằng fixture; cũng hỗ trợ trang-moc, ban-in. Không dùng ảnh thật.
+- `/`: editor thay đổi nội dung, lịch hai nhà, lựa chọn 6 phong cách với bìa ảnh nền riêng và xem trước.
+- `/demo?template=do-son`: thiệp độc lập render phía server bằng fixture; cũng hỗ trợ trang-moc, ban-in, giay-hoa, vuon-hoa, dong-co. Ảnh/illustration demo AI, nhân vật hư cấu.
 - Editor lưu state trong phiên, không ghi database; link mẫu **không** mang nội dung vừa chỉnh.
 
 ## Xem demo offline
@@ -23,4 +23,4 @@ npm test
 npx playwright install chromium
 npm run test:e2e
 ```
-Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff](tasks/001-prototype.md). Tài liệu là nguồn chung giữa các session. Chưa deploy hoặc bật tài nguyên tính phí.
+Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. Chưa deploy hoặc bật tài nguyên tính phí.

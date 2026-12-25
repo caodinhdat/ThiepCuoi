@@ -1,10 +1,13 @@
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony] };
-export type Template = "do-son" | "trang-moc" | "ban-in";
-export const templates: { id: Template; name: string; description: string; tones: string[] }[] = [
-  { id: "do-son", name: "Đỏ Son", description: "Truyền thống · Đỏ & vàng", tones: ["#8F2835","#E0B87F","#FFF6E6"] },
-  { id: "trang-moc", name: "Trắng Mộc", description: "Tối giản · Kem & xanh", tones: ["#526A51","#BFCBB3","#F7F5ED"] },
-  { id: "ban-in", name: "Bản In", description: "Tạp chí · Nâu & be", tones: ["#41362A","#BB956D","#F3E9D8"] },
+export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co";
+export const templates: { id: Template; name: string; description: string; cover: string; tones: string[] }[] = [
+  { id: "do-son", name: "Đỏ Son", description: "Truyền thống · Áo dài đỏ", cover: "/art/covers/do-son.webp", tones: ["#84271f","#DDA244","#FFF2DC"] },
+  { id: "giay-hoa", name: "Giấy Hoa", description: "Lãng mạn · Giấy xé & ảnh film", cover: "/art/covers/giay-hoa.webp", tones: ["#694737","#B99D80","#FAEEDB"] },
+  { id: "vuon-hoa", name: "Vườn Hoa", description: "Minh họa · Hoa mẫu đơn", cover: "/art/covers/vuon-hoa.webp", tones: ["#5C6847","#DBA79B","#FFF4E6"] },
+  { id: "dong-co", name: "Tháng Năm", description: "Điện ảnh · Thiên nhiên", cover: "/art/covers/dong-co.webp", tones: ["#193A31","#C8AD73","#F4EEDC"] },
+  { id: "trang-moc", name: "Trắng Mộc", description: "Tối giản · Hoa rum trắng", cover: "/art/covers/trang-moc.webp", tones: ["#526A51","#BFCBB3","#F7F5ED"] },
+  { id: "ban-in", name: "Bản In", description: "Tạp chí · Ảnh đen trắng", cover: "/art/covers/ban-in.webp", tones: ["#41362A","#BB956D","#F3E9D8"] },
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",

@@ -1,21 +1,24 @@
 import type { Wedding, Template } from "../lib/wedding";
-import { formatDate } from "../lib/wedding";
+import { formatDate, templates } from "../lib/wedding";
+import { scrollToSection } from "../lib/scroll";
 export function Invitation({ wedding, template, embedded = false }: { wedding: Wedding; template: Template; embedded?: boolean }) {
   const date = formatDate(wedding.date);
   return (
     <article className={`invitation ${template}${embedded ? " embedded" : ""}`} aria-label="Thiệp cưới">
-      <header className="invite-cover">
-        <div className="corner corner-tl"/><div className="corner corner-tr"/><div className="corner corner-bl"/><div className="corner corner-br"/>
-        <span className="invite-overline">TRÂN TRỌNG KÍNH MỜI</span>
-        <div className="happiness" aria-hidden="true">囍</div>
-        <p className="invite-minor">Lễ thành hôn</p>
-        <h1 className="couple-names"><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1>
-        <div className="cover-rule"><span>✦</span></div>
-        <p className="cover-date">{date}</p>
-        <div className="portrait-arch"><img src="/art/couple.svg" alt="Minh hoạ cô dâu và chú rể" width="240" height="280" /></div>
-        <p className="cover-greeting">{wedding.greeting}</p>
-        <a className="invite-scroll" href={embedded ? "#preview-ceremonies" : "#ceremonies"}>Xem lịch cưới <span aria-hidden="true">↓</span></a>
+      <header className="art-cover">
+        <img className="cover-art" src={templates.find(t=>t.id===template)!.cover} alt="" width="1024" height="1536" />
+        <div className="art-heading">
+          <p className="art-kicker">{template === "ban-in" ? "THE WEDDING EDITION" : template === "dong-co" ? "SAVE THE DATE" : "TRÂN TRỌNG KÍNH MỜI"}</p>
+          <h1 className="couple-names"><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1>
+          <p className="cover-date">{date}</p>
+        </div>
       </header>
+      <section className="invite-section welcome-section">
+        <div className="happiness" aria-hidden="true">{template === "do-son" ? "囍" : "❧"}</div>
+        <p className="invite-overline">LỄ THÀNH HÔN</p>
+        <h2>Ngày vui của chúng mình</h2><p>{wedding.greeting}</p>
+        <a className="invite-scroll" href={embedded ? "#preview-ceremonies" : "#ceremonies"} onClick={e=>scrollToSection(e,embedded ? "preview-ceremonies" : "ceremonies")}>Xem lịch cưới ↓</a>
+      </section>
       <section className="invite-section story-section">
         <p className="invite-overline">01 / CHUYỆN CHÚNG MÌNH</p>
         <h2>Một đời thương nhau</h2>

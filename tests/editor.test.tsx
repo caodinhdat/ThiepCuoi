@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import Home from "../app/routes/home";
 import { Invitation } from "../app/components/Invitation";
-import { demoWedding } from "../app/lib/wedding";
+import { demoWedding, templates } from "../app/lib/wedding";
 afterEach(cleanup);
 describe("editor components",()=>{
  it("updates preview and retains data when template changes",()=>{
@@ -17,6 +17,18 @@ describe("editor components",()=>{
    expect(container.querySelector(".couple-names")?.textContent).toContain("An Khang");
    fireEvent.click(screen.getByRole("button",{name:"Đặt lại dữ liệu demo"}));
    expect(container.querySelector(".couple-names")?.textContent).toContain("Minh Quân");
+ });
+ it("renders six visual covers and keeps edited names for each selection",()=>{
+   const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
+   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(6);
+   fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"Đức Anh"}});
+   for(const t of templates){
+     fireEvent.click(screen.getByRole("button",{name:new RegExp(t.name)}));
+     expect(container.querySelector(".invitation")?.classList.contains(t.id)).toBe(true);
+     expect(container.querySelector(".cover-art")?.getAttribute("src")).toBe(t.cover);
+     expect(container.querySelector(".couple-names")?.textContent).toContain("Đức Anh");
+     expect(container.querySelectorAll(".ceremony-card")).toHaveLength(2);
+   }
  });
  it("renders both ceremonies and an illustrative album",()=>{
    const {container}=render(<Invitation wedding={demoWedding} template="do-son"/>);
