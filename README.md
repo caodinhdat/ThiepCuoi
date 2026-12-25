@@ -47,3 +47,6 @@ Editor sáu bước, ưu tiên mobile, nhạc nền chọn từ 2 bản nguyên 
 
 ## V9
 Kiểm tra nội dung theo từng bước, xem trước toàn màn hình đúng draft, QR PNG thiệp chung/cá nhân và sao chép lời mời từng khách. Xem [task V9](tasks/009-preview-qr.md).
+
+## V10
+Google sign-in cho người thử nghiệm (allowlist), creator tách biệt, migration 0005, staging config ba pha không tự deploy. Xem [STAGING-V10](docs/STAGING-V10.md); backend cloud chưa được kết nối. Chạy `npm run test:staging` và sau build `npm run test:staging-oauth` để kiểm thử cấu hình và Workerd/D1 với Google/Turnstile stub cục bộ.

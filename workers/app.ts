@@ -1,5 +1,6 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { pilotContext } from "../app/server/context.server";
+import {handleGoogleOAuth} from "../app/server/oauth.server";
 import { handleApi } from "../app/server/api.server";
 import { checkLimit, clientIp, fail, HttpError, randomToken, secured, type PilotEnv, ready } from "../app/server/security.server";
 
@@ -13,6 +14,7 @@ export default {
   const protect=(r:Response)=>secured(r,nonce,privatePage,import.meta.env.DEV);
   try{
    if(url.pathname.length+url.search.length>2048)return protect(fail(414,"Đường dẫn quá dài."));
+   if(url.pathname==="/auth/google/start"||url.pathname==="/auth/google/callback")return protect(await handleGoogleOAuth(request,env));
    const upload=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/media-upload$/.exec(url.pathname);
    if(upload)return protect(await handleUpload(request,env,upload[1]));
    const photo=/^\/m\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);

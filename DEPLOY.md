@@ -24,3 +24,6 @@ Không push/deploy tự động; workers_dev=false, preview_urls=false, PILOT_EN
 
 ## V7 — khách mời cá nhân
 Áp dụng migration 0004 trước khi triển khai backend staging, sau backup và xác nhận. Nghiệm thu riêng link đúng khách trên trình duyệt thứ hai, RSVP một lần, headcount về dashboard, xoá khách/dừng xuất bản không còn truy cập, import batch không trùng, log không lộ bearer token. ChatGPT Sites chỉ thử UI cùng trình duyệt, không có backend cloud thật; xem tasks/007-personal-guests-storybook.md.
+
+## V10 — Google sign-in private staging, HOLD remote
+Backend và staging config builder đã chuẩn bị, migration 0005 cần apply staging sau khi xác nhận account. Không có thông tin đăng nhập remote. Xem [hướng dẫn triển khai V10](docs/STAGING-V10.md) (locked → Access protected/probe → active). R2 binding không có trong staging V10, MEDIA_ENABLED=0, preview_urls=false, logs off (không rò code OAuth hoặc token khách); không dùng production. Dry-run không deploy. Google và Turnstile thực, Access và xác nhận nhiều thiết bị chỉ nghiệm thu sau khi có cấu hình.

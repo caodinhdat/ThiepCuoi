@@ -22,10 +22,12 @@ try{
  const guestSql=readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8");await db.batch(guestSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const mediaSql=readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8");const mediaPrefix=mediaSql.slice(0,mediaSql.indexOf("CREATE TRIGGER")),mediaTrigger=mediaSql.slice(mediaSql.indexOf("CREATE TRIGGER")).trim();await db.batch([...mediaPrefix.split(";").map(x=>x.trim()).filter(Boolean),mediaTrigger].map(x=>db.prepare(x)));
  const personalSql=readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(personalSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const oauthSql=readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(oauthSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
  const post=(path,body)=>mf.dispatchFetch(origin+path,{method:"POST",headers:{origin,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)});
+ assert.equal((await get("/auth/google/start")).status,404);assert.equal((await get("/auth/google/callback")).status,404);
  const login=await post("/api/auth/login",{code});assert.equal(login.status,200,await login.clone().text());cookie=login.headers.get("set-cookie").split(";")[0];
  const created=await post("/api/studio/create",{});assert.equal(created.status,201,await created.clone().text());const {slug}=await created.json();
  for(const path of ["/","/templates","/editor","/guide","/pricing","/studio/account","/studio/billing","/studio/albums","/studio/"+slug+"/album","/studio/"+slug+"/guests","/studio/"+slug+"/share"])assert.equal((await get(path)).status,200);

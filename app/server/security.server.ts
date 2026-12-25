@@ -1,6 +1,7 @@
 export interface Limiter { limit(input:{key:string}):Promise<{success:boolean}> }
 export interface PilotEnv {
  DB?: D1Database; PHOTOS?: R2Bucket; MEDIA_ENABLED?:string; MEDIA_LIMIT?:Limiter; MEDIA_READ_LIMIT?:Limiter; READ_LIMIT?:Limiter; LOGIN_LIMIT?:Limiter; WRITE_LIMIT?:Limiter; RSVP_LIMIT?:Limiter; GLOBAL_WRITE_LIMIT?:Limiter;
+ GOOGLE_OAUTH_ENABLED?:string; GOOGLE_CLIENT_ID?:string; GOOGLE_CLIENT_SECRET?:string; GOOGLE_TEST_EMAILS?:string;
  SESSION_SECRET?:string; TURNSTILE_SECRET?:string; TURNSTILE_SITEKEY?:string; PILOT_ENABLED?:string; LOCAL_PILOT?:string; ALLOWED_HOST?:string;
 }
 export const MAX_BODY=16*1024;

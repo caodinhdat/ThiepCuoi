@@ -1,25 +1,29 @@
-import {useState} from "react";
+import {useState,useEffect} from "react";
 import {Link,useLoaderData,useSearchParams} from "react-router";
 import type {Route} from "./+types/studio";
 import {pilotContext} from "../server/context.server";
+import {googleEnabled} from "../server/oauth.server";
 import {ready,sessionOwner} from "../server/security.server";
 import {activeOwner,listInvitations} from "../server/repository.server";
 import {post} from "../lib/client-api";
 import {templates,formatDate,isTemplate} from "../lib/wedding";
+import {rememberGoogleSelection,consumeGoogleSelection} from "../lib/google-draft-selection";
 import {transferredDraft,clearTransferredDraft} from "../lib/draft-transfer";
 import {initialDraft} from "../lib/lifecycle";
 import {WorkspaceNav} from "../components/WorkspaceNav";
 import {profile} from "../server/media.server";
 import {defaultProfile} from "../lib/media";
 export async function loader({request,context}:Route.LoaderArgs){
- const {env}=context.get(pilotContext);if(!ready(request,env))return {available:false,loggedIn:false,records:[],profile:defaultProfile()};
- const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return {available:true,loggedIn:false,records:[],profile:defaultProfile()};
- return {available:true,loggedIn:true,records:await listInvitations(env.DB!,owner),profile:await profile(env.DB!,owner)}
+ const {env}=context.get(pilotContext);if(!ready(request,env))return {available:false,loggedIn:false,records:[],profile:defaultProfile(),googleAvailable:false};
+ const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return {available:true,loggedIn:false,records:[],profile:defaultProfile(),googleAvailable:googleEnabled(request,env)};
+ return {available:true,loggedIn:true,records:await listInvitations(env.DB!,owner),profile:await profile(env.DB!,owner),googleAvailable:googleEnabled(request,env)}
 }
 export function meta(){return [{title:"Không gian của bạn | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}
 export default function Studio(){
- const {available,loggedIn,records,profile}=useLoaderData<typeof loader>();
- const [params]=useSearchParams(),selected=params.get("template"),hasTransfer=params.get("draft")==="1";
+ const {available,loggedIn,records,profile,googleAvailable}=useLoaderData<typeof loader>();
+ const [params]=useSearchParams(),selected=params.get("template"),hasTransfer=params.get("draft")==="1",oauthStatus=params.get("oauth");
+ useEffect(()=>{if(!loggedIn||oauthStatus!=="success")return;try{const restored=consumeGoogleSelection(sessionStorage);if(restored)window.location.replace("/studio?template="+restored.template+(restored.draft?"&draft=1":""))}catch{}},[loggedIn,oauthStatus]);
+ function prepareGoogleSelection(){try{if(isTemplate(selected)||!oauthStatus)rememberGoogleSelection(sessionStorage,selected,hasTransfer)}catch{}}
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("all");
  const filtered=records.filter(r=>(filter==="all"||(filter==="published"?r.published:!r.published))&&(r.draft.wedding.groom+" "+r.draft.wedding.bride).toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi")));
  const [code,setCode]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -31,7 +35,7 @@ export default function Studio(){
  }
  return <div className="studio"><header className="studio-bar"><Link className="wordmark" to="/"><span>囍</span><div>HỶ <b>STUDIO</b><small>KHÔNG GIAN CỦA BẠN</small></div></Link>{loggedIn?<button className="outline-button" disabled={busy} onClick={()=>run("logout")}>Đăng xuất</button>:<Link className="outline-button" to="/templates">Xem mẫu</Link>}</header>{loggedIn&&<WorkspaceNav/>}
   <main className="dashboard">
-   {!available?<section className="login-panel"><p className="label">PILOT</p><h1>Không gian của bạn</h1><p>Pilot chưa cấu hình máy chủ. Bạn vẫn có thể thử bộ mẫu và trình chỉnh sửa demo.</p><Link className="primary-button" to="/templates">Xem bộ sưu tập</Link></section>:!loggedIn?<section className="login-panel"><p className="label">PILOT RIÊNG TƯ</p><h1>Chào mừng trở lại</h1><p>Nhập mã truy cập riêng đã được cấp. Chưa mở đăng ký công khai.</p><form onSubmit={e=>{e.preventDefault();void run("login")}}><label>Mã truy cập<input autoComplete="current-password" type="password" required value={code} maxLength={43} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy}>Đăng nhập</button></form></section>:<>
+   {!available?<section className="login-panel"><p className="label">PILOT</p><h1>Không gian của bạn</h1><p>Pilot chưa cấu hình máy chủ. Bạn vẫn có thể thử bộ mẫu và trình chỉnh sửa demo.</p><Link className="primary-button" to="/templates">Xem bộ sưu tập</Link></section>:!loggedIn?<section className="login-panel"><p className="label">PILOT RIÊNG TƯ</p><h1>Chào mừng trở lại</h1>{googleAvailable&&params.get("oauth")==="success"&&<><p>Tiếp tục vào không gian của bạn để hoàn tất đăng nhập.</p><a className="primary-button" href="/studio?oauth=success">Tiếp tục vào Hỷ Studio</a></>}{googleAvailable&&<><p>Đăng nhập bằng tài khoản Google đã được cấp quyền thử nghiệm.</p><a className="primary-button" href="/auth/google/start" onClick={prepareGoogleSelection}>Đăng nhập với Google</a></>}{params.get("oauth")==="failed"&&<p className="form-error" role="alert">Đăng nhập Google không thành công. Kiểm tra tài khoản được cấp quyền hoặc thử lại.</p>}<p>Hoặc nhập mã truy cập riêng đã được cấp. Chưa mở đăng ký công khai.</p><form onSubmit={e=>{e.preventDefault();void run("login")}}><label>Mã truy cập<input autoComplete="current-password" type="password" required value={code} maxLength={43} onChange={e=>setCode(e.target.value)}/></label><button className="primary-button" disabled={busy}>Đăng nhập</button></form></section>:<>
     <div className="dashboard-heading"><div><p className="label">{profile.workspaceType==="studio"?"STUDIO / NHÀ IN":"KHÔNG GIAN SÁNG TẠO"} · {profile.workspaceName}</p><h1>Thiệp của bạn</h1><p>Lưu nháp, xuất bản và theo dõi phản hồi của khách mời.</p></div><button className="primary-button" disabled={busy||records.length>=20} onClick={()=>run("create")}>+ Tạo thiệp mới</button></div>
     <div className="dashboard-shortcuts"><Link to="/studio/albums">Quản lý album ảnh</Link><Link to="/studio/account">Cài đặt hồ sơ</Link><Link to="/studio/billing">Gói & giới hạn</Link></div><div className="dashboard-summary"><span><b>{records.length}</b> / 20 thiệp</span><span><b>{records.filter(r=>r.published).length}</b> đã xuất bản</span><span><b>{records.reduce((a,r)=>a+r.responseCount,0)}</b> phản hồi</span></div>
     {isTemplate(selected)&&<p className="selected-template">Mẫu đã chọn: <strong>{templates.find(t=>t.id===selected)?.name}</strong>. {hasTransfer?" Bấm Tạo thiệp mới để lưu nội dung vừa chỉnh.":" Bấm Tạo thiệp mới để sử dụng mẫu này."}</p>}<div className="dashboard-filters"><label>Tìm thiệp<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tên cô dâu hoặc chú rể"/></label><label>Trạng thái<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Tất cả</option><option value="draft">Bản nháp</option><option value="published">Đã xuất bản</option></select></label><Link className="outline-button" to="/templates">Đổi mẫu tạo mới</Link></div><div className="dashboard-grid">{filtered.map(r=><article className="dashboard-card" key={r.slug}><img src={templates.find(t=>t.id===r.draft.template)!.cover} alt="" loading="lazy"/><div><span className={r.published?"status published":"status"}>{r.published?"Đã xuất bản":"Bản nháp"}</span><h2>{r.draft.wedding.groom} &amp; {r.draft.wedding.bride}</h2><p>{formatDate(r.draft.wedding.date)} · {r.responseCount} phản hồi</p><div className="dashboard-card-actions"><Link to={"/studio/"+r.slug}>Chỉnh thiệp</Link><Link to={"/studio/"+r.slug+"/album"}>Ảnh</Link><Link to={"/studio/"+r.slug+"/guests"}>Khách</Link><Link to={"/studio/"+r.slug+"/share"}>Chia sẻ</Link></div></div></article>)}</div>

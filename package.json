@@ -18,7 +18,10 @@
     "pilot:setup": "node scripts/setup-pilot.mjs",
     "dev:pilot": "node scripts/dev-pilot.mjs",
     "test:e2e:pilot": "playwright test -c playwright.pilot.config.ts",
-    "test:workerd": "node scripts/check-workerd.mjs"
+    "test:workerd": "node scripts/check-workerd.mjs",
+    "staging:prepare": "node scripts/prepare-staging.mjs",
+    "test:staging": "node --test scripts/test-staging-config.mjs",
+    "test:staging-oauth": "node scripts/check-staging-oauth.mjs"
   },
   "dependencies": {
     "isbot": "^5.1.36",
