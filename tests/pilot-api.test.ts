@@ -9,7 +9,7 @@ import {publicInvite,personalInvite,publicWishes} from "../app/server/repository
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -34,6 +34,27 @@ beforeEach(async()=>{
 });
 afterEach(()=>db.sql.close());
 describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
+ it("saves a private plan interest, never charges or changes rights",async()=>{
+  const get="/api/studio/plan-get",save="/api/studio/plan-save";
+  expect((await call(save,{plan:"studio",quantity:6,revision:0})).status).toBe(401);
+  const count=db.count;
+  expect((await call(save,{plan:"studio",quantity:6,revision:0},cookieA,{Origin:"https://foreign.test"})).status).toBe(403);
+  expect(db.count).toBe(count);
+  env.WRITE_LIMIT=deny();expect((await call(save,{plan:"studio",quantity:6,revision:0},cookieA)).status).toBe(429);expect(db.count).toBe(count);env.WRITE_LIMIT=allow();
+  expect((await call(save,"x".repeat(17000),cookieA)).status).toBe(413);expect(db.count).toBe(count);
+  expect((await call(save,{plan:"studio",quantity:6,revision:0,paid:true},cookieA)).status).toBe(400);
+  expect((await call(save,{plan:"studio",quantity:6,revision:1},cookieA)).status).toBe(409);
+  const first=await call(save,{plan:"studio",quantity:6,revision:0},cookieA);expect(first.status).toBe(200);expect(await first.json()).toMatchObject({choice:{plan:"studio",quantity:6,revision:1}});
+  expect((await (await call(get,{},cookieB)).json())).toEqual({choice:{plan:"free",quantity:1,revision:0,updatedAt:null}});
+  expect((await call(save,{plan:"couple",quantity:1,revision:0},cookieA)).status).toBe(409);
+  expect((await call(save,{plan:"couple",quantity:1,revision:1},cookieA)).status).toBe(200);
+  expect((await (await call(get,{},cookieA)).json())).toMatchObject({choice:{plan:"couple",quantity:1,revision:2}});
+  expect(db.sql.prepare("SELECT COUNT(*) n FROM creator_plan_interest").get()?.n).toBe(1);
+  for(let i=0;i<20;i++)await create();
+  expect((await call("/api/studio/create",{},cookieA)).status).toBe(409);
+  db.sql.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(idA);
+  expect((await call(save,{plan:"free",quantity:1,revision:2},cookieA)).status).toBe(401);
+ });
  it("denies unauthenticated create, creates a private draft and keeps snapshots stable",async()=>{
   expect((await call("/api/studio/create")).status).toBe(401);
   const slug=await create();

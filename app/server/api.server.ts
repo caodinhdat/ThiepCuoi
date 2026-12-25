@@ -2,6 +2,8 @@ import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
 import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
+import {parsePlanSave} from "../lib/plans";
+import {readPlan,savePlan} from "./plans.server";
 import {parseProfile} from "../lib/media";
 import {mediaReady,profile,saveProfile,listMedia,deleteMedia} from "./media.server";
 const asObject=(x:unknown):Record<string,unknown>=>x!==null&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
@@ -14,7 +16,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
-  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save"].includes(path))return fail(404,"Không tìm thấy.");
+  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -36,6 +38,8 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
   const b=asObject(await readJson(req));
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
+  if(path==="/api/studio/plan-get")return json({choice:await readPlan(db,owner)});
+  if(path==="/api/studio/plan-save"){const input=parsePlanSave(b);if(!input)return fail(400,"Lựa chọn gói không hợp lệ.");const choice=await savePlan(db,owner,input);return choice?json({choice}):fail(409,"Lựa chọn đã thay đổi. Tải lại trước khi lưu.")}
   if(path==="/api/studio/profile-get")return json({profile:await profile(db,owner)});
   if(path==="/api/studio/profile-save"){const p=parseProfile(b);if(!p)return fail(400,"Thông tin hồ sơ không hợp lệ.");await saveProfile(db,owner,p);return json({profile:p})}
   if(path==="/api/studio/create"){

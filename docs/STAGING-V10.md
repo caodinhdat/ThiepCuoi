@@ -1,12 +1,12 @@
 # Hỷ Studio V10 — triển khai staging có bảo vệ
-**Trạng thái 25/12/2026:** đã chuẩn bị source và quy trình. Chưa có quyền tài khoản Cloudflare/GitHub/Google của chủ dự án, chưa deploy backend remote. Link Sites cũ vẫn là bản review UI localStorage, KHÔNG phải thiệp thật. Không gửi secret qua chat, không đưa secret trong repo.
+**Trạng thái 25/12/2026:** GitHub đã được kết nối và public demo đã deploy theo xác nhận chủ dự án tại https://thiepcuoi.caodat2210.workers.dev. Staging backend Cloudflare và Google thật chưa kết nối. Link Sites cũ vẫn là bản review UI localStorage, KHÔNG phải thiệp thật. Không gửi secret qua chat, không đưa secret trong repo.
 ## 1. Việc cần chủ dự án
 1. Tài khoản [Cloudflare](https://dash.cloudflare.com/) trên Workers Free, thiết lập subdomain workers.dev. Chọn tên bên dưới là phần trước .workers.dev, ví dụ `<subdomain>` (không dùng ví dụ thật). Worker mặc định là **thiepcuoi-staging**.
 2. Tài khoản GitHub đã có repo [ThiepCuoi](https://github.com/caodinhdat/ThiepCuoi). Kết nối máy laptop đang có checkout và GitHub đã xác thực, hoặc tự chạy Git theo hướng dẫn bên dưới. Không gửi PAT/password.
 3. Tạo project Google Cloud / Google Auth Platform, Audience = External, publishing status = Testing, chỉ thêm email chủ dự án và 1–2 email thử được phép. Data access: openid và email. Tạo OAuth Client ID loại Web application. Authorized redirect URL là **`https://thiepcuoi-staging.<subdomain>.workers.dev/auth/google/callback`** (thay subdomain thật, không thêm slash). Giữ client secret trong Cloudflare secret store, không gửi chat.
 4. Tạo Turnstile widget Free đúng hostname staging, giữ site key và secret. Staging không mở đăng ký tự do; allowlist Google phải là tài khoản Gmail hoặc Workspace xác minh domain của chủ/beta tester.
 ## 2. Đồng bộ Git không phá lịch sử
-Trên máy Windows, mở PowerShell tại checkout hiện có. Nếu GitHub chưa nhận source của Dot, tải Git bundle V10 vào thư mục Downloads (không ghi đè repo). Chạy:
+Trên máy Windows, mở PowerShell tại checkout hiện có. Nếu GitHub chưa nhận source của Dot (hiện đã push main), tải Git bundle V10 vào thư mục Downloads (không ghi đè repo). Chạy:
 ```powershell
 cd 'D:\Work Tools\Thiepcuoi\ThiepCuoi'
 git status
@@ -37,7 +37,7 @@ npx wrangler deploy --config build/server/wrangler.staging.json --dry-run
 npx wrangler d1 migrations apply DB --config build/server/wrangler.staging.json --remote
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
-V10 tạo migration 0005. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
+V12 hiện có migration 0001–0007; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
 ## 4. Bảo vệ Worker bằng Access trước khi mở route
 Cloudflare Workers & Pages > thiepcuoi-staging > Access > Protect this Worker behind Access > All traffic. Chọn policy chỉ email tester cụ thể (chỉnh trong Zero Trust ở phần policies nếu cần). Không dùng email-domain gmail.com, không chọn Everyone hoặc Bypass. Worker-level Access bảo vệ mọi URL; không thay đổi Access account-wide của các Worker khác.
 Sau khi xác minh policy đã lưu mới tạo config pha access (chưa có backend):

@@ -24,6 +24,7 @@ try{
  const personalSql=readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(personalSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const oauthSql=readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(oauthSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const wishSql=readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(wishSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const planSql=readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8");await db.batch(planSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -32,6 +33,9 @@ try{
  const login=await post("/api/auth/login",{code});assert.equal(login.status,200,await login.clone().text());cookie=login.headers.get("set-cookie").split(";")[0];
  const created=await post("/api/studio/create",{});assert.equal(created.status,201,await created.clone().text());const {slug}=await created.json();
  for(const path of ["/","/templates","/editor","/guide","/pricing","/studio/account","/studio/billing","/studio/albums","/studio/"+slug+"/album","/studio/"+slug+"/guests","/studio/"+slug+"/share"])assert.equal((await get(path)).status,200);
+ const interest=await post("/api/studio/plan-save",{plan:"studio",quantity:6,revision:0});assert.equal(interest.status,200,await interest.clone().text());assert.equal((await interest.json()).choice.revision,1);
+ assert.equal((await post("/api/studio/plan-save",{plan:"couple",quantity:1,revision:0})).status,409);
+ assert.match(await (await get("/studio/billing")).text(),/Lựa chọn đã lưu: Studio/);
  const guestPrefix="/api/studio/"+slug+"/guest-";
  const added=await post(guestPrefix+"add",{name:"Đặng Thị Huyền",group:"Bạn bè"});assert.equal(added.status,201);const {id}=await added.json();
  const imported=await post(guestPrefix+"import",{guests:[{name:"Mai Anh",group:"Gia đình"},{name:"Minh An",group:"Gia đình"}]});assert.equal(imported.status,201,await imported.clone().text());assert.equal((await imported.json()).guests.length,2);
@@ -50,6 +54,7 @@ try{
  const originalCookie=cookie,codeB=randomBytes(32).toString("base64url"),ownerB=randomBytes(16).toString("base64url");
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(ownerB,createHash("sha256").update(codeB).digest("hex")).run();
  const other=await post("/api/auth/login",{code:codeB});assert.equal(other.status,200);cookie=other.headers.get("set-cookie").split(";")[0];
+ assert.equal((await (await post("/api/studio/plan-get",{})).json()).choice.revision,0);
  assert.equal((await get(photoPath)).status,404);assert.equal((await post("/api/studio/"+slug+"/media-list",{})).status,404);assert.equal((await upload(uploadPath,jpeg)).status,404);
  cookie=originalCookie;
  assert.equal((await get(photoPath)).status,200);

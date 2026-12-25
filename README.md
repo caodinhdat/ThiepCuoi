@@ -53,3 +53,6 @@ Google sign-in cho người thử nghiệm (allowlist), creator tách biệt, mi
 
 ## V11
 Ảnh bìa riêng, hộp mừng cưới tùy chọn với QR ảnh do chủ thiệp cung cấp, sổ lời chúc opt-in và duyệt, RSVP thống kê toàn bộ/phân trang và hiệu chỉnh. Xem [task V11](tasks/011-wishbook-media-gifts.md).
+
+## V12
+So sánh gói dịch vụ, dự toán giá giả định cho cặp đôi/studio và lưu nhu cầu nâng cấp trong pilot (migration 0007). Không tạo đơn hàng, thu tiền hay cấp quyền mới. Xem [task V12](tasks/012-plan-interest.md). URL Cloudflare demo do chủ repo bật vẫn giữ, backend mặc định khóa.

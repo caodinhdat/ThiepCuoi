@@ -42,3 +42,18 @@ test("creator to guest to response dashboard with published snapshot",async({pag
  const status=await guest.goto(href!);expect(status?.status()).toBe(404);
  await guestContext.close();
 });
+test("V12 plan estimate and private interest persist without a purchase",async({page})=>{
+ await page.setViewportSize({width:360,height:800});await page.goto("/pricing");
+ await page.getByRole("radio",{name:/Studio/}).check();
+ await page.getByLabel("Số thiệp dự kiến mỗi tháng").selectOption("6");
+ await expect(page.locator(".plan-total")).toContainText("798.000");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ await page.goto("/pricing");await page.getByRole("radio",{name:/Studio/}).check();await page.getByLabel("Số thiệp dự kiến mỗi tháng").selectOption("6");
+ await page.getByRole("link",{name:"Vào không gian quản lý"}).click();await expect(page.getByLabel("Số thiệp dự kiến mỗi tháng")).toHaveValue("6");
+ await page.getByRole("button",{name:"Lưu nhu cầu"}).click();await expect(page.getByText("Đã lưu nhu cầu riêng tư. Không có đơn hàng hoặc khoản thu.")).toBeVisible();
+ await page.reload();await expect(page.getByText("Lựa chọn đã lưu: Studio · 6 thiệp.",{exact:false})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole("radio",{name:/Dùng thử/}).check();await page.getByRole("button",{name:"Lưu nhu cầu"}).click();await expect(page.getByText("Lựa chọn đã lưu: Dùng thử · 1 thiệp.",{exact:false})).toBeVisible();
+});

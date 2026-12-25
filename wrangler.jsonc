@@ -7,7 +7,7 @@
 	"name": "thiepcuoi",
 	"compatibility_date": "2026-12-17",
 	"main": "./workers/app.ts",
-    "workers_dev": false,
+    "workers_dev": true,
     "preview_urls": false,
     "ratelimits": [{"name":"READ_LIMIT","namespace_id":"732100","simple":{"limit":120,"period":60}}],
 	"vars": {
