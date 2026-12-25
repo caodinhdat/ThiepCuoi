@@ -1,3 +1,4 @@
+import {TEMPLATE_ALLOWED_SQL} from "./template-policy.server";
 import {mediaReferences,publicDetails} from "../lib/invitation-media";
 import { type InvitationDraft, type StudioRecord, type GuestResponse, type PublicWish, type ResponsePage, RESPONSE_PAGE_SIZE, parseDraft } from "../lib/lifecycle";
 import { randomToken } from "./security.server";
@@ -17,7 +18,7 @@ export async function ownerInvite(db:D1Database,owner:string,slug:string){
 export async function createInvite(db:D1Database,owner:string,draft:InvitationDraft){
  if(mediaReferences(draft.wedding.details).length)return null;
  const slug=randomToken(16);
- const result=await db.prepare("INSERT INTO invitations(slug,owner_id,draft_json,updated_at) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM invitations WHERE owner_id=?)<20 AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1)").bind(slug,owner,JSON.stringify(draft),Date.now(),owner,owner).run();
+ const result=await db.prepare("INSERT INTO invitations(slug,owner_id,draft_json,updated_at) SELECT ?,?,?,? WHERE (SELECT COUNT(*) FROM invitations WHERE owner_id=?)<20 AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1) AND "+TEMPLATE_ALLOWED_SQL).bind(slug,owner,JSON.stringify(draft),Date.now(),owner,owner,owner,draft.template,Date.now()).run();
  return result.meta.changes===1?slug:null
 }
 export async function mutateInvite(db:D1Database,owner:string,slug:string,revision:number,kind:"save"|"publish"|"unpublish",draft?:InvitationDraft){
@@ -25,7 +26,8 @@ export async function mutateInvite(db:D1Database,owner:string,slug:string,revisi
  const args=kind==="save"?[JSON.stringify(draft)]:[];
  const ids=mediaReferences(draft?.wedding.details);
  const mediaGuard=kind==="save"?" AND (SELECT COUNT(*) FROM invitation_media m WHERE m.slug=? AND m.owner_id=? AND m.state='ready' AND m.id IN (SELECT value FROM json_each(?)))=?":"";
- const result=await db.prepare("UPDATE invitations SET "+sql+",revision=revision+1,updated_at=? WHERE slug=? AND owner_id=? AND revision=? AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1)"+mediaGuard).bind(...args,Date.now(),slug,owner,revision,owner,...(kind==="save"?[slug,owner,JSON.stringify(ids),ids.length]:[])).run();
+ const templateGuard=kind==="save"?" AND (json_extract(draft_json,'$.template')=? OR "+TEMPLATE_ALLOWED_SQL+")":"";
+ const result=await db.prepare("UPDATE invitations SET "+sql+",revision=revision+1,updated_at=? WHERE slug=? AND owner_id=? AND revision=? AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1)"+mediaGuard+templateGuard).bind(...args,Date.now(),slug,owner,revision,owner,...(kind==="save"?[slug,owner,JSON.stringify(ids),ids.length,draft!.template,owner,draft!.template,Date.now()]:[])).run();
  return result.meta.changes===1
 }
 export async function publicInvite(db:D1Database,slug:string){

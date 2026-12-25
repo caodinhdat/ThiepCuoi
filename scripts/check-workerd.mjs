@@ -10,7 +10,9 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
  modules:["index.js",...readdirSync("build/server/assets").filter(n=>n.endsWith(".js")).map(n=>"assets/"+n)].map(path=>({type:"ESModule",path:"build/server/"+path})),modulesRoot:"build/server",compatibilityDate:"2026-12-17",
  bindings:{PILOT_ENABLED:"1",LOCAL_PILOT:"1",MEDIA_ENABLED:"1",SESSION_SECRET:randomBytes(32).toString("base64url")},
  d1Databases:{DB:"thiepcuoi-integration"},r2Buckets:{PHOTOS:"thiepcuoi-r2-test"},
- ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(50,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
+ // Integration fixture performs dozens of writes from one local IP in a single minute.
+ // This larger fixture-only write limit preserves native login 429 test and does not alter deployment limits.
+ ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(80,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
 }));
 try{
  const db=await mf.getD1Database("DB");
@@ -26,6 +28,7 @@ try{
  const wishSql=readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(wishSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const planSql=readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8");await db.batch(planSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const accessSql=readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8");await db.batch(accessSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const templateSql=readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8");await db.batch(templateSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -42,10 +45,18 @@ try{
  await db.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").bind(adminId,createHash("sha256").update(adminCode).digest("hex")).run();
  const adminLogin=await post("/api/auth/login",{code:adminCode});assert.equal(adminLogin.status,200);cookie=adminLogin.headers.get("set-cookie").split(";")[0];
  const adminPage=await get("/admin/config");assert.equal(adminPage.status,200,await adminPage.clone().text());assert.match(await adminPage.text(),/Cấu hình hệ thống/);
+ const hero={id:"lua-son",visible:true,tier:"paid",featured:true,sortOrder:0,revision:1};
+ assert.equal((await post("/api/admin/template-save",hero)).status,200);
+ assert.equal((await post("/api/admin/template-save",{id:"da-tiec",visible:false,tier:"free",featured:false,sortOrder:2,revision:1})).status,200);
+ cookie=userCookie;const freeCatalog=await (await get("/templates")).text();assert.match(freeCatalog,/Xem gói nâng cao/);assert.ok(!freeCatalog.includes("Dạ Tiệc"));assert.equal((await get("/demo?template=da-tiec")).status,404);
+ const {draft_json:source}=await db.prepare("SELECT draft_json FROM invitations WHERE slug=?").bind(slug).first();const premiumDraft={...JSON.parse(source),template:"lua-son"};
+ assert.equal((await post("/api/studio/create",{draft:premiumDraft})).status,403);
+ cookie=adminLogin.headers.get("set-cookie").split(";")[0];
  assert.equal((await post("/api/admin/access-save",{id:owner,plan:"couple",days:30,revision:1})).status,200);
  assert.equal((await post("/api/admin/settings-save",{couplePrice:199000,studioPrice:499000,acceptInterest:true,revision:1})).status,200);
  assert.match(await (await mf.dispatchFetch(origin+"/pricing")).text(),/199\.000/);
  cookie=userCookie;assert.match(await (await get("/studio")).text(),/Gói nâng cao đang hoạt động/);
+ assert.equal((await post("/api/studio/create",{draft:premiumDraft})).status,201);
  assert.equal((await post("/api/studio/"+slug+"/response-export",{})).status,200);
  assert.equal((await post("/api/admin/settings-save",{couplePrice:100000,studioPrice:300000,acceptInterest:false,revision:1})).status,403);
  const guestPrefix="/api/studio/"+slug+"/guest-";
@@ -154,5 +165,5 @@ try{
  await db.prepare("UPDATE media_daily SET attempts=20 WHERE owner_id=?").bind(owner).run();assert.equal((await upload(uploadPath,jpeg)).status,409);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, paid export, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, and local login 429.");
 }finally{await mf.dispose()}

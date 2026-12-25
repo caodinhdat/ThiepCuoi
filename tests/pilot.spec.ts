@@ -78,3 +78,21 @@ test("V13 admin nav, config actions and paid user view are isolated",async({page
  await admin.getByRole("button",{name:"Tài khoản & quyền"}).click();await row.getByLabel("Gói thử nghiệm").selectOption("free");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Dùng thử",{exact:true})).toBeVisible();
  await page.goto("/studio");await expect(page.getByText("Tài khoản dùng thử",{exact:true})).toBeVisible();await adminContext.close();
 });
+test("V14 admin template policy changes catalog and blocks free creation without breaking existing thiệp",async({page,browser})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await expect(page.getByText("Tài khoản dùng thử",{exact:true})).toBeVisible();
+ const adminContext=await browser.newContext({viewport:{width:390,height:844},baseURL:"http://127.0.0.1:8173"}),admin=await adminContext.newPage();
+ await admin.goto("/studio");await admin.getByLabel("Mã truy cập").fill("b".repeat(43));await admin.getByRole("button",{name:"Đăng nhập"}).click();await admin.getByRole("link",{name:"⚙ Cấu hình"}).click();
+ await admin.getByRole("button",{name:"Kho mẫu",exact:true}).click();await expect(admin.getByRole("heading",{name:"Kho mẫu thiệp"})).toBeVisible();
+ const lua=admin.locator(".admin-template").filter({has:admin.getByRole("heading",{name:"Lụa Son",exact:true})});const da=admin.locator(".admin-template").filter({has:admin.getByRole("heading",{name:"Dạ Tiệc",exact:true})});
+ await lua.getByLabel("Quyền tạo thiệp").selectOption("paid");await lua.getByRole("button",{name:"Lưu mẫu"}).click();await expect(lua.getByText("Nâng cao",{exact:true})).toBeVisible();
+ await da.getByLabel("Hiển thị trong kho mẫu").uncheck();await da.getByRole("button",{name:"Lưu mẫu"}).click();await expect(da.getByText("Đã ẩn",{exact:true})).toBeVisible();
+ expect(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.goto("/templates");const premium=page.locator(".template-product").filter({has:page.getByRole("heading",{name:/Lụa Son/})});await expect(premium.getByRole("link",{name:"Xem gói nâng cao"})).toBeVisible();await expect(page.getByRole("heading",{name:/Dạ Tiệc/})).toHaveCount(0);
+ const hidden=await page.goto("/demo?template=da-tiec");expect(hidden?.status()).toBe(404);
+ await page.goto("/studio?template=lua-son");await expect(page.getByRole("button",{name:/Tạo thiệp mới/})).toBeDisabled();
+ await admin.getByRole("button",{name:"Tài khoản & quyền"}).click();const account=admin.locator(".admin-account").filter({has:admin.getByRole("button",{name:"Lưu quyền gói"})});await account.getByLabel("Gói thử nghiệm").selectOption("couple");await account.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(account.getByText("Nâng cao · quyền thử nghiệm")).toBeVisible();
+ await page.reload();await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");expect(href).toMatch(/^\/i\//);
+ await admin.getByRole("button",{name:"Kho mẫu",exact:true}).click();await lua.getByLabel("Hiển thị trong kho mẫu").uncheck();await lua.getByRole("button",{name:"Lưu mẫu"}).click();await expect(lua.getByText("Đã ẩn",{exact:true})).toBeVisible();
+ const guest=await browser.newContext();const guestPage=await guest.newPage();expect((await guestPage.goto("http://127.0.0.1:8173"+href))?.status()).toBe(200);await expect(guestPage.locator(".couple-names")).toContainText("Minh Quân");await guest.close();await adminContext.close();
+});

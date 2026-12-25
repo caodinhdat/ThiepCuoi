@@ -1,10 +1,20 @@
 import { Link,useLoaderData } from "react-router";
+import type {Route} from "./+types/demo";
+import {pilotContext} from "../server/context.server";
+import {requestPolicies} from "../server/template-policy.server";
+import {requestViewer} from "../server/access.server";
+import {canSelectTemplate,visiblePolicies} from "../lib/template-policy";
+import {useViewer} from "../components/ViewerContext";
 import { demoWedding, isTemplate } from "../lib/wedding";
 import { RsvpForm } from "../components/RsvpForm";
 import { Invitation } from "../components/Invitation";
-export async function loader({request}: {request: Request}) {
+export async function loader({request,context}:Route.LoaderArgs) {
   const t = new URL(request.url).searchParams.get("template");
-  return { template: isTemplate(t) ? t : "do-son" as const };
+  const {env}=context.get(pilotContext),policies=await requestPolicies(request,env);
+  const template=isTemplate(t)?t:visiblePolicies(policies).find(p=>p.id==="do-son")?.id??visiblePolicies(policies)[0]!.id;
+  const policy=policies.find(p=>p.id===template)!;
+  if(!policy.visible&&(await requestViewer(request,env)).kind!=="admin")throw new Response("Không tìm thấy mẫu",{status:404});
+  return { template,policy };
 }
 export function meta() { return [
   {title: "Minh Quân & Thanh Mai | Thiệp cưới minh hoạ"},
@@ -13,4 +23,4 @@ export function meta() { return [
   {property:"og:description",content:"Trân trọng kính mời bạn chung vui · Thiệp mẫu"},
   {name:"robots",content:"noindex"}
 ]; }
-export default function Demo() { const {template}=useLoaderData<typeof loader>(); return <main className="public-invitation"><div className="sample-actions"><Link className="outline-button" to="/templates">Kho mẫu</Link><Link className="primary-button" to={"/studio?template="+template}>Dùng mẫu này</Link></div><Invitation wedding={demoWedding} template={template} guestForm={<RsvpForm slug="demo" demo/>}/></main>; }
+export default function Demo() { const {template,policy}=useLoaderData<typeof loader>();const viewer=useViewer(); return <main className="public-invitation"><div className="sample-actions"><Link className="outline-button" to="/templates">Kho mẫu</Link>{canSelectTemplate(policy,viewer)?<Link className="primary-button" to={"/studio?template="+template}>Dùng mẫu này</Link>:policy.visible?<Link className="primary-button" to={viewer.kind==="free"?"/studio/billing":"/pricing"}>Xem gói nâng cao</Link>:<span className="status">Mẫu đã ẩn · xem trước admin</span>}</div><Invitation wedding={demoWedding} template={template} guestForm={<RsvpForm slug="demo" demo/>}/></main>; }

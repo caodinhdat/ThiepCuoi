@@ -3,13 +3,14 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {handleApi} from "../app/server/api.server";
 import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
+import {defaultPolicies} from "../app/lib/template-policy";
 import {initialDraft,parseDraft,parseRsvp,previewGuestImport} from "../app/lib/lifecycle";
-import {publicInvite,personalInvite,publicWishes} from "../app/server/repository.server";
+import {createInvite,mutateInvite,publicInvite,personalInvite,publicWishes} from "../app/server/repository.server";
 
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -34,6 +35,32 @@ beforeEach(async()=>{
 });
 afterEach(()=>db.sql.close());
 describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
+ it("admin controls template catalog without leaking or breaking existing invitations",async()=>{
+  const adminId="C".repeat(22);db.sql.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").run(adminId,"fixture-admin");
+  const admin=(await makeSession(request("/"),env,adminId)).split(";")[0],update="/api/admin/template-save",createPath="/api/studio/create";
+  const p=defaultPolicies().find(p=>p.id==="lua-son")!,draft={...initialDraft(),template:"lua-son" as const};
+  const existing=await call(createPath,{draft},cookieA);expect(existing.status).toBe(201);const {slug}=await existing.json() as {slug:string};expect((await publish(slug)).status).toBe(200);
+  expect((await call(update,{...p,tier:"paid"},cookieA)).status).toBe(403);expect((await call(update,{...p,tier:"paid",owner:idA},admin)).status).toBe(400);
+  const n=db.count;env.WRITE_LIMIT=deny();expect((await call(update,{...p,tier:"paid"},admin)).status).toBe(429);expect(db.count).toBe(n);env.WRITE_LIMIT=allow();
+  expect((await call(update,{...p,tier:"paid"},admin,{Origin:"https://other.test"})).status).toBe(403);
+  expect((await call(update,{...p,tier:"paid"},admin)).status).toBe(200);expect((await call(update,{...p,visible:false},admin)).status).toBe(409);
+  expect((await call(createPath,{draft},cookieA)).status).toBe(403);expect(await createInvite(env.DB!,idA,draft)).toBeNull();
+  const other=await create();expect((await call("/api/studio/"+other+"/save",{revision:1,draft},cookieA)).status).toBe(403);expect(await mutateInvite(env.DB!,idA,other,1,"save",draft)).toBe(false);
+  expect((await call("/api/admin/access-save",{id:idA,plan:"couple",days:30,revision:1},admin)).status).toBe(200);
+  expect((await call(createPath,{draft},cookieA)).status).toBe(201);
+  expect((await call("/api/studio/"+other+"/save",{revision:1,draft},cookieA)).status).toBe(200);
+  expect((await call(update,{...p,tier:"paid",visible:false,revision:2},admin)).status).toBe(200);
+  expect((await call(createPath,{draft},cookieA)).status).toBe(403);expect(await createInvite(env.DB!,idA,draft)).toBeNull();
+  db.sql.prepare("UPDATE creators SET paid_until=0 WHERE id=?").run(idA);
+  expect((await publicInvite(env.DB!,slug))?.template).toBe("lua-son");draft.wedding.groom="Đã cập nhật thiệp cũ";
+  expect((await call("/api/studio/"+slug+"/save",{revision:2,draft},cookieA)).status).toBe(200);
+  expect((await publish(slug,3)).status).toBe(200);expect((await publicInvite(env.DB!,slug))?.wedding.groom).toBe("Đã cập nhật thiệp cũ");
+  expect((await call("/api/studio/"+slug+"/save",{revision:4,draft},cookieB)).status).toBe(404);
+  for(const config of defaultPolicies().filter(x=>x.id!=="lua-son"&&x.id!=="do-son"))expect((await call(update,{...config,visible:false},admin)).status).toBe(200);
+  const last=defaultPolicies().find(x=>x.id==="do-son")!;
+  expect((await call(update,{...last,visible:false},admin)).status).toBe(409);expect((await call(update,{...last,tier:"paid"},admin)).status).toBe(409);
+  expect(db.sql.prepare("SELECT COUNT(*) n FROM template_settings WHERE visible=1 AND tier='free'").get()?.n).toBe(1);
+ });
  it("separates admin, free, paid and expired access; guards settings and exports",async()=>{
   const adminId="C".repeat(22);db.sql.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").run(adminId,"fixture-admin");
   const admin=(await makeSession(request("/"),env,adminId)).split(";")[0],set="/api/admin/settings-save",grant="/api/admin/access-save";

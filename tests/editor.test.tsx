@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import Home from "../app/routes/home";
+import {HomeEditor as Home} from "../app/routes/home";
 import { Invitation } from "../app/components/Invitation";
 import { demoWedding, templates } from "../app/lib/wedding";
 afterEach(cleanup);

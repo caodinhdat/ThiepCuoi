@@ -2,6 +2,8 @@ import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
 import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
+import {parseTemplatePolicy} from "../lib/template-policy";
+import {canOwnerSelectTemplate,saveTemplatePolicy} from "./template-policy.server";
 import {parseAccessChange,parseSettingsSave,canExportAll} from "../lib/access";
 import {readViewer,productSettings,saveProductSettings,updateAccess,exportResponses} from "./access.server";
 import {parsePlanSave} from "../lib/plans";
@@ -18,7 +20,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
-  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save"].includes(path))return fail(404,"Không tìm thấy.");
+  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -43,6 +45,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(path.startsWith("/api/admin/")){
    if((await readViewer(db,owner)).kind!=="admin")return fail(403,"Chỉ quản trị hệ thống được phép.");
    if(path==="/api/admin/settings-save"){const next=parseSettingsSave(b);if(!next)return fail(400,"Cấu hình không hợp lệ.");return await saveProductSettings(db,owner,next)?json({settings:await productSettings(db)}):fail(409,"Cấu hình đã thay đổi. Tải lại.");}
+   if(path==="/api/admin/template-save"){const next=parseTemplatePolicy(b);if(!next)return fail(400,"Cấu hình mẫu không hợp lệ.");return await saveTemplatePolicy(db,owner,next)?json({ok:true}):fail(409,"Mẫu đã thay đổi hoặc cần giữ ít nhất một mẫu miễn phí đang hiển thị. Tải lại.");}
    const next=parseAccessChange(b);if(!next)return fail(400,"Quyền gói không hợp lệ.");return await updateAccess(db,owner,next)?json({ok:true}):fail(409,"Tài khoản không khả dụng hoặc đã thay đổi. Tải lại.");
   }
   if(path==="/api/studio/plan-get")return json({choice:await readPlan(db,owner)});
@@ -51,7 +54,8 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(path==="/api/studio/profile-save"){const p=parseProfile(b);if(!p)return fail(400,"Thông tin hồ sơ không hợp lệ.");await saveProfile(db,owner,p);return json({profile:p})}
   if(path==="/api/studio/create"){
     const draft=b.draft===undefined?initialDraft():parseDraft(b.draft);if(!draft||mediaReferences(draft.wedding.details).length)return fail(400,"Nội dung thiệp chưa hợp lệ hoặc ảnh chưa thuộc thiệp.");
-    const slug=await createInvite(db,owner,draft);return slug?json({slug},201):fail(409,"Đã đạt 20 thiệp trong pilot.");
+    if(!await canOwnerSelectTemplate(db,owner,draft.template))return fail(403,"Mẫu đã ẩn hoặc cần quyền gói nâng cao. Chọn mẫu khác.");
+    const slug=await createInvite(db,owner,draft);return slug?json({slug},201):fail(409,"Giới hạn thiệp hoặc quyền mẫu đã thay đổi. Tải lại.");
   }
   if(!edit||!validSlug(edit[1]))return fail(404,"Không tìm thấy.");
   const current=await ownerInvite(db,owner,edit[1]);if(!current)return fail(404,"Không tìm thấy.");
@@ -88,6 +92,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(!Number.isSafeInteger(b.revision)||b.revision!==current.revision)return fail(409,"Thiệp đã thay đổi. Tải lại trước khi lưu.");
   const kind=edit[2] as "save"|"publish"|"unpublish";
   const draft=kind==="save"?parseDraft(b.draft):null;if(kind==="save"&&(!draft||(mediaReferences(draft.wedding.details).length&&!mediaReady(req,env))))return fail(400,"Nội dung chưa hợp lệ hoặc album chưa được bật.");
+  if(draft&&draft.template!==current.draft.template&&!await canOwnerSelectTemplate(db,owner,draft.template))return fail(403,"Mẫu đã ẩn hoặc cần quyền gói nâng cao. Chọn mẫu khác.");
   if(!await mutateInvite(db,owner,edit[1],current.revision,kind,draft||undefined))return fail(409,"Thiệp đã thay đổi. Tải lại trước khi lưu.");
   return json({revision:current.revision+1,published:kind==="publish"?true:kind==="unpublish"?false:current.published});
  }catch(e){if(e instanceof HttpError)return fail(e.status,e.message);return fail(503,"Hệ thống tạm bận. Thử lại sau.")}

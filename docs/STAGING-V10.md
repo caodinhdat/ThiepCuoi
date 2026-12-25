@@ -37,7 +37,7 @@ npx wrangler deploy --config build/server/wrangler.staging.json --dry-run
 npx wrangler d1 migrations apply DB --config build/server/wrangler.staging.json --remote
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
-V13 hiện có migration 0001–0008; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
+V14 hiện có migration 0001–0009; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
 ## 4. Bảo vệ Worker bằng Access trước khi mở route
 Cloudflare Workers & Pages > thiepcuoi-staging > Access > Protect this Worker behind Access > All traffic. Chọn policy chỉ email tester cụ thể (chỉnh trong Zero Trust ở phần policies nếu cần). Không dùng email-domain gmail.com, không chọn Everyone hoặc Bypass. Worker-level Access bảo vệ mọi URL; không thay đổi Access account-wide của các Worker khác.
 Sau khi xác minh policy đã lưu mới tạo config pha access (chưa có backend):

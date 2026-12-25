@@ -59,3 +59,6 @@ So sánh gói dịch vụ, dự toán giá giả định cho cặp đôi/studio 
 
 ## V13
 Phân quyền khách / user dùng thử / user cấp quyền nâng cao / admin. Navbar admin có Cấu hình, quản lý quyền gói, giá thử nghiệm và giới hạn; paid/privileged owner xuất RSVP toàn bộ. Migration 0008; chưa có thanh toán thật. [Chi tiết và cách thử hai tài khoản local](tasks/013-admin-roles.md).
+
+## V14
+Admin quản trị 9 mẫu: hiển thị, quyền nâng cao, nổi bật và thứ tự. Kiểm tra quyền tạo/đổi mẫu ở SQL; thiệp đã lưu hoặc công khai không bị ảnh hưởng. Migration 0009; [chi tiết](tasks/014-template-policy.md).
