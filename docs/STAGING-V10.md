@@ -28,11 +28,11 @@ npm run test:workerd
 npm run test:staging-oauth
 npx wrangler login
 npx wrangler whoami
-npx wrangler d1 create thiepcuoi-staging
+npx wrangler d1 list
 ```
-Chỉ chạy create một lần nếu chưa có database tên này. Xác nhận đúng account Free, không dùng database sản phẩm thật. Ghi database_id ra nơi an toàn; đây là ID cấu hình, không phải credential. R2 chưa tạo, không có binding PHOTOS, MEDIA_ENABLED=0. Các commands bên dưới là mẫu, thay ID/label.
+Database staging đã tạo tên `thiepcuoi-db`. Kiểm tra đúng tên và UUID trong danh sách; không tạo thêm database. Xác nhận đúng account Free, không dùng database sản phẩm thật. Ghi database_id ra nơi an toàn; đây là ID cấu hình, không phải credential. R2 chưa tạo, không có binding PHOTOS, MEDIA_ENABLED=0. Các commands bên dưới là mẫu, thay ID/label.
 ```powershell
-npm run staging:prepare -- --phase locked --database-id <UUID-D1-STAGING> --subdomain <LABEL>
+npm run staging:prepare -- --phase locked --database-id <UUID-D1-STAGING> --database-name thiepcuoi-db --subdomain <LABEL>
 npx wrangler deploy --config build/server/wrangler.staging.json --dry-run
 npx wrangler d1 migrations apply DB --config build/server/wrangler.staging.json --remote
 npx wrangler deploy --config build/server/wrangler.staging.json
@@ -42,7 +42,7 @@ V13 hiện có migration 0001–0008; apply tất cả còn thiếu khi triển 
 Cloudflare Workers & Pages > thiepcuoi-staging > Access > Protect this Worker behind Access > All traffic. Chọn policy chỉ email tester cụ thể (chỉnh trong Zero Trust ở phần policies nếu cần). Không dùng email-domain gmail.com, không chọn Everyone hoặc Bypass. Worker-level Access bảo vệ mọi URL; không thay đổi Access account-wide của các Worker khác.
 Sau khi xác minh policy đã lưu mới tạo config pha access (chưa có backend):
 ```powershell
-npm run staging:prepare -- --phase access --database-id <UUID-D1-STAGING> --subdomain <LABEL> --access-protected
+npm run staging:prepare -- --phase access --database-id <UUID-D1-STAGING> --database-name thiepcuoi-db --subdomain <LABEL> --access-protected
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
 Kiểm tra cửa sổ ẩn danh, chưa đăng nhập Access bị chặn trước Worker (root, /studio và /api), không thấy nội dung. Đăng nhập email được phép tới trang đóng backend; kiểm tra domain routes và preview URLs đều không có đường bypass. Chưa xác minh thì giữ PILOT_ENABLED=0, đừng dùng phase active. Screenshot/log đã redacted chỉ phản ánh test, không chứa URL OAuth callback hay guest token.
@@ -54,7 +54,7 @@ Trong Worker dashboard Settings > Variables and Secrets / Secret, thêm:
 - GOOGLE_TEST_EMAILS: danh sách email test chính xác, phân cách dấu phẩy; không vượt 20; phải khớp Access/Google Test users.
 Secret có thể đặt bằng `npx wrangler secret put TEN_SECRET --config build/server/wrangler.staging.json` rồi dán qua prompt trong terminal đã xác thực, trực tiếp trên máy chủ dự án. Không dùng secret làm tham số dòng lệnh. Google Client ID và Turnstile site key là public config; nhập trực tiếp khi chuẩn bị config:
 ```powershell
-npm run staging:prepare -- --phase active --database-id <UUID-D1-STAGING> --subdomain <LABEL> --turnstile-sitekey <SITE_KEY_STAGING> --google-client-id <CLIENT_ID_STAGING> --access-protected --access-verified
+npm run staging:prepare -- --phase active --database-id <UUID-D1-STAGING> --database-name thiepcuoi-db --subdomain <LABEL> --turnstile-sitekey <SITE_KEY_STAGING> --google-client-id <CLIENT_ID_STAGING> --access-protected --access-verified
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
 Hai cờ xác nhận không tự đo Access; chỉ cung cấp sau khi verified. Pha active yêu cầu bốn secret trong Wrangler. Không phát hành public, không tự nâng plan, lưu media riêng sau khi approved.
