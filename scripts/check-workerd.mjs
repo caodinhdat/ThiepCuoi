@@ -19,15 +19,21 @@ try{
  const prefix=sql.slice(0,sql.indexOf("CREATE TRIGGER"));
  const trigger=sql.slice(sql.indexOf("CREATE TRIGGER")).trim();
  await db.batch([...prefix.split(";").map(x=>x.trim()).filter(Boolean),trigger].map(statement=>db.prepare(statement)));
+ const guestSql=readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8");await db.batch(guestSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
  const post=(path,body)=>mf.dispatchFetch(origin+path,{method:"POST",headers:{origin,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(body)});
  const login=await post("/api/auth/login",{code});assert.equal(login.status,200,await login.clone().text());cookie=login.headers.get("set-cookie").split(";")[0];
  const created=await post("/api/studio/create",{});assert.equal(created.status,201,await created.clone().text());const {slug}=await created.json();
+ for(const path of ["/","/templates","/editor","/guide","/pricing"])assert.equal((await get(path)).status,200);
+ const guestPrefix="/api/studio/"+slug+"/guest-";
+ const added=await post(guestPrefix+"add",{name:"Đặng Thị Huyền",group:"Bạn bè"});assert.equal(added.status,201);const {id}=await added.json();
+ assert.equal((await post(guestPrefix+"update",{id,invited:true})).status,200);
+ assert.equal((await (await post(guestPrefix+"list",{})).json()).guests[0].invited,true);
  assert.equal((await get("/i/"+slug)).status,404);
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:1})).status,200);
- const guest=await get("/i/"+slug);assert.equal(guest.status,200);assert.match(await guest.text(),/og:title/);
+ const guest=await get("/i/"+slug);assert.equal(guest.status,200);const guestHtml=await guest.text();assert.match(guestHtml,/og:title/);assert.ok(!guestHtml.includes("Đặng Thị Huyền"));
  const r={name:"Khách kiểm thử",attendance:"yes",guests:2,wish:"Chúc mừng",requestId:crypto.randomUUID()};
  assert.equal((await post("/api/rsvp/"+slug,r)).status,200);
  assert.equal((await post("/api/rsvp/"+slug,r)).status,200);
@@ -36,5 +42,5 @@ try{
  assert.equal((await get("/i/"+slug)).status,404);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: lifecycle, SSR, unique RSVP, unpublish, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, private guest planner, lifecycle, SSR, unique RSVP, unpublish, and local login 429.");
 }finally{await mf.dispose()}

@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { Link,useLoaderData } from "react-router";
 import { demoWedding, isTemplate } from "../lib/wedding";
 import { RsvpForm } from "../components/RsvpForm";
 import { Invitation } from "../components/Invitation";
@@ -13,4 +13,4 @@ export function meta() { return [
   {property:"og:description",content:"Trân trọng kính mời bạn chung vui · Thiệp mẫu"},
   {name:"robots",content:"noindex"}
 ]; }
-export default function Demo() { const {template}=useLoaderData<typeof loader>(); return <main className="public-invitation"><Invitation wedding={demoWedding} template={template} guestForm={<RsvpForm slug="demo" demo/>}/></main>; }
+export default function Demo() { const {template}=useLoaderData<typeof loader>(); return <main className="public-invitation"><div className="sample-actions"><Link className="outline-button" to="/templates">Kho mẫu</Link><Link className="primary-button" to={"/studio?template="+template}>Dùng mẫu này</Link></div><Invitation wedding={demoWedding} template={template} guestForm={<RsvpForm slug="demo" demo/>}/></main>; }

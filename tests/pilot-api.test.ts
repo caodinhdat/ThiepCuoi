@@ -9,7 +9,7 @@ import {publicInvite} from "../app/server/repository.server";
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -52,7 +52,25 @@ describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
  });
  it("rejects cross-tenant writes and response reads",async()=>{
   const slug=await create();
-  for(const kind of ["save","publish","unpublish","responses"])expect((await call("/api/studio/"+slug+"/"+kind,{revision:1,draft:initialDraft()},cookieB)).status).toBe(404)
+  for(const kind of ["save","publish","unpublish","responses","guest-list","guest-add","guest-update","guest-remove"])expect((await call("/api/studio/"+slug+"/"+kind,{revision:1,draft:initialDraft()},cookieB)).status).toBe(404)
+ });
+ it("guest planner is private, validated, capped and not in a published snapshot",async()=>{
+  const slug=await create();const prefix="/api/studio/"+slug+"/guest-";
+  expect((await call(prefix+"add",{name:"",group:"x"},cookieA)).status).toBe(400);
+  const a=await call(prefix+"add",{name:"Nguyễn Đặng Thị Huyền",group:"Bạn bè"},cookieA);expect(a.status).toBe(201);const {id}=await a.json() as {id:string};
+  expect((await call(prefix+"update",{id,invited:true},cookieA)).status).toBe(200);
+  const list=await (await call(prefix+"list",{},cookieA)).json() as {guests:{name:string;invited:boolean}[]};
+  expect(list.guests[0]).toMatchObject({name:"Nguyễn Đặng Thị Huyền",invited:true});
+  expect((await call(prefix+"list",{},cookieB)).status).toBe(404);
+  await publish(slug);expect(JSON.stringify(await publicInvite(env.DB!,slug))).not.toContain("Nguyễn Đặng Thị Huyền");
+  expect((await call(prefix+"remove",{id},cookieA)).status).toBe(200);
+  expect((await (await call(prefix+"list",{},cookieA)).json())).toEqual({guests:[]});
+ });
+ it("validates extended wedding options and rejects unsafe album URLs",async()=>{
+  const d=initialDraft();d.wedding.details!.groomParents="Ông Nguyễn Văn Đặng";d.wedding.details!.showMaps=true;
+  const clean=parseDraft(d);expect(clean?.wedding.details?.groomParents).toBe("Ông Nguyễn Văn Đặng");expect(clean?.wedding.details?.showMaps).toBe(true);
+  expect(parseDraft({...d,wedding:{...d.wedding,details:{...d.wedding.details,album:["https://evil.invalid/"]}}})).toBeNull();
+  expect(parseDraft({...d,wedding:{...d.wedding,details:{...d.wedding.details,showMaps:"true"}}})).toBeNull();
  });
  it("validates login, uses secure production cookie and detects tampering or disabled owner",async()=>{
   const bad=await call("/api/auth/login",{code:"q".repeat(43)});expect(bad.status).toBe(401);

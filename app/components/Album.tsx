@@ -1,0 +1,5 @@
+import {useState} from "react";
+import {albumArt,type AlbumId} from "../lib/wedding";
+export function Album({ids}:{ids:AlbumId[]}){const [selected,setSelected]=useState<AlbumId|null>(null);const photos=ids.map(id=>albumArt.find(a=>a.id===id)!).filter(Boolean);const active=photos.find(p=>p.id===selected);
+ return <section className="invite-section gallery-section"><p className="invite-overline">KHOẢNH KHẮC</p><h2>Ngày mình chung đôi</h2>{photos.length?<div className="gallery-grid">{photos.map(p=><button type="button" key={p.id} className="album-photo" onClick={()=>setSelected(p.id)} aria-label={"Phóng to "+p.name}><img src={p.src} alt={p.name} width="240" height="280" loading="lazy"/></button>)}</div>:<p>Chưa có ảnh minh hoạ.</p>}{active&&<div className="album-expanded"><img src={active.src} alt={active.name}/><button className="outline-button" onClick={()=>setSelected(null)}>Đóng ảnh</button></div>}<p className="gallery-caption">Album minh hoạ · Chưa tải ảnh riêng lên máy chủ.</p></section>
+}

@@ -6,10 +6,11 @@ test("creator to guest to response dashboard with published snapshot",async({pag
  await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
  await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
  await page.getByLabel("Chú rể").fill("Trần Đặng Quốc Khánh");await page.getByLabel("Cô dâu").fill("Nguyễn Ngọc Phương Anh");
+ await page.getByRole("button",{name:"Mẫu thiệp",exact:true}).click();
  await page.getByRole("button",{name:/Bản In/}).click();
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
- const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản ↗"}).getAttribute("href");expect(href).toMatch(/^\/i\//);
+ const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");expect(href).toMatch(/^\/i\//);
  const guestContext=await browser.newContext({viewport:{width:360,height:800},baseURL:"http://127.0.0.1:8173"});
  const guest=await guestContext.newPage();await guest.goto(href!);
  await expect(guest.locator(".couple-names")).toContainText("Trần Đặng Quốc Khánh");

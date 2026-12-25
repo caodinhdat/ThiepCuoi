@@ -8,16 +8,16 @@ npm ci
 npm run dev
 ```
 Mở địa chỉ localhost mà Vite in ra (mặc định http://localhost:5173).
-- `/`: editor thay đổi nội dung, lịch hai nhà, lựa chọn 6 phong cách với bìa ảnh nền riêng và xem trước.
+- `/`: trang chủ sản phẩm; `/templates`: kho mẫu có lọc và tìm kiếm; `/editor`: chỉnh thử có các tab, album minh hoạ, countdown và preview; `/guide`, `/pricing`: hướng dẫn và gói dự kiến.
 - `/demo?template=do-son`: thiệp độc lập render phía server bằng fixture; cũng hỗ trợ trang-moc, ban-in, giay-hoa, vuon-hoa, dong-co. Ảnh/illustration demo AI, nhân vật hư cấu.
-- Editor demo ở / chỉ lưu state trong phiên; link fixture **không** mang nội dung vừa chỉnh. Với /studio pilot có trạng thái và snapshot lưu trong DB.
+- Editor demo ở /editor chỉ lưu state trong phiên; link fixture **không** mang nội dung vừa chỉnh. Với /studio pilot có trạng thái và snapshot lưu trong DB.
 
 ## Pilot lifecycle thực trên localhost, không cần tài khoản Cloudflare
 ```bash
 npm ci
 npm run preview:pilot
 ```
-Mở http://127.0.0.1:5173/studio và dùng mã truy cập ngẫu nhiên in ở terminal của bạn. Tạo thiệp, đổi nội dung, lưu nháp, xuất bản, mở link khách, gửi RSVP và tải phản hồi, thu hồi xuất bản. Đây là Worker build thật chạy qua Node HTTP + SQLite **in-memory adapter**; dữ liệu mất khi dừng server. Chỉ dùng dữ liệu hư cấu. Không expose ra LAN/Internet.
+Mở http://127.0.0.1:5173/studio và dùng mã truy cập ngẫu nhiên in ở terminal của bạn. Tạo thiệp, đổi nội dung, lưu nháp, xuất bản, mở link khách, gửi RSVP và tải phản hồi, thu hồi xuất bản. Danh sách khách dự kiến riêng tư (thêm/đánh dấu đã mời/xoá), lọc RSVP, xuất CSV. Đây là Worker build thật chạy qua Node HTTP + SQLite **in-memory adapter**; dữ liệu mất khi dừng server. Chỉ dùng dữ liệu hư cấu. Không expose ra LAN/Internet.
 ### Local Workerd/D1 (khác với preview adapter)
 ```bash
 npm run pilot:setup
@@ -37,4 +37,4 @@ npm run test:worker
 npm run test:workerd
 npm run test:e2e:pilot
 ```
-Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. [Lifecycle V3](docs/LIFECYCLE.md), [Security & quota](docs/SECURITY.md), [task 003](tasks/003-pilot-lifecycle.md). Chưa deploy hoặc bật tài nguyên tính phí.
+Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. [Lifecycle V3](docs/LIFECYCLE.md), [Security & quota](docs/SECURITY.md), [task 003](tasks/003-pilot-lifecycle.md). [Mốc 04](tasks/004-product-v4.md). Đã có bản cloud review mô phỏng riêng tư; chưa deploy backend Cloudflare hoặc bật tài nguyên tính phí.

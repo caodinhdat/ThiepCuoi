@@ -19,3 +19,7 @@ Giảm request vô ích trước khi tiêu tốn Workers, D1, Turnstile, và sto
 7. Trước production, bổ sung full auth/email verification/account recovery, TTL & deletion data/album, quota upload & daily budget phù hợp với plan, threat model review, E2E mobile thật, kiểm thử quyền cross-tenant, log không lộ secrets, retention, backup/rollback, no public admin.
 ## Kiểm thử
 Vitest + SQLite thật qua D1-shaped adapter; compiled Worker request-level test SSR/API/CSP; Workerd/Miniflare thật ở local với D1 và binding rate-limit giả lập; Playwright pilot workflow kiểm tra trình duyệt trên CI. Không xem adapter là chứng minh D1/Turnstile/WAF thật hoặc đủ chống DDoS. Không gửi request stress tới site external/production.
+
+## V4 bổ sung
+- Migration 0002 tạo danh sách dự kiến riêng tư, tối đa 200 khách/thiệp, SQL có owner check; không thêm tên khách vào snapshot thiệp. API list/add/update/remove cùng gate auth/origin/rate/body hiện tại; xuất CSV trên client, không có request bổ sung và chống công thức bảng tính. Lọc RSVP trên 100 phản hồi được tải.
+- Các phần thiệp chỉ dùng album IDs trong whitelist, không chấp nhận URL ảnh từ người dùng. Countdown cập nhật client, map là link search do khách chủ động bấm, không có API gọi bản đồ từ Worker. Font Times New Roman local và Liberation Serif self-host (OFL, license kèm font), không gọi CDN font.

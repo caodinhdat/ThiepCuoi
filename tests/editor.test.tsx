@@ -12,6 +12,7 @@ describe("editor components",()=>{
    const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
    fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"An Khang"}});
    expect(container.querySelector(".couple-names")?.textContent).toContain("An Khang");
+   fireEvent.click(screen.getByRole("button",{name:"Mẫu thiệp",exact:true}));
    fireEvent.click(screen.getByRole("button",{name:/Trắng Mộc/}));
    expect(container.querySelector(".invitation")?.classList.contains("trang-moc")).toBe(true);
    expect(container.querySelector(".couple-names")?.textContent).toContain("An Khang");
@@ -20,8 +21,9 @@ describe("editor components",()=>{
  });
  it("renders six visual covers and keeps edited names for each selection",()=>{
    const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
-   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(6);
    fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"Đức Anh"}});
+   fireEvent.click(screen.getByRole("button",{name:"Mẫu thiệp",exact:true}));
+   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(6);
    for(const t of templates){
      fireEvent.click(screen.getByRole("button",{name:new RegExp(t.name)}));
      expect(container.querySelector(".invitation")?.classList.contains(t.id)).toBe(true);
@@ -29,6 +31,16 @@ describe("editor components",()=>{
      expect(container.querySelector(".couple-names")?.textContent).toContain("Đức Anh");
      expect(container.querySelectorAll(".ceremony-card")).toHaveLength(2);
    }
+ });
+ it("preserves Vietnamese family text and toggles modules and album",()=>{
+   const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
+   fireEvent.change(screen.getByLabelText("Gia đình nhà trai"),{target:{value:"Ông Đặng Văn Đức, bà Nguyễn Thị Quyên"}});
+   expect(container.querySelector(".family-grid")?.textContent).toContain("Đặng Văn Đức");
+   fireEvent.click(screen.getByRole("button",{name:"Tuỳ chọn",exact:true}));
+   fireEvent.click(screen.getByLabelText("Đếm ngược ngày cưới"));expect(container.querySelector(".countdown-section")).toBeNull();
+   fireEvent.click(screen.getByRole("button",{name:"Album",exact:true}));
+   fireEvent.click(screen.getByRole("button",{name:/Ảnh film minh hoạ/}));
+   expect(container.querySelectorAll(".gallery-grid img")).toHaveLength(3);
  });
  it("renders both ceremonies and an illustrative album",()=>{
    const {container}=render(<Invitation wedding={demoWedding} template="do-son"/>);

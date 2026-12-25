@@ -1,58 +1,38 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link,useSearchParams } from "react-router";
 import { Invitation } from "../components/Invitation";
 import { scrollToSection } from "../lib/scroll";
-import { demoWedding, templates, type Wedding, type Template } from "../lib/wedding";
+import { templates, defaultDetails, albumArt, isTemplate, type Wedding, type WeddingDetails, type Template, type AlbumId } from "../lib/wedding";
 import { initialDraft, type InvitationDraft } from "../lib/lifecycle";
 import { RsvpForm } from "../components/RsvpForm";
-export function meta() { return [{ title: "Hỷ Studio | Thiệp cưới online" }, { name: "description", content: "Tạo thiệp cưới mang dấu ấn riêng." }]; }
-const freshWedding = (): Wedding => ({ ...demoWedding, ceremonies: [{ ...demoWedding.ceremonies[0] }, { ...demoWedding.ceremonies[1] }] });
-export default function Home(){return <WeddingEditor/>}
+export function meta() { return [{ title: "Chỉnh thiệp | Hỷ Studio" }, { name: "description", content: "Tạo thiệp cưới mang dấu ấn riêng." }]; }
+export default function Home(){const [params]=useSearchParams(),t=params.get("template");return <WeddingEditor initial={{...initialDraft(),template:isTemplate(t)?t:"do-son"}}/>}
+const tabs=["Mẫu thiệp","Cặp đôi","Lịch cưới","Album","Tuỳ chọn"] as const;
 export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,offline=false}:{initial?:InvitationDraft;renderControls?:(draft:InvitationDraft)=>ReactNode;publicPath?:string;offline?:boolean}){
-  const live=!!renderControls;
-  const [wedding,setWedding]=useState<Wedding>(()=>structuredClone(initial.wedding));
-  const [template,setTemplate]=useState<Template>(initial.template);
-  const [rsvpEnabled,setRsvpEnabled]=useState(initial.rsvpEnabled);
-  const change = (field: "bride"|"groom"|"date"|"greeting"|"story", value: string) => setWedding(prev => ({...prev,[field]:value}));
-  const updateVenue = (index: number, field: "time"|"date"|"venue"|"address", value: string) => setWedding(prev => {
-    const ceremonies = prev.ceremonies.map((c,i)=> i === index ? {...c,[field]:value} : c) as Wedding["ceremonies"];
-    return {...prev,ceremonies};
-  });
-  return (
-    <div className="studio">
-      <header className="studio-bar"><Link className="wordmark" to="/"><span>囍</span><div>HỶ <b>STUDIO</b><small>THIỆP CƯỚI ONLINE</small></div></Link><div className="studio-nav">{live?<a className="outline-button" href="/studio">← Thiệp của tôi</a>:offline?<span className="outline-button">Demo offline</span>:<a className="outline-button" href="/studio">Thiệp của tôi →</a>}<span className="beta"><i/> {live?"Pilot":"Bản demo 03"}</span></div></header>
-      <section id="templates" className="template-catalog" aria-label="Kho mẫu thiệp">
-        <div className="catalog-heading"><div><p className="label">BỘ SƯU TẬP THIỆP CƯỚI</p><h1>Chọn một câu chuyện của riêng bạn.</h1><p>6 phong cách với hình nền và bố cục riêng. Chọn mẫu để xem thiệp đầy đủ ở bên dưới.</p></div><span className="catalog-count">06 MẪU</span></div>
-        <div className="catalog-grid">{templates.map(t=><button className={`catalog-card ${t.id} ${template===t.id?"selected":""}`} key={t.id} type="button" aria-pressed={template===t.id} onClick={()=>{setTemplate(t.id);document.getElementById("preview")?.scrollIntoView?.({block:"start",behavior:"auto"});}}>
-          <div className="catalog-cover"><img src={t.cover} width="1024" height="1536" alt="" loading="lazy"/><div className="catalog-title"><small>THIỆP MỜI CƯỚI</small><strong>Minh Quân<br/><em>&amp;</em> Thanh Mai</strong><small>14.03.2027</small></div>{template===t.id&&<span className="catalog-selected">✓ Đang chọn</span>}</div>
-          <span className="catalog-name">{t.name}<small>{t.description}</small></span>
-        </button>)}</div>
-      </section>
-      <main className="workspace">
-        <section className="side-panel" id="editor">
-          <p className="label">KHÔNG GIAN SÁNG TẠO</p>
-          <h1>Ngày vui,<br/>dấu ấn của riêng bạn.</h1>
-          <p className="intro">Chọn mẫu ở bộ sưu tập, điền thông tin và xem thiệp thay đổi ngay trên màn hình.</p>
-          <div className="current-template"><div><small>MẪU ĐANG CHỌN</small><strong>{templates.find(t=>t.id===template)?.name}</strong></div><a href="#templates" onClick={e=>scrollToSection(e,"templates")}>Đổi mẫu ↑</a></div>
-          <h2><span>02</span> Thông tin cặp đôi</h2>
-          <div className="field-grid"><label>Chú rể<input maxLength={60} value={wedding.groom} onChange={e=>change("groom",e.target.value)}/></label><label>Cô dâu<input maxLength={60} value={wedding.bride} onChange={e=>change("bride",e.target.value)}/></label></div>
-          <label>Ngày cưới<input type="date" value={wedding.date} onChange={e=>change("date",e.target.value)}/></label>
-          <label>Lời mời<textarea rows={3} maxLength={300} value={wedding.greeting} onChange={e=>change("greeting",e.target.value)}/></label>
-          <label>Câu chuyện<textarea rows={3} maxLength={500} value={wedding.story} onChange={e=>change("story",e.target.value)}/></label>
-          <h2><span>03</span> Lịch lễ cưới</h2>
-          {wedding.ceremonies.map((c,i)=><fieldset key={c.side}><legend>{c.side}</legend><div className="field-grid"><label>Giờ<input type="time" value={c.time} onChange={e=>updateVenue(i,"time",e.target.value)}/></label><label>Ngày<input type="date" value={c.date} onChange={e=>updateVenue(i,"date",e.target.value)}/></label></div><label>Địa điểm<input value={c.venue} maxLength={100} onChange={e=>updateVenue(i,"venue",e.target.value)}/></label><label>Địa chỉ<input value={c.address} maxLength={200} onChange={e=>updateVenue(i,"address",e.target.value)}/></label></fieldset>)}
-          <h2><span>04</span> Phản hồi khách mời</h2>
-          <label className="toggle-setting"><input type="checkbox" checked={rsvpEnabled} onChange={e=>setRsvpEnabled(e.target.checked)}/> Nhận xác nhận tham dự và lời chúc</label>
-          {renderControls?renderControls({wedding,template,rsvpEnabled}):<><p className="demo-note">Bản mẫu này xử lý thông tin tại chỗ. Thay đổi chưa được lưu hoặc xuất bản lên máy chủ.</p>
-          <button className="reset" type="button" onClick={()=>{setWedding(freshWedding());setTemplate("do-son");setRsvpEnabled(true)}}>Đặt lại dữ liệu demo</button></>}
-        </section>
-        <section id="preview" className="preview-panel" aria-label="Xem thử thiệp">
-          <div className="preview-toolbar"><div><p className="label">LIVE PREVIEW</p><h2>{templates.find(t=>t.id===template)?.name}</h2></div>{publicPath?<a href={publicPath} target="_blank" rel="noopener noreferrer" className="open-demo">Mở thiệp đã xuất bản ↗</a>:<Link to={`/demo?template=${template}`} target="_blank" className="open-demo">Mở thiệp mẫu ↗</Link>}</div>
-          <div className="phone-shell"><div className="phone-notch"/><div className="phone-screen"><Invitation wedding={wedding} template={template} embedded guestForm={rsvpEnabled?<RsvpForm slug="demo" demo/>:undefined}/></div></div>
-          <a className="mobile-edit" href="#editor" onClick={e=>scrollToSection(e,"editor")}>Chỉnh nội dung ↓</a><p className="preview-help">Xem trực tiếp trên màn hình mô phỏng điện thoại · Phản hồi ở preview là mô phỏng.</p>
-        </section>
-      </main>
-      <footer className="studio-footer">Hỷ Studio · {live?"Pilot riêng tư":"Prototype 03 · Chưa kết nối dữ liệu thật"}</footer>
-    </div>
-  );
+ const live=!!renderControls;
+ const [wedding,setWedding]=useState<Wedding>(()=>({...structuredClone(initial.wedding),details:structuredClone(initial.wedding.details??defaultDetails())}));
+ const [template,setTemplate]=useState<Template>(initial.template);
+ const [rsvpEnabled,setRsvpEnabled]=useState(initial.rsvpEnabled);
+ const [panel,setPanel]=useState<number>(1),[viewport,setViewport]=useState("phone");
+ const details=wedding.details??defaultDetails(), draft={wedding,template,rsvpEnabled};
+ const change = (field: "bride"|"groom"|"date"|"greeting"|"story", value: string) => setWedding(prev => ({...prev,[field]:value}));
+ const detail = <K extends keyof WeddingDetails>(field:K,value:WeddingDetails[K])=>setWedding(prev=>({...prev,details:{...(prev.details??defaultDetails()),[field]:value}}));
+ const updateVenue = (index: number, field: "time"|"date"|"venue"|"address", value: string) => setWedding(prev => ({...prev,ceremonies:prev.ceremonies.map((c,i)=> i===index?{...c,[field]:value}:c) as Wedding["ceremonies"]}));
+ const toggleAlbum=(id:AlbumId)=>detail("album",details.album.includes(id)?details.album.filter(v=>v!==id):[...details.album,id]);
+ return <div className="studio"><header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<Link className="primary-button" to={"/studio?template="+template}>Tạo thiệp để lưu</Link>}</div></header>
+ <main className="editor-workspace"><section className="side-panel" id="editor">
+ <p className="label">KHÔNG GIAN SÁNG TẠO</p><h1>Ngày vui, dấu ấn của riêng bạn.</h1><p className="intro">Chỉnh sửa từng phần và xem kết quả tức thì.</p>
+ <nav className="editor-tabs" aria-label="Các phần chỉnh thiệp">{tabs.map((t,i)=><button type="button" key={t} aria-pressed={i===panel} onClick={()=>setPanel(i)}>{t}</button>)}</nav>
+ <div className="current-template"><div><small>MẪU ĐANG CHỌN</small><strong>{templates.find(t=>t.id===template)?.name}</strong></div><button className="reset" onClick={()=>setPanel(0)}>Đổi mẫu</button></div>
+ {panel===0&&<section id="templates" className="editor-section"><h2>Chọn nền và mẫu</h2><div className="editor-template-grid">{templates.map(t=><button className={`catalog-card ${t.id} ${template===t.id?"selected":""}`} key={t.id} type="button" aria-pressed={template===t.id} onClick={()=>setTemplate(t.id)}><div className="catalog-cover"><img src={t.cover} width="1024" height="1536" alt="" loading="lazy"/></div><span className="catalog-name">{t.name}<small>{t.description}</small></span></button>)}</div></section>}
+ {panel===1&&<section className="editor-section"><h2>Thông tin cặp đôi</h2><div className="field-grid"><label>Chú rể<input maxLength={60} value={wedding.groom} onChange={e=>change("groom",e.target.value)}/></label><label>Cô dâu<input maxLength={60} value={wedding.bride} onChange={e=>change("bride",e.target.value)}/></label></div>
+ <label>Ngày cưới<input type="date" value={wedding.date} onChange={e=>change("date",e.target.value)}/></label><label>Gia đình nhà trai<textarea maxLength={120} rows={2} value={details.groomParents} onChange={e=>detail("groomParents",e.target.value)} placeholder="Tên cha, mẹ (không bắt buộc)"/></label><label>Gia đình nhà gái<textarea maxLength={120} rows={2} value={details.brideParents} onChange={e=>detail("brideParents",e.target.value)} placeholder="Tên cha, mẹ (không bắt buộc)"/></label>
+ <label>Lời mời<textarea rows={3} maxLength={300} value={wedding.greeting} onChange={e=>change("greeting",e.target.value)}/></label><label>Câu chuyện<textarea rows={4} maxLength={500} value={wedding.story} onChange={e=>change("story",e.target.value)}/></label></section>}
+ {panel===2&&<section className="editor-section"><h2>Lịch lễ cưới</h2>{wedding.ceremonies.map((c,i)=><fieldset key={c.side}><legend>{c.side}</legend><div className="field-grid"><label>Giờ<input type="time" value={c.time} onChange={e=>updateVenue(i,"time",e.target.value)}/></label><label>Ngày<input type="date" value={c.date} onChange={e=>updateVenue(i,"date",e.target.value)}/></label></div><label>Địa điểm<input value={c.venue} maxLength={100} onChange={e=>updateVenue(i,"venue",e.target.value)}/></label><label>Địa chỉ<input value={c.address} maxLength={200} onChange={e=>updateVenue(i,"address",e.target.value)}/></label></fieldset>)}<label className="toggle-setting"><input type="checkbox" checked={details.showMaps} onChange={e=>detail("showMaps",e.target.checked)}/> Hiện nút chỉ đường trên bản đồ</label></section>}
+ {panel===3&&<section className="editor-section"><h2>Album khoảnh khắc</h2><p>Chọn và sắp xếp ảnh minh hoạ. Upload ảnh cá nhân sẽ mở sau khi kết nối lưu trữ an toàn.</p><div className="album-picker">{albumArt.map(a=><button type="button" aria-pressed={details.album.includes(a.id)} className={details.album.includes(a.id)?"selected":""} key={a.id} onClick={()=>toggleAlbum(a.id)}><img src={a.src} alt="" loading="lazy"/><span>{details.album.includes(a.id)?"✓ ":""}{a.name}</span></button>)}</div><h3>Thứ tự ảnh</h3>{details.album.map((id,i)=><div className="album-order" key={id}><span>{i+1}. {albumArt.find(a=>a.id===id)?.name}</span><button className="outline-button" disabled={i===0} onClick={()=>{const a=[...details.album];[a[i-1],a[i]]=[a[i],a[i-1]];detail("album",a)}}>Lên</button><button className="outline-button" onClick={()=>toggleAlbum(id)}>Xoá</button></div>)}</section>}
+ {panel===4&&<section className="editor-section"><h2>Tuỳ chỉnh các phần thiệp</h2>{([["showStory","Câu chuyện tình yêu"],["showCountdown","Đếm ngược ngày cưới"],["showAlbum","Album ảnh minh hoạ"],["showMaps","Nút chỉ đường"]] as const).map(([key,label])=><label key={key} className="toggle-setting"><input type="checkbox" checked={details[key]} onChange={e=>detail(key,e.target.checked)}/>{label}</label>)}<label className="toggle-setting"><input type="checkbox" checked={rsvpEnabled} onChange={e=>setRsvpEnabled(e.target.checked)}/> Nhận xác nhận tham dự và lời chúc</label></section>}
+ {renderControls?renderControls(draft):<><p className="demo-note">Chỉnh thử không lưu. Tạo thiệp trong không gian quản lý để lưu bản nháp và xuất bản.</p><button className="reset" type="button" onClick={()=>{setWedding(initialDraft().wedding);setTemplate("do-son");setRsvpEnabled(true)}}>Đặt lại dữ liệu demo</button></>}
+ </section><section id="preview" className="preview-panel" aria-label="Xem thử thiệp"><div className="preview-toolbar"><div><p className="label">XEM TRỰC TIẾP</p><h2>{templates.find(t=>t.id===template)?.name}</h2></div><div className="filter-chips"><button aria-pressed={viewport==="phone"} onClick={()=>setViewport("phone")}>Điện thoại</button><button aria-pressed={viewport==="wide"} onClick={()=>setViewport("wide")}>Rộng</button></div></div>{publicPath?<a href={publicPath} target="_blank" rel="noopener noreferrer" className="open-demo">Mở thiệp đã xuất bản</a>:<Link to={"/demo?template="+template} target="_blank" className="open-demo">Mở thiệp mẫu</Link>}
+ <div className={viewport==="phone"?"phone-shell":"wide-shell"}><div className="phone-screen"><Invitation wedding={wedding} template={template} embedded guestForm={rsvpEnabled?<RsvpForm slug="demo" demo/>:undefined}/></div></div><p className="preview-help">Phản hồi khi xem thử chỉ là mô phỏng.</p><a className="mobile-edit" href="#editor" onClick={e=>scrollToSection(e,"editor")}>Chỉnh nội dung</a></section></main>
+ <footer className="studio-footer">Hỷ Studio · Phiên bản thử nghiệm</footer></div>
 }

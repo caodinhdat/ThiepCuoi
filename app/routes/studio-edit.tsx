@@ -6,6 +6,7 @@ import {pilotContext} from "../server/context.server";
 import {ready,sessionOwner} from "../server/security.server";
 import {activeOwner,ownerInvite} from "../server/repository.server";
 import {validSlug,type InvitationDraft,type GuestResponse} from "../lib/lifecycle";
+import {GuestPlanner,downloadCsv} from "../components/GuestPlanner";
 import {post} from "../lib/client-api";
 export async function loader({request,params,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);
@@ -19,6 +20,7 @@ export function meta(){return [{title:"Chỉnh sửa thiệp | Hỷ Studio"},{na
 export default function StudioEdit(){
  const {record}=useLoaderData<typeof loader>();
  const [saved,setSaved]=useState(record.draft),[rev,setRev]=useState(record.revision),[published,setPublished]=useState(record.published);
+ const [search,setSearch]=useState(""),[filter,setFilter]=useState("all");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[responseList,setResponseList]=useState<GuestResponse[]|null>(null),[total,setTotal]=useState(record.responseCount);
  const pathname="/i/"+record.slug;
  async function change(kind:"save"|"publish"|"unpublish",draft:InvitationDraft){
@@ -43,8 +45,8 @@ export default function StudioEdit(){
    <p>{dirty?"Có thay đổi chưa lưu.":published?"Bản nháp đã lưu. Bản công khai chỉ đổi khi bạn bấm xuất bản.":"Bản nháp đã lưu, khách chưa thể xem."}</p>
    <div className="action-row"><button className="outline-button" disabled={busy||!dirty} onClick={()=>change("save",draft)}>Lưu bản nháp</button><button className="primary-button" disabled={busy||dirty} onClick={()=>change("publish",draft)}>{published?"Xuất bản bản cập nhật":"Xuất bản thiệp"}</button></div>
    {published&&<div className="share-panel"><span className="label">LINK DÀNH CHO KHÁCH MỜI</span><a href={pathname} target="_blank" rel="noopener noreferrer">{pathname}</a><button className="outline-button" onClick={async()=>{try{await navigator.clipboard.writeText(new URL(pathname,location.origin).href);setNotice("Đã sao chép link.")}catch{setNotice("Hãy mở link và sao chép địa chỉ trên trình duyệt.")}}}>Sao chép link</button><button className="reset" disabled={busy} onClick={()=>change("unpublish",draft)}>Dừng xuất bản</button></div>}
-   <div className="responses-panel"><h3>Phản hồi khách mời <span>({total})</span></h3><button className="outline-button" disabled={busy} onClick={readResponses}>Tải phản hồi mới nhất</button>
-    {responseList!==null&&<><p>Hiển thị tối đa 100 phản hồi mới nhất; chỉ người quản lý xem được.</p>{responseList.length===0?<p>Chưa có phản hồi.</p>:<ul>{responseList.map((r,i)=><li key={i}><strong>{r.name}</strong><span>{r.attendance==="yes"?r.guests+" người sẽ đến":"Không tham dự"}</span>{r.wish&&<p>{r.wish}</p>}</li>)}</ul>}</>}
+   <GuestPlanner slug={record.slug}/><div className="responses-panel"><h3>Phản hồi khách mời <span>({total})</span></h3><button className="outline-button" disabled={busy} onClick={readResponses}>Tải phản hồi mới nhất</button>
+    {responseList!==null&&<><p>Hiển thị tối đa 100 phản hồi mới nhất; chỉ người quản lý xem được.</p><div className="guest-stat"><span><b>{responseList.filter(r=>r.attendance==="yes").length}</b> xác nhận</span><span><b>{responseList.filter(r=>r.attendance==="yes").reduce((n,r)=>n+r.guests,0)}</b> người đến</span><span><b>{responseList.filter(r=>r.attendance==="no").length}</b> vắng</span></div><label>Tìm phản hồi<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tên khách"/></label><label>Trạng thái<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Tất cả</option><option value="yes">Tham dự</option><option value="no">Không tham dự</option></select></label><button className="outline-button" disabled={responseList.length===0} onClick={()=>downloadCsv("phan-hoi-khach.csv",[["Tên","Tham dự","Số người","Lời chúc"],...responseList.map(r=>[r.name,r.attendance==="yes"?"Có":"Không",r.guests,r.wish])])}>Xuất CSV (100 mới nhất)</button>{responseList.length===0?<p>Chưa có phản hồi.</p>:<ul>{responseList.filter(r=>(filter==="all"||r.attendance===filter)&&r.name.toLocaleLowerCase("vi").includes(search.toLocaleLowerCase("vi"))).map((r,i)=><li key={i}><strong>{r.name}</strong><span>{r.attendance==="yes"?r.guests+" người sẽ đến":"Không tham dự"}</span>{r.wish&&<p>{r.wish}</p>}</li>)}</ul>}</>}
    </div>
    {notice&&<p role="status" className="form-notice">{notice}</p>}{error&&<p role="alert" className="form-error">{error}</p>}
   </div>

@@ -19,3 +19,6 @@ Tài liệu thiết kế sản phẩm, tiếp nối Figma V1 và 6 nền đượ
 - Các trạng thái lỗi cần xem trên điện thoại thật: chưa login, link sai, nháp/thu hồi, revision conflict, rate limit, thiếu token, ảnh thất bại, tên dài có dấu và mạng chậm.
 ## Chưa triển khai
 Đăng ký công khai + khôi phục tài khoản; email/OAuth, phân quyền studio nhân viên, quản lý gói, thanh toán, upload ảnh và tách layer nền/ảnh thật, album R2, cá nhân hóa tên từng khách, chỉ đường, QR mừng cưới, countdown, hiệu ứng mở thiệp, nhiều layout section, lưu giữ/xóa dữ liệu và xuất danh sách RSVP đầy đủ. Nhạc/giọng nói không nằm trong bản này. Đây là vertical slice pilot, không phải website thương mại hoàn chỉnh.
+
+## V4 — mở rộng sản phẩm
+Xem [task 004](../tasks/004-product-v4.md). Các trang độc lập home/catalog/editor/guide/pricing, dashboard lọc, module gia đình/countdown/map/album minh hoạ, danh sách khách dự kiến riêng tư và CSV, đã triển khai. Album sử dụng asset minh hoạ có whitelist; chưa upload ảnh người dùng. Màn gói dịch vụ chỉ đề xuất, không mở thanh toán.

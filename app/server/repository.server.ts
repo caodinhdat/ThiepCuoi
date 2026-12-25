@@ -36,3 +36,15 @@ export async function addResponse(db:D1Database,slug:string,r:{requestId:string;
  if(res.meta.changes===1)return true;
  return !!await db.prepare("SELECT 1 FROM responses WHERE slug=? AND request_id=?").bind(slug,r.requestId).first()
 }
+export async function plannedGuests(db:D1Database,owner:string,slug:string){
+ const r=await db.prepare("SELECT g.id,g.name,g.group_name AS 'group',g.invited FROM invitation_guests g JOIN invitations i ON g.slug=i.slug WHERE g.slug=? AND i.owner_id=? ORDER BY g.created_at DESC,g.id LIMIT 200").bind(slug,owner).all<{id:string;name:string;group:string;invited:number}>();
+ return r.results.map(g=>({...g,invited:g.invited===1}));
+}
+export async function addPlannedGuest(db:D1Database,owner:string,slug:string,g:{name:string;group:string}){
+ const id=randomToken(16);
+ const r=await db.prepare("INSERT INTO invitation_guests(slug,id,name,group_name,created_at) SELECT slug,?,?,?,? FROM invitations WHERE slug=? AND owner_id=? AND (SELECT COUNT(*) FROM invitation_guests WHERE slug=?)<200").bind(id,g.name,g.group,Date.now(),slug,owner,slug).run();return r.meta.changes===1?id:null;
+}
+export async function setPlannedGuest(db:D1Database,owner:string,slug:string,id:string,invited:boolean|null){
+ const sql=invited===null?"DELETE FROM invitation_guests":"UPDATE invitation_guests SET invited=?";
+ const r=await db.prepare(sql+" WHERE slug=? AND id=? AND EXISTS(SELECT 1 FROM invitations WHERE slug=? AND owner_id=?)").bind(...(invited===null?[]:[invited?1:0]),slug,id,slug,owner).run();return r.meta.changes===1;
+}

@@ -1,4 +1,4 @@
-import { demoWedding, isTemplate, type Wedding, type Template } from "./wedding";
+import { demoWedding, isTemplate, albumArt, defaultDetails, type AlbumId, type WeddingDetails, type Wedding, type Template } from "./wedding";
 export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
 export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number };
 export type GuestResponse = { name: string; attendance: "yes" | "no"; guests: number; wish: string; createdAt: number };
@@ -21,10 +21,19 @@ export function parseDraft(body: unknown): InvitationDraft | null {
     return {side:i===0?"Nhà gái":"Nhà trai",date:c.date,time:c.time,venue:c.venue.trim(),address:c.address.trim()};
   });
   if(!parsed[0]||!parsed[1])return null;
-  return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]]}};
+  const raw=w.details;let details:WeddingDetails=defaultDetails();
+  if(raw!==undefined){
+    if(!object(raw)||!text(raw.groomParents,120)||!text(raw.brideParents,120)||!["showStory","showCountdown","showMaps","showAlbum"].every(k=>typeof raw[k]==="boolean")||!Array.isArray(raw.album)||raw.album.length>5||new Set(raw.album).size!==raw.album.length||!raw.album.every(id=>albumArt.some(a=>a.id===id)))return null;
+    details={groomParents:raw.groomParents.trim(),brideParents:raw.brideParents.trim(),showStory:raw.showStory as boolean,showCountdown:raw.showCountdown as boolean,showMaps:raw.showMaps as boolean,showAlbum:raw.showAlbum as boolean,album:raw.album as AlbumId[]};
+  }
+  return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]],details}};
 }
 export function parseRsvp(body: unknown) {
   if(!object(body)||!text(body.name,80,1)||!text(body.wish,240)||!["yes","no"].includes(String(body.attendance))||typeof body.attendance!=="string"||!Number.isInteger(body.guests)||typeof body.guests!=="number"||!Number.isSafeInteger(body.guests)||!text(body.requestId,36,36)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return null;
   if(body.attendance==="yes"?(body.guests<1||body.guests>5):body.guests!==0)return null;
   return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,requestId:body.requestId};
 }
+export type PlannedGuest={id:string;name:string;group:string;invited:boolean};
+export function parsePlannedGuest(x:unknown){if(!object(x)||!text(x.name,80,1)||!text(x.group,60))return null;return {name:x.name.trim(),group:x.group.trim()}}
+export function csvCell(value:unknown){const s=String(value??"");return '"'+(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s).replaceAll('"','""')+'"'}
+export function guestCsv(rows:(string|number)[][]){return "\ufeff"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")}

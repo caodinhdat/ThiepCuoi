@@ -1,5 +1,9 @@
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
-export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony] };
+export const albumArt = [{id:"couple",src:"/art/couple.svg",name:"Minh hoạ uyên ương"},{id:"lotus",src:"/art/lotus.svg",name:"Hoa sen & thiệp"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
+export type AlbumId=typeof albumArt[number]["id"];
+export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[]};
+export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"]});
+export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co";
 export const templates: { id: Template; name: string; description: string; cover: string; tones: string[] }[] = [
   { id: "do-son", name: "Đỏ Son", description: "Truyền thống · Áo dài đỏ", cover: "/art/covers/do-son.webp", tones: ["#84271f","#DDA244","#FFF2DC"] },
@@ -11,6 +15,7 @@ export const templates: { id: Template; name: string; description: string; cover
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
+  details:defaultDetails(),
   greeting: "Trân trọng kính mời bạn đến chung vui cùng gia đình trong ngày trọng đại của chúng mình.",
   story: "Một cuộc gặp tình cờ, một tình yêu giản dị. Sau những tháng năm cùng nhau, chúng mình chọn nắm tay và viết tiếp câu chuyện ấy.",
   ceremonies: [

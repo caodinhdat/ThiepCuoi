@@ -1,0 +1,17 @@
+import {useState} from "react";
+import {post} from "../lib/client-api";
+import {guestCsv,type PlannedGuest} from "../lib/lifecycle";
+export function downloadCsv(name:string,rows:(string|number)[][]){const url=URL.createObjectURL(new Blob([guestCsv(rows)],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+export function GuestPlanner({slug}:{slug:string}){
+ const [guests,setGuests]=useState<PlannedGuest[]|null>(null),[name,setName]=useState(""),[group,setGroup]=useState(""),[query,setQuery]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const path="/api/studio/"+slug+"/guest-";
+ async function perform(kind:"list"|"add"|"update"|"remove",body:unknown={}){if(busy)return;setBusy(true);setError("");try{
+  if(kind==="list"){const r=await post<{guests:PlannedGuest[]}>(path+kind,body);setGuests(r.guests)}
+  else if(kind==="add"){const r=await post<{id:string}>(path+kind,body);setGuests(prev=>[{id:r.id,name:name.trim(),group:group.trim(),invited:false},...(prev??[])]);setName("");setGroup("")}
+  else{await post(path+kind,body);const b=body as {id:string;invited?:boolean};setGuests(prev=>prev?.flatMap(g=>g.id!==b.id?[g]:kind==="remove"?[]:[{...g,invited:!!b.invited}])??[])}
+ }catch(e){setError(e instanceof Error?e.message:"Không thể thao tác.")}finally{setBusy(false)}}
+ const filtered=guests?.filter(g=>(g.name+" "+g.group).toLocaleLowerCase("vi").includes(query.toLocaleLowerCase("vi")))??[];
+ return <section className="guest-planner"><h3>Danh sách khách dự kiến</h3><p>Danh sách riêng tư, không xuất hiện trên thiệp khách. Đánh dấu đã mời thủ công; hệ thống không tự gửi tin nhắn.</p>{guests===null?<button className="outline-button" disabled={busy} onClick={()=>perform("list")}>Mở danh sách khách</button>:<>
+ <div className="guest-stat"><span><b>{guests.length}</b> khách</span><span><b>{guests.filter(g=>g.invited).length}</b> đã mời</span><span><b>{guests.filter(g=>!g.invited).length}</b> chưa mời</span></div>
+ <form onSubmit={e=>{e.preventDefault();void perform("add",{name,group})}}><div className="field-grid"><label>Tên khách<input required maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label><label>Nhóm khách<input maxLength={60} value={group} onChange={e=>setGroup(e.target.value)} placeholder="Bạn bè, gia đình..."/></label></div><button className="primary-button" disabled={busy||guests.length>=200||!name.trim()}>Thêm khách</button></form><label>Tìm khách<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tên hoặc nhóm"/></label><ul className="guest-list">{filtered.map(g=><li key={g.id}><div><strong>{g.name}</strong><small>{g.group||"Chưa phân nhóm"}</small></div><label className="guest-check"><input type="checkbox" checked={g.invited} disabled={busy} onChange={e=>perform("update",{id:g.id,invited:e.target.checked})}/> Đã mời</label><button className="reset" disabled={busy} onClick={()=>{if(confirm("Xoá khách này khỏi danh sách?"))void perform("remove",{id:g.id})}}>Xoá</button></li>)}</ul>{!filtered.length&&<p>Không có khách trong danh sách đang xem.</p>}<button className="outline-button" disabled={!guests.length} onClick={()=>downloadCsv("danh-sach-khach.csv",[["Tên khách","Nhóm","Trạng thái"],...guests.map(g=>[g.name,g.group,g.invited?"Đã mời":"Chưa mời"])])}>Xuất danh sách CSV</button></>}{error&&<p role="alert" className="form-error">{error}</p>}</section>
+}

@@ -1,10 +1,11 @@
 import {test,expect} from "@playwright/test";
 test("editor updates couple and changes template using shared data",async({page})=>{
  await page.setViewportSize({width:1280,height:900});
- await page.goto("/");
+ await page.goto("/editor");
  await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
  await page.getByLabel("Chú rể").fill("An Khang");
  await expect(page.locator(".couple-names")).toContainText("An Khang");
+ await page.getByRole("button",{name:"Mẫu thiệp",exact:true}).click();
  await page.getByRole("button",{name:/Trắng Mộc/}).click();
  await expect(page.locator(".invitation")).toHaveClass(/trang-moc/);
  await expect(page.locator(".couple-names")).toContainText("An Khang");
