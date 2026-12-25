@@ -1,11 +1,18 @@
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
 export const albumArt = [{id:"couple",src:"/art/couple.svg",name:"Minh hoạ uyên ương"},{id:"lotus",src:"/art/lotus.svg",name:"Hoa sen & thiệp"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
 export type AlbumId=typeof albumArt[number]["id"];
-export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[]};
-export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[]});
+export const sectionKeys=["countdown","story","events","album","timeline","dress","rsvp"] as const;
+export type SectionKey=typeof sectionKeys[number];
+export const dressPalette=[["#f4efe5","Kem"],["#b58e71","Be"],["#783c49","Đỏ rượu"],["#536c5d","Xanh lá"],["#182c42","Xanh đậm"],["#33312f","Đen"]] as const;
+export type OpeningStyle="template"|"card"|"direct";
+export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean};
+export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
-export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co";
-export const templates: { id: Template; name: string; description: string; cover: string; tones: string[] }[] = [
+export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec";
+export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [
+  { id: "lua-son", name: "Lụa Son", description: "Hiện đại · Đỏ rượu & lụa kem", cover: "/art/modern/studio-portrait.webp", tones: ["#672938","#C39570","#FAF3E9"], modern:"ribbon", style:"Hiện đại" },
+  { id: "suong-mai", name: "Sương Mai", description: "Tối giản · Mộc xanh & ngà", cover: "/art/modern/studio-portrait.webp", tones: ["#415A4D","#9CA889","#FAF8F1"], modern:"arch", style:"Tối giản" },
+  { id: "da-tiec", name: "Dạ Tiệc", description: "Hiện đại · Xanh đêm & ánh đồng", cover: "/art/modern/studio-portrait.webp", tones: ["#172E40","#D3A76B","#F4EEE5"], modern:"editorial", style:"Hiện đại" },
   { id: "do-son", name: "Đỏ Son", description: "Truyền thống · Áo dài đỏ", cover: "/art/covers/do-son.webp", tones: ["#84271f","#DDA244","#FFF2DC"] },
   { id: "giay-hoa", name: "Giấy Hoa", description: "Lãng mạn · Giấy xé & ảnh film", cover: "/art/covers/giay-hoa.webp", tones: ["#694737","#B99D80","#FAEEDB"] },
   { id: "vuon-hoa", name: "Vườn Hoa", description: "Minh họa · Hoa mẫu đơn", cover: "/art/covers/vuon-hoa.webp", tones: ["#5C6847","#DBA79B","#FFF4E6"] },
@@ -15,7 +22,7 @@ export const templates: { id: Template; name: string; description: string; cover
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
-  details:defaultDetails(),
+  details:{...defaultDetails(),showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
   greeting: "Trân trọng kính mời bạn đến chung vui cùng gia đình trong ngày trọng đại của chúng mình.",
   story: "Một cuộc gặp tình cờ, một tình yêu giản dị. Sau những tháng năm cùng nhau, chúng mình chọn nắm tay và viết tiếp câu chuyện ấy.",
   ceremonies: [
@@ -31,3 +38,6 @@ export function formatDate(date: string) {
 export function isTemplate(value: string | null): value is Template {
   return templates.some((item) => item.id === value);
 }
+
+export const isModern=(template:Template)=>!!templates.find(t=>t.id===template)?.modern;
+export function dayInVietnam(date:string){const d=new Date(date+"T12:00:00+07:00");return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("vi-VN",{weekday:"long",timeZone:"Asia/Ho_Chi_Minh"}).format(d)}

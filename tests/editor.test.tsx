@@ -19,15 +19,15 @@ describe("editor components",()=>{
    fireEvent.click(screen.getByRole("button",{name:"Đặt lại dữ liệu demo"}));
    expect(container.querySelector(".couple-names")?.textContent).toContain("Minh Quân");
  });
- it("renders six visual covers and keeps edited names for each selection",()=>{
+ it("renders nine visual covers and keeps edited names for each selection",()=>{
    const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
    fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"Đức Anh"}});
    fireEvent.click(screen.getByRole("button",{name:"Mẫu thiệp",exact:true}));
-   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(6);
+   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(9);
    for(const t of templates){
      fireEvent.click(screen.getByRole("button",{name:new RegExp(t.name)}));
      expect(container.querySelector(".invitation")?.classList.contains(t.id)).toBe(true);
-     expect(container.querySelector(".cover-art")?.getAttribute("src")).toBe(t.cover);
+     expect(container.querySelector(t.modern?".modern-photo-frame img":".cover-art")?.getAttribute("src")).toBe(t.cover);
      expect(container.querySelector(".couple-names")?.textContent).toContain("Đức Anh");
      expect(container.querySelectorAll(".ceremony-card")).toHaveLength(2);
    }
@@ -41,6 +41,14 @@ describe("editor components",()=>{
    fireEvent.click(screen.getByRole("button",{name:"Album",exact:true}));
    fireEvent.click(screen.getByRole("button",{name:/Ảnh film minh hoạ/}));
    expect(container.querySelectorAll(".gallery-grid img")).toHaveLength(3);
+ });
+ it("opens new invitation intentionally and retains accessible content",()=>{
+   const {container}=render(<Invitation wedding={demoWedding} template="lua-son"/>);
+   expect(container.querySelector(".invitation-content")?.hasAttribute("hidden")).toBe(true);
+   fireEvent.click(screen.getByRole("button",{name:"Mở thiệp",exact:true}));
+   expect(container.querySelector(".invitation-content")?.hasAttribute("hidden")).toBe(false);
+   expect(container.querySelector(".wedding-day")?.textContent).toBe("14");
+   expect(container.querySelectorAll(".wedding-timeline li")).toHaveLength(4);
  });
  it("renders both ceremonies and an illustrative album",()=>{
    const {container}=render(<Invitation wedding={demoWedding} template="do-son"/>);

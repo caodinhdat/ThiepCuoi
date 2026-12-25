@@ -1,0 +1,10 @@
+# 006 — Khảo sát cạnh tranh & V6 editorial invitation
+Đọc [audit V6](../docs/COMPETITOR-AUDIT-V6.md). 3 mẫu mới Lụa Son, Sương Mai, Dạ Tiệc giữ 6 mẫu cũ. Thiết kế code-native riêng, ảnh fictional studio portrait mới public/art/modern/studio-portrait.webp, SVG botanical do dự án tạo. ImageGen built-in prompt: original photorealistic editorial wedding portrait, fictional adult Vietnamese couple, charcoal tux/cream satin gown, sunlit studio, ivory sepia/dark crimson ribbon, vertical 2:3, no text/logo. Không sử dụng tài nguyên hoặc nhạc đối thủ.
+- Gate mở thiệp monogram, nội dung SSR giữ đầy đủ, no-script hiện nội dung trong backend SSR; mở trực tiếp hoặc theo mẫu, thử trong editor. Không autoplay, tôn trọng reduced-motion, Turnstile chỉ mount khi guest form active.
+- Guest section UI: hero frame riêng với ảnh đầu album nếu showAlbum, fallback art mới, quick anchors, typography, ceremony cards, lịch tháng và ICS hai lễ, timeline/dress, lightbox keyboard/Escape, reorder + bật/tắt. Schema backward compatible, không migration mới; cũ chưa có field thì không tự thêm nội dung timeline/dress/calendar demo.
+- Checklist chia sẻ prepublish; catalog/filter thêm 3 variants; giữ V5 workflow quản lý, R2/D1 và quota.
+- Link theo khách, gift QR, full auth/roles/payment, audio original và LED là backlog.
+
+## Verification
+- Typecheck pass; 29 unit/DOM tests pass; build pass. Compiled Worker lifecycle pass and local Workerd/D1/R2 regression passed profile, media replacement/visibility/revoke/delete/daily cap, guests and rate binding. No schema migration or public resource provisioning.
+- Actual Chrome managed preview checked homepage, Lụa Son opening + full invitation and calendar day 14, album 1/2 -> 2/2 and close; all three modern template previews retain long names Nguyễn Đặng Quốc Khánh / Trần Thị Huyền My; 372px phone simulator no horizontal overflow. Times New Roman stack verified; physical Android/iPhone and real Cloudflare backend not verified. Static site remains private localStorage demo.

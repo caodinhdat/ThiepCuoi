@@ -12,15 +12,15 @@ function getTurnstile():Promise<WidgetApi>{
  }).catch(e=>{loading=undefined;throw e});
  return loading;
 }
-export function RsvpForm({slug,sitekey,local=false,demo=false}:{slug:string;sitekey?:string;local?:boolean;demo?:boolean}){
+export function RsvpForm({slug,sitekey,local=false,demo=false,active=true}:{slug:string;sitekey?:string;local?:boolean;demo?:boolean;active?:boolean}){
  const [name,setName]=useState(""),[attendance,setAttendance]=useState<"yes"|"no">("yes"),[guests,setGuests]=useState(1),[wish,setWish]=useState(""),[website,setWebsite]=useState("");
  const [token,setToken]=useState(""),[status,setStatus]=useState<"idle"|"busy"|"done">("idle"),[error,setError]=useState("");
  const box=useRef<HTMLDivElement>(null),widget=useRef<string|undefined>(undefined),requestId=useRef<string|undefined>(undefined);
  useEffect(()=>{
-  if(local||demo||!sitekey)return;let disposed=false;let api:WidgetApi|undefined;
+  if(local||demo||!sitekey||!active)return;let disposed=false;let api:WidgetApi|undefined;
   getTurnstile().then(t=>{api=t;if(disposed||!box.current)return;widget.current=t.render(box.current,{sitekey,action:"rsvp",cData:slug,callback:setToken,"expired-callback":()=>setToken(""),"error-callback":()=>{setToken("");setError("Không xác minh được. Hãy tải lại trang.")}})}).catch(()=>{if(!disposed)setError("Không tải được xác minh. Hãy tải lại trang.")});
   return ()=>{disposed=true;if(api&&widget.current){api.remove(widget.current);widget.current=undefined}};
- },[sitekey,slug,local,demo]);
+ },[sitekey,slug,local,demo,active]);
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(status!=="idle")return;setError("");setStatus("busy");
   if(!demo)requestId.current??=crypto.randomUUID();
@@ -41,7 +41,7 @@ export function RsvpForm({slug,sitekey,local=false,demo=false}:{slug:string;site
    {!local&&!demo&&<div ref={box} className="turnstile-box"/>}
    <p className="rsvp-privacy">Thông tin phản hồi chỉ dành cho người quản lý thiệp. {demo&&"Đây là bản xem thử."}</p>
    {error&&<p className="form-error" role="alert">{error}</p>}
-   <button className="primary-button" disabled={status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
+   <button className="primary-button" disabled={!active||status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
   </form>}
  </section>
 }

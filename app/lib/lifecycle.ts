@@ -1,4 +1,4 @@
-import { demoWedding, isTemplate, albumArt, defaultDetails, type AlbumId, type WeddingDetails, type Wedding, type Template } from "./wedding";
+import { demoWedding, isTemplate, albumArt, defaultDetails, sectionKeys, dressPalette, type SectionKey, type OpeningStyle, type AlbumId, type WeddingDetails, type Wedding, type Template } from "./wedding";
 import {MEDIA_SELECTED_MAX} from "./media";
 export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
 export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; publishedDraft?:InvitationDraft|null };
@@ -26,7 +26,9 @@ export function parseDraft(body: unknown): InvitationDraft | null {
   if(raw!==undefined){
     if(!object(raw)||!text(raw.groomParents,120)||!text(raw.brideParents,120)||!["showStory","showCountdown","showMaps","showAlbum"].every(k=>typeof raw[k]==="boolean")||!Array.isArray(raw.album)||raw.album.length>5||new Set(raw.album).size!==raw.album.length||!raw.album.every(id=>albumArt.some(a=>a.id===id)))return null;
     const photos=raw.photos??[];if(!Array.isArray(photos)||photos.length>MEDIA_SELECTED_MAX||new Set(photos).size!==photos.length||!photos.every(validSlug))return null;
-    details={photos:photos as string[],groomParents:raw.groomParents.trim(),brideParents:raw.brideParents.trim(),showStory:raw.showStory as boolean,showCountdown:raw.showCountdown as boolean,showMaps:raw.showMaps as boolean,showAlbum:raw.showAlbum as boolean,album:raw.album as AlbumId[]};
+    const opening=raw.opening??"template",sectionOrder=raw.sectionOrder??[...sectionKeys],showTimeline=raw.showTimeline??false,timeline=raw.timeline??[],showDress=raw.showDress??false,dressNote=raw.dressNote??"",dressColors=raw.dressColors??[],showCalendar=raw.showCalendar??false;
+    if(!["template","card","direct"].includes(String(opening))||typeof opening!=="string"||!Array.isArray(sectionOrder)||sectionOrder.length!==sectionKeys.length||new Set(sectionOrder).size!==sectionKeys.length||!sectionOrder.every(k=>sectionKeys.includes(k as SectionKey))||typeof showTimeline!=="boolean"||typeof showDress!=="boolean"||typeof showCalendar!=="boolean"||!Array.isArray(timeline)||timeline.length>6||!timeline.every(t=>object(t)&&time(t.time)&&text(t.label,70,1))||!text(dressNote,160)||!Array.isArray(dressColors)||dressColors.length>4||new Set(dressColors).size!==dressColors.length||!dressColors.every(c=>dressPalette.some(([value])=>value===c)))return null;
+    details={opening:opening as OpeningStyle,sectionOrder:sectionOrder as SectionKey[],showTimeline,timeline:timeline.map(t=>({time:t.time,label:t.label.trim()})),showDress,dressNote:dressNote.trim(),dressColors:dressColors as string[],showCalendar,photos:photos as string[],groomParents:raw.groomParents.trim(),brideParents:raw.brideParents.trim(),showStory:raw.showStory as boolean,showCountdown:raw.showCountdown as boolean,showMaps:raw.showMaps as boolean,showAlbum:raw.showAlbum as boolean,album:raw.album as AlbumId[]};
   }
   return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]],details}};
 }
