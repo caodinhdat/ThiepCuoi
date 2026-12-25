@@ -1,15 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { Link,useSearchParams } from "react-router";
+import { Link,useSearchParams,useNavigate } from "react-router";
 import { Invitation } from "../components/Invitation";
 import { scrollToSection } from "../lib/scroll";
 import { templates, defaultDetails, albumArt, isTemplate, type Wedding, type WeddingDetails, type Template, type AlbumId } from "../lib/wedding";
 import { initialDraft, type InvitationDraft } from "../lib/lifecycle";
+import {transferDraft} from "../lib/draft-transfer";
 import { RsvpForm } from "../components/RsvpForm";
 export function meta() { return [{ title: "Chỉnh thiệp | Hỷ Studio" }, { name: "description", content: "Tạo thiệp cưới mang dấu ấn riêng." }]; }
 export default function Home(){const [params]=useSearchParams(),t=params.get("template");return <WeddingEditor initial={{...initialDraft(),template:isTemplate(t)?t:"do-son"}}/>}
 const tabs=["Mẫu thiệp","Cặp đôi","Lịch cưới","Album","Tuỳ chọn"] as const;
 export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,offline=false}:{initial?:InvitationDraft;renderControls?:(draft:InvitationDraft)=>ReactNode;publicPath?:string;offline?:boolean}){
- const live=!!renderControls;
+ const live=!!renderControls,navigate=useNavigate();
+ const [transferError,setTransferError]=useState("");
  const [wedding,setWedding]=useState<Wedding>(()=>({...structuredClone(initial.wedding),details:structuredClone(initial.wedding.details??defaultDetails())}));
  const [template,setTemplate]=useState<Template>(initial.template);
  const [rsvpEnabled,setRsvpEnabled]=useState(initial.rsvpEnabled);
@@ -19,7 +21,8 @@ export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,
  const detail = <K extends keyof WeddingDetails>(field:K,value:WeddingDetails[K])=>setWedding(prev=>({...prev,details:{...(prev.details??defaultDetails()),[field]:value}}));
  const updateVenue = (index: number, field: "time"|"date"|"venue"|"address", value: string) => setWedding(prev => ({...prev,ceremonies:prev.ceremonies.map((c,i)=> i===index?{...c,[field]:value}:c) as Wedding["ceremonies"]}));
  const toggleAlbum=(id:AlbumId)=>detail("album",details.album.includes(id)?details.album.filter(v=>v!==id):[...details.album,id]);
- return <div className="studio"><header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<Link className="primary-button" to={"/studio?template="+template}>Tạo thiệp để lưu</Link>}</div></header>
+ return <div className="studio"><header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<button className="primary-button" onClick={()=>{try{transferDraft(draft);navigate("/studio?template="+template+"&draft=1")}catch(e){setTransferError(e instanceof Error?e.message:"Không lưu được bản thử.")}}}>Tạo thiệp để lưu</button>}</div></header>
+{transferError&&<div role="alert" className="transfer-error form-error">{transferError}</div>}
  <main className="editor-workspace"><section className="side-panel" id="editor">
  <p className="label">KHÔNG GIAN SÁNG TẠO</p><h1>Ngày vui, dấu ấn của riêng bạn.</h1><p className="intro">Chỉnh sửa từng phần và xem kết quả tức thì.</p>
  <nav className="editor-tabs" aria-label="Các phần chỉnh thiệp">{tabs.map((t,i)=><button type="button" key={t} aria-pressed={i===panel} onClick={()=>setPanel(i)}>{t}</button>)}</nav>
