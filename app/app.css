@@ -171,3 +171,16 @@ input,textarea,select{font-weight:400}.transfer-error{max-width:1200px;margin:12
 @media(prefers-reduced-motion:reduce){.opening-stage,.modern-hero,.template-artwork{animation:none!important;transition:none!important}}
 
 .publish-checklist{border:1px solid #dfd0c3;padding:12px;border-radius:10px;margin:12px 0}.publish-checklist summary{cursor:pointer;font-weight:bold;color:#652d36}.publish-checklist li{margin:6px 0;font-size:1rem}
+
+/* V7 original painted storybook album: preserve landscape compositions. */
+.gallery-grid.storybook-gallery{gap:16px}
+.storybook-gallery .album-photo{background:#fffdf6;padding:5px;border:1px solid color-mix(in srgb,var(--accent),transparent 25%);border-radius:11px;box-shadow:0 6px 18px #35251c12;overflow:hidden}
+.storybook-gallery .album-photo img,.gallery-grid.storybook-gallery:has(.album-photo:only-child) img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;max-height:none;padding:0;border:0;border-radius:6px;background:#f4e8d6}
+.embedded-shell .storybook-gallery{grid-template-columns:1fr}
+@media(max-width:560px){.storybook-gallery{grid-template-columns:1fr;gap:14px}}
+
+.guest-import-panel{margin:14px 0;padding:16px;border:1px solid #ded0bf;background:#f9f3ec;border-radius:12px}
+.guest-import-panel p{font-size:1rem;line-height:1.5}.guest-import-preview{max-height:220px;overflow:auto;padding:8px 12px 8px 30px;border:1px solid #ddcbb9;border-radius:8px;background:#fffdf9}.guest-import-preview li{padding:5px 0}
+.personal-link-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.personal-link-actions .outline-button{font-size:.84rem;min-height:40px;padding:7px 10px}.guest-list .personal-link-actions a{color:#713143}.guest-list li{align-items:flex-start}.guest-list li .guest-check{margin:2px 0}.guest-list li small{margin-top:3px}
+
+.legacy-personal-tag{background:var(--paper);color:var(--ink);border-bottom:1px solid var(--accent);padding:17px 18px;text-align:center;font-size:1.05rem;overflow-wrap:anywhere}.legacy-personal-tag strong{display:block;font-size:1.3rem;margin-top:3px}

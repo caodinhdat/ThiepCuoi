@@ -1,5 +1,5 @@
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
-export const albumArt = [{id:"couple",src:"/art/couple.svg",name:"Minh hoạ uyên ương"},{id:"lotus",src:"/art/lotus.svg",name:"Hoa sen & thiệp"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
+export const albumArt = [{id:"couple",src:"/art/cartoon/adventure-together.webp",name:"Cùng nhau đi khắp thế gian"},{id:"lotus",src:"/art/cartoon/home-together.webp",name:"Ngôi nhà nhỏ của chúng mình"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
 export type AlbumId=typeof albumArt[number]["id"];
 export const sectionKeys=["countdown","story","events","album","timeline","dress","rsvp"] as const;
 export type SectionKey=typeof sectionKeys[number];

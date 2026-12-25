@@ -33,11 +33,46 @@ export function parseDraft(body: unknown): InvitationDraft | null {
   return {template:body.template,rsvpEnabled:body.rsvpEnabled,wedding:{bride:w.bride.trim(),groom:w.groom.trim(),date:w.date,greeting:w.greeting.trim(),story:w.story.trim(),ceremonies:[parsed[0],parsed[1]],details}};
 }
 export function parseRsvp(body: unknown) {
-  if(!object(body)||!text(body.name,80,1)||!text(body.wish,240)||!["yes","no"].includes(String(body.attendance))||typeof body.attendance!=="string"||!Number.isInteger(body.guests)||typeof body.guests!=="number"||!Number.isSafeInteger(body.guests)||!text(body.requestId,36,36)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return null;
+  if(!object(body)||(body.guestId!==undefined&&!validSlug(body.guestId))||!text(body.name,80,1)||!text(body.wish,240)||!["yes","no"].includes(String(body.attendance))||typeof body.attendance!=="string"||!Number.isInteger(body.guests)||typeof body.guests!=="number"||!Number.isSafeInteger(body.guests)||!text(body.requestId,36,36)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return null;
   if(body.attendance==="yes"?(body.guests<1||body.guests>5):body.guests!==0)return null;
-  return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,requestId:body.requestId};
+  return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,requestId:body.requestId,...(validSlug(body.guestId)?{guestId:body.guestId}:{})};
 }
-export type PlannedGuest={id:string;name:string;group:string;invited:boolean};
-export function parsePlannedGuest(x:unknown){if(!object(x)||!text(x.name,80,1)||!text(x.group,60))return null;return {name:x.name.trim(),group:x.group.trim()}}
+export type PlannedGuest={id:string;name:string;group:string;invited:boolean;attendance?:"yes"|"no"|null;rsvpGuests?:number|null};
+export function parsePlannedGuest(x:unknown){if(!object(x)||!text(x.name,80,1)||!text(x.group,60)||/[\r\n\t]/.test(x.name+x.group))return null;const name=x.name.trim().normalize("NFC"),group=x.group.trim().normalize("NFC");return text(name,80,1)&&text(group,60)?{name,group}:null}
 export function csvCell(value:unknown){const s=String(value??"");return '"'+(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s).replaceAll('"','""')+'"'}
 export function guestCsv(rows:(string|number)[][]){return "\ufeff"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")}
+
+export const GUEST_IMPORT_MAX=40;
+export function parseGuestImport(x:unknown){
+ if(!object(x)||!Array.isArray(x.guests)||x.guests.length<1||x.guests.length>GUEST_IMPORT_MAX)return null;
+ const seen=new Set<string>(),guests:{name:string;group:string}[]=[];
+ for(const raw of x.guests){const g=parsePlannedGuest(raw);if(!g)return null;const key=JSON.stringify([g.name,g.group]);if(seen.has(key))return null;seen.add(key);guests.push(g)}
+ return guests;
+}
+// Paste one name per line, or simple two-column CSV. Quoted fields and doubled quotes work.
+// Reject embedded newlines and malformed quoting explicitly, before any network request.
+export function previewGuestImport(input:string,existing:Pick<PlannedGuest,"name"|"group">[]){
+ const guests:{name:string;group:string}[]=[],errors:string[]=[],seen=new Set(existing.map(g=>JSON.stringify([g.name.normalize("NFC"),g.group.normalize("NFC")])));
+ if(new TextEncoder().encode(input).length>15000)return {guests,errors:["Dữ liệu dán quá dài."]};
+ const lines=input.replace(/^\uFEFF/,"").split(/\r?\n/);
+ for(let i=0;i<lines.length;i++){
+  const raw=lines[i];if(!raw.trim())continue;
+  const delimiter=raw.includes("\t")?"\t":",";const cells:string[]=[];let field="",quoted=false,closed=false,bad=false;
+  for(let j=0;j<raw.length;j++){const c=raw[j];if(quoted){if(c==='"'){if(raw[j+1]==='"'){field+='"';j++}else{quoted=false;closed=true}}else field+=c}
+   else if(c===delimiter){cells.push(field);field="";closed=false}
+   else if(c==='"'){if(field.trim()||closed){bad=true;break}field="";quoted=true}
+   else if(closed){if(c!==" "){bad=true;break}}else field+=c}
+  cells.push(field);
+  if(quoted||bad||cells.length>2){errors.push("Dòng "+(i+1)+": CSV không hợp lệ.");continue}
+  if(i===0&&cells[0].trim()==="Tên khách"&&cells[1]?.trim()==="Nhóm")continue;
+  const guest=parsePlannedGuest({name:cells[0],group:cells[1]??""});
+  if(!guest){errors.push("Dòng "+(i+1)+": tên hoặc nhóm không hợp lệ.");continue}
+  const key=JSON.stringify([guest.name,guest.group]);if(seen.has(key)){errors.push("Dòng "+(i+1)+": trùng tên và nhóm.");continue}
+  seen.add(key);guests.push(guest);
+ }
+ if(!guests.length)errors.push("Chưa có khách hợp lệ.");
+ if(guests.length>GUEST_IMPORT_MAX)errors.push("Tối đa 40 khách mỗi lần nhập.");
+ if(existing.length+guests.length>200)errors.push("Danh sách tối đa 200 khách.");
+ if(new TextEncoder().encode(JSON.stringify({guests})).length>16384)errors.push("Dữ liệu nhập quá lớn. Hãy tách thành nhiều lượt.");
+ return {guests,errors};
+}

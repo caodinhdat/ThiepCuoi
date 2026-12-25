@@ -38,3 +38,6 @@ npm run test:workerd
 npm run test:e2e:pilot
 ```
 Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE.md), [handoff mốc 01](tasks/001-prototype.md), [mốc 02a — nền thiệp](tasks/002a-template-art.md). Tài liệu là nguồn chung giữa các session. [Lifecycle V3](docs/LIFECYCLE.md), [Security & quota](docs/SECURITY.md), [task 003](tasks/003-pilot-lifecycle.md). [Mốc 04](tasks/004-product-v4.md), [Mốc 05](tasks/005-workspace-media.md), [Mốc 06](tasks/006-editorial-modern.md). Đã có bản cloud review mô phỏng riêng tư; chưa deploy backend Cloudflare hoặc bật tài nguyên tính phí. Album R2/D1 đã kiểm tra local; bucket cloud chưa cấp, MEDIA_ENABLED mặc định tắt.
+
+## V7
+Thêm tranh album kể chuyện, nhập khách CSV/dán Excel, link cá nhân có tên khách và theo dõi RSVP theo từng khách; migration 0004. Xem [task V7](tasks/007-personal-guests-storybook.md).

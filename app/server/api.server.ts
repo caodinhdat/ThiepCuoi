@@ -1,5 +1,5 @@
-import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, validSlug } from "../lib/lifecycle";
-import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest } from "./repository.server";
+import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug } from "../lib/lifecycle";
+import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests } from "./repository.server";
 import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
 import {parseProfile} from "../lib/media";
 import {mediaReady,profile,saveProfile,listMedia,deleteMedia} from "./media.server";
@@ -12,7 +12,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(!sameOrigin(req))return fail(403,"Nguồn yêu cầu không hợp lệ.");
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
-  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|guest-list|guest-add|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
+  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
   if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
@@ -28,12 +28,13 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    const b=asObject(await readJson(req));if(typeof b.website!=="undefined"&&b.website!=="")return fail(400,"Phản hồi không hợp lệ.");
    const r=parseRsvp(b);if(!r)return fail(400,"Kiểm tra tên, số người và lời chúc.");
    if(!await verify(req,env,b.turnstileToken,guest[1]))return fail(403,"Không xác minh được. Vui lòng thử lại.");
-   return await addResponse(db,guest[1],r)?json({ok:true}):fail(409,"Thiệp đã đóng phản hồi hoặc đạt giới hạn.");
+   const result=await addResponse(db,guest[1],r);
+   return result==="ok"?json({ok:true}):result==="missing"?fail(404,"Không tìm thấy thiệp cá nhân."):result==="duplicate"?fail(409,"Đã có phản hồi cho khách này. Vui lòng liên hệ cặp đôi nếu cần thay đổi."):fail(409,"Thiệp đã đóng phản hồi hoặc đạt giới hạn.");
   }
   const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
-  if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
   const b=asObject(await readJson(req));
+  if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
   if(path==="/api/studio/profile-get")return json({profile:await profile(db,owner)});
   if(path==="/api/studio/profile-save"){const p=parseProfile(b);if(!p)return fail(400,"Thông tin hồ sơ không hợp lệ.");await saveProfile(db,owner,p);return json({profile:p})}
   if(path==="/api/studio/create"){
@@ -50,6 +51,10 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   }
   if(edit[2]==="responses")return json({responses:await responses(db,owner,edit[1]),total:current.responseCount});
   if(edit[2]==="guest-list")return json({guests:await plannedGuests(db,owner,edit[1])});
+  if(edit[2]==="guest-import"){
+   const guests=parseGuestImport(b);if(!guests)return fail(400,"Dữ liệu nhập không hợp lệ (tối đa 40 khách, không trùng tên và nhóm).");
+   const added=await importPlannedGuests(db,owner,edit[1],guests);return added?json({guests:added},201):fail(409,"Có khách trùng hoặc danh sách vượt 200 khách. Tải lại để kiểm tra.");
+  }
   if(edit[2]==="guest-add"){
     const g=parsePlannedGuest(b);if(!g)return fail(400,"Tên khách hoặc nhóm không hợp lệ.");
     const id=await addPlannedGuest(db,owner,edit[1],g);return id?json({id},201):fail(409,"Đã đủ 200 khách trong pilot.");

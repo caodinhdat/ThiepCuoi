@@ -2,7 +2,7 @@ import { useLoaderData } from "react-router";
 import type {Route} from "./+types/guest";
 import {pilotContext} from "../server/context.server";
 import {ready,localPilot} from "../server/security.server";
-import {publicInvite} from "../server/repository.server";
+import {publicInvite,personalInvite} from "../server/repository.server";
 import {validSlug} from "../lib/lifecycle";
 import {Invitation} from "../components/Invitation";
 import {RsvpForm} from "../components/RsvpForm";
@@ -11,8 +11,13 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);
  if(!ready(request,env))throw new Response("Chưa sẵn sàng",{status:503});
  if(!validSlug(params.slug))throw new Response("Không tìm thấy",{status:404});
+ const tokens=new URL(request.url).searchParams.getAll("guest");
+ if(tokens.length){if(tokens.length!==1||!validSlug(tokens[0]))throw new Response("Không tìm thấy",{status:404});
+  const personal=await personalInvite(env.DB!,params.slug,tokens[0]);if(!personal)throw new Response("Không tìm thấy",{status:404});
+  return {slug:params.slug,...personal,guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ }
  const draft=await publicInvite(env.DB!,params.slug);if(!draft)throw new Response("Không tìm thấy",{status:404});
- return {slug:params.slug,draft,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ return {slug:params.slug,draft,guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
 }
 export function meta({loaderData:data}:Route.MetaArgs){
  if(!data)return [{title:"Thiệp không khả dụng"},{name:"robots",content:"noindex"}];
@@ -20,6 +25,6 @@ export function meta({loaderData:data}:Route.MetaArgs){
  return [{title:t},{property:"og:title",content:t},{property:"og:description",content:w.greeting},{name:"robots",content:"noindex,nofollow"}]
 }
 export default function Guest(){
- const {slug,draft,sitekey,local}=useLoaderData<typeof loader>();
- return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} published guestForm={draft.rsvpEnabled?<RsvpForm slug={slug} sitekey={sitekey} local={local}/>:undefined}/></main>
+ const {slug,draft,sitekey,local,guestId,guestName,responded}=useLoaderData<typeof loader>();
+ return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} published guestForm={draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined}/></main>
 }

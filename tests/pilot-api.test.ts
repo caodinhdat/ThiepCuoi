@@ -3,13 +3,13 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {handleApi} from "../app/server/api.server";
 import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
-import {initialDraft,parseDraft,parseRsvp} from "../app/lib/lifecycle";
-import {publicInvite} from "../app/server/repository.server";
+import {initialDraft,parseDraft,parseRsvp,previewGuestImport} from "../app/lib/lifecycle";
+import {publicInvite,personalInvite} from "../app/server/repository.server";
 
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -52,7 +52,7 @@ describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
  });
  it("rejects cross-tenant writes and response reads",async()=>{
   const slug=await create();
-  for(const kind of ["save","publish","unpublish","responses","guest-list","guest-add","guest-update","guest-remove"])expect((await call("/api/studio/"+slug+"/"+kind,{revision:1,draft:initialDraft()},cookieB)).status).toBe(404)
+  for(const kind of ["save","publish","unpublish","responses","guest-list","guest-add","guest-import","guest-update","guest-remove"])expect((await call("/api/studio/"+slug+"/"+kind,{revision:1,draft:initialDraft()},cookieB)).status).toBe(404)
  });
  it("guest planner is private, validated, capped and not in a published snapshot",async()=>{
   const slug=await create();const prefix="/api/studio/"+slug+"/guest-";
@@ -65,6 +65,55 @@ describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
   await publish(slug);expect(JSON.stringify(await publicInvite(env.DB!,slug))).not.toContain("Nguyễn Đặng Thị Huyền");
   expect((await call(prefix+"remove",{id},cookieA)).status).toBe(200);
   expect((await (await call(prefix+"list",{},cookieA)).json())).toEqual({guests:[]});
+ });
+ it("imports atomically, refuses malformed, duplicate, cross tenant and over-cap batches",async()=>{
+  const slug=await create(),prefix="/api/studio/"+slug+"/guest-";
+  expect((await call(prefix+"import",{},undefined)).status).toBe(401);
+  const initialCalls=db.count;
+  expect((await call(prefix+"import","x".repeat(17000),cookieA)).status).toBe(413);expect(db.count).toBe(initialCalls);
+  env.WRITE_LIMIT={limit:async({key})=>({success:!key.startsWith("owner:")})};
+  expect((await call(prefix+"import",{},cookieA)).status).toBe(429);expect(db.count).toBe(initialCalls);
+  env.WRITE_LIMIT=allow();
+  const one={name:"Nguyễn Văn An",group:"Bạn bè"},two={name:"Trần Mai",group:"Gia đình"};
+  const batch=(guests:unknown[],cookie=cookieA)=>call(prefix+"import",{guests},cookie);
+  expect((await batch([one],cookieB)).status).toBe(404);
+  expect((await batch([one,{name:"",group:""}])).status).toBe(400);
+  expect((await batch([one,one])).status).toBe(400);
+  expect((await batch(Array.from({length:41},(_,i)=>({name:String(i),group:""})))).status).toBe(400);
+  expect((await batch([one,two])).status).toBe(201);
+  expect((await batch([one,{name:"Không được nhập",group:""}])).status).toBe(409);
+  expect(db.sql.prepare("SELECT COUNT(*) AS n FROM invitation_guests WHERE slug=?").get(slug)?.n).toBe(2);
+  for(let i=0;i<197;i++)db.sql.prepare("INSERT INTO invitation_guests(slug,id,name,group_name,created_at) VALUES(?,?,?,?,?)").run(slug,"fixture-"+i,"Fixture "+i,"",i);
+  expect((await batch([{name:"A",group:""},{name:"B",group:""}])).status).toBe(409);
+  expect(db.sql.prepare("SELECT COUNT(*) AS n FROM invitation_guests WHERE slug=?").get(slug)?.n).toBe(199);
+  expect((await batch([{name:"A",group:""}])).status).toBe(201);
+  expect((await batch([{name:"B",group:""}])).status).toBe(409);
+  expect(db.sql.prepare("SELECT COUNT(*) AS n FROM invitation_guests WHERE slug=?").get(slug)?.n).toBe(200);
+  const preview=previewGuestImport('Tên khách,Nhóm\n"Nguyễn, An","Bạn bè"\nTrần Mai,Gia đình',[two]);expect(preview.guests).toEqual([{name:"Nguyễn, An",group:"Bạn bè"}]);expect(preview.errors).toHaveLength(1);
+ });
+ it("personal links are published and scoped, guest RSVP is authoritative and counted once, removal revokes",async()=>{
+  const slug=await create(),other=await create(cookieB),prefix="/api/studio/"+slug+"/guest-";
+  const {id}=await (await call(prefix+"add",{name:"Nguyễn Văn An",group:"Nhóm riêng"},cookieA)).json() as {id:string};
+  expect(id).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  expect(await personalInvite(env.DB!,slug,id)).toBeNull();
+  expect((await call("/api/rsvp/"+slug,rsvp({guestId:id}))).status).toBe(404);
+  await publish(slug);await publish(other,1,cookieB);
+  const personal=await personalInvite(env.DB!,slug,id);expect(personal).toMatchObject({guestName:"Nguyễn Văn An",responded:false});expect(JSON.stringify(personal)).not.toContain("Nhóm riêng");
+  expect(await personalInvite(env.DB!,other,id)).toBeNull();
+  expect((await call("/api/rsvp/"+other,rsvp({guestId:id}))).status).toBe(404);
+  const response=rsvp({guestId:id,name:"Fake guest",guests:3});
+  expect((await call("/api/rsvp/"+slug,response)).status).toBe(200);
+  expect((await call("/api/rsvp/"+slug,response)).status).toBe(200);
+  expect((await call("/api/rsvp/"+slug,rsvp({guestId:id}))).status).toBe(409);
+  expect((await call("/api/rsvp/"+slug,rsvp({guestId:"invalid"}))).status).toBe(400);
+  expect((await personalInvite(env.DB!,slug,id))?.responded).toBe(true);
+  const list=await (await call(prefix+"list",{},cookieA)).json();expect(list).toMatchObject({guests:[{id,name:"Nguyễn Văn An",attendance:"yes",rsvpGuests:3}]});
+  const results=await (await call("/api/studio/"+slug+"/responses",{},cookieA)).json();expect(results).toMatchObject({responses:[{name:"Nguyễn Văn An",attendance:"yes",guests:3}],total:1});
+  expect((await call("/api/rsvp/"+slug,rsvp())).status).toBe(200);
+  expect((await call(prefix+"remove",{id},cookieA)).status).toBe(200);
+  expect(await personalInvite(env.DB!,slug,id)).toBeNull();
+  expect((await call("/api/rsvp/"+slug,response)).status).toBe(404);
+  expect((await (await call("/api/studio/"+slug+"/responses",{},cookieA)).json()).total).toBe(2);
  });
  it("validates extended wedding options and rejects unsafe album URLs",async()=>{
   const d=initialDraft();d.wedding.details!.groomParents="Ông Nguyễn Văn Đặng";d.wedding.details!.showMaps=true;

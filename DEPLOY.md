@@ -21,3 +21,6 @@ Không push/deploy tự động; workers_dev=false, preview_urls=false, PILOT_EN
 - Migration mới 0003 thêm metadata, reservation + quota UTC, hồ sơ. `npm run pilot:setup` chỉ apply local và bật MEDIA_ENABLED local; `npm run preview:pilot` chạy adapter in-memory. `npm run test:workerd` kiểm thử R2/D1 local thật.
 - **HOLD remote media:** cần phê duyệt account/plan, xác nhận bucket Standard riêng tư và tên binding, không tự kích hoạt R2 billing; MEDIA_ENABLED=0 giữ nguyên đến khi đủ staging gate. Không sử dụng ảnh cưới thật trong demo riêng tư. Kiểm tra số liệu R2/Workers/D1, per-IP/owner và global cap; app 429 vẫn consume invocation, R2 có thể tính phí vượt allowance.
 - Nghiệm thu staging (tách public gate): upload ảnh mẫu từ thiết bị thật, A published, đổi draft B không đổi guest, republish B, thử truy cập URL A cũ, unpublish rồi thử URL B, ảnh không đọc được bởi tenant khác. Kết quả local không suy ra cloud.
+
+## V7 — khách mời cá nhân
+Áp dụng migration 0004 trước khi triển khai backend staging, sau backup và xác nhận. Nghiệm thu riêng link đúng khách trên trình duyệt thứ hai, RSVP một lần, headcount về dashboard, xoá khách/dừng xuất bản không còn truy cập, import batch không trùng, log không lộ bearer token. ChatGPT Sites chỉ thử UI cùng trình duyệt, không có backend cloud thật; xem tasks/007-personal-guests-storybook.md.
