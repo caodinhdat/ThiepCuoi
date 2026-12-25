@@ -2,9 +2,10 @@ import { useLoaderData } from "react-router";
 import type {Route} from "./+types/guest";
 import {pilotContext} from "../server/context.server";
 import {ready,localPilot} from "../server/security.server";
-import {publicInvite,personalInvite} from "../server/repository.server";
+import {publicInvite,personalInvite,publicWishes} from "../server/repository.server";
 import {validSlug} from "../lib/lifecycle";
 import {Invitation} from "../components/Invitation";
+import {Wishbook} from "../components/Wishbook";
 import {RsvpForm} from "../components/RsvpForm";
 import {formatDate} from "../lib/wedding";
 export async function loader({request,params,context}:Route.LoaderArgs){
@@ -14,10 +15,10 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const tokens=new URL(request.url).searchParams.getAll("guest");
  if(tokens.length){if(tokens.length!==1||!validSlug(tokens[0]))throw new Response("Không tìm thấy",{status:404});
   const personal=await personalInvite(env.DB!,params.slug,tokens[0]);if(!personal)throw new Response("Không tìm thấy",{status:404});
-  return {slug:params.slug,...personal,guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+  return {slug:params.slug,...personal,wishes:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
  }
  const draft=await publicInvite(env.DB!,params.slug);if(!draft)throw new Response("Không tìm thấy",{status:404});
- return {slug:params.slug,draft,guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ return {slug:params.slug,draft,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
 }
 export function meta({loaderData:data}:Route.MetaArgs){
  if(!data)return [{title:"Thiệp không khả dụng"},{name:"robots",content:"noindex"}];
@@ -25,6 +26,6 @@ export function meta({loaderData:data}:Route.MetaArgs){
  return [{title:t},{property:"og:title",content:t},{property:"og:description",content:w.greeting},{name:"robots",content:"noindex,nofollow"}]
 }
 export default function Guest(){
- const {slug,draft,sitekey,local,guestId,guestName,responded}=useLoaderData<typeof loader>();
- return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} published guestForm={draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined}/></main>
+ const {slug,draft,sitekey,local,guestId,guestName,responded,wishes}=useLoaderData<typeof loader>();
+ return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} demoMode={local} published wishbook={<Wishbook wishes={wishes}/>} guestForm={draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined}/></main>
 }

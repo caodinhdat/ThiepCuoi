@@ -1,4 +1,5 @@
 import {parseDraft,type InvitationDraft} from "./lifecycle";
+import {defaultGift} from "./invitation-media";
 import {formatDate,defaultDetails,templates} from "./wedding";
 export type EditorIssue={step:number;field:string;message:string};
 const goodText=(value:string,min:number,max:number)=>typeof value==="string"&&value.trim().length>=min&&value.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
@@ -23,6 +24,10 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
  });
  d.timeline.forEach((t,i)=>{add(goodTime(t.time),2,"timeline-time-"+i,"Mốc lịch trình "+(i+1)+": chọn giờ.");add(goodText(t.label,1,70),2,"timeline-label-"+i,"Mốc lịch trình "+(i+1)+": nhập nội dung.")});
  add(goodText(d.dressNote,0,160),5,"dressNote","Gợi ý trang phục tối đa 160 ký tự.");
+ const g=d.gift??defaultGift();
+ add(!g.enabled||goodText(g.bank,1,60),6,"gift-bank","Nhập ngân hàng nhận mừng cưới.");
+ add(!g.enabled||goodText(g.accountName,1,80),6,"gift-owner","Nhập chủ tài khoản nhận mừng cưới.");
+ add(!g.enabled&&!g.accountNumber||/^\d{4,30}$/.test(g.accountNumber),6,"gift-account","Nhập số tài khoản hợp lệ (4–30 chữ số).");
  if(!out.length&&!parseDraft(draft))out.push({step:5,field:"details",message:"Một tuỳ chọn chưa hợp lệ. Kiểm tra các phần thiệp trước khi lưu."});
  return out;
 }

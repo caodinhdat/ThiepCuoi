@@ -50,3 +50,6 @@ Kiểm tra nội dung theo từng bước, xem trước toàn màn hình đúng 
 
 ## V10
 Google sign-in cho người thử nghiệm (allowlist), creator tách biệt, migration 0005, staging config ba pha không tự deploy. Xem [STAGING-V10](docs/STAGING-V10.md); backend cloud chưa được kết nối. Chạy `npm run test:staging` và sau build `npm run test:staging-oauth` để kiểm thử cấu hình và Workerd/D1 với Google/Turnstile stub cục bộ.
+
+## V11
+Ảnh bìa riêng, hộp mừng cưới tùy chọn với QR ảnh do chủ thiệp cung cấp, sổ lời chúc opt-in và duyệt, RSVP thống kê toàn bộ/phân trang và hiệu chỉnh. Xem [task V11](tasks/011-wishbook-media-gifts.md).

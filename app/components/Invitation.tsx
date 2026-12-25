@@ -4,6 +4,7 @@ import { formatDate, templates, defaultDetails, dayInVietnam, isModern, dressPal
 import {Countdown} from "./Countdown";
 import {Album} from "./Album";
 import {MusicButton,useMusicPlayer} from "./MusicPlayer";
+import {GiftSection} from "./GiftSection";
 import {WeddingCalendar} from "./WeddingCalendar";
 import {photoSrc} from "../lib/client-api";
 
@@ -12,14 +13,16 @@ function Opening({wedding,template,guest,onOpen,music}:{wedding:Wedding;template
 }
 function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;template:Template;slug?:string;opened:boolean;guest?:string}){
  const d=wedding.details??defaultDetails(),t=templates.find(t=>t.id===template)!;
- const src=d.showAlbum&&d.photos.length&&slug?photoSrc(slug,d.photos[0]):t.cover;
+ const custom=d.coverPhoto??(d.showAlbum&&d.photos.length?d.photos[0]:null);const src=(custom&&slug?photoSrc(slug,custom):"")||t.cover;
  const [failed,setFailed]=useState(false);useEffect(()=>setFailed(false),[src]);
  const [y,m,day]=wedding.date.split("-");
- return <header className={`modern-hero modern-cover ${template}`}><p className="modern-eyebrow">LỄ CƯỚI CỦA CHÚNG MÌNH</p><div className="modern-hero-layout"><div className="modern-title-block"><p className="modern-kicker">Save the date</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><div className="hero-date"><span>{day||"—"}</span><div><strong>{dayInVietnam(wedding.date)||"Ngày cưới"}</strong><small>THÁNG {m||"—"} · {y||"—"}</small></div></div>{guest&&<p className="hero-guest">Thân mời {guest}</p>}</div><div className="modern-photo-frame">{src&&!failed?<img src={src} alt={d.photos.length&&slug?"Ảnh cưới của cặp đôi":"Ảnh minh hoạ cặp đôi"} width="900" height="1350" loading={opened?"eager":"lazy"} onError={()=>setFailed(true)}/>:<div className="photo-unavailable">Ảnh cưới</div>}<span aria-hidden="true" className="photo-monogram">Hỷ</span></div></div><p className="modern-caption">Một ngày để nhớ, một đời để thương.</p></header>
+ return <header className={`modern-hero modern-cover ${template}`}><p className="modern-eyebrow">LỄ CƯỚI CỦA CHÚNG MÌNH</p><div className="modern-hero-layout"><div className="modern-title-block"><p className="modern-kicker">Save the date</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><div className="hero-date"><span>{day||"—"}</span><div><strong>{dayInVietnam(wedding.date)||"Ngày cưới"}</strong><small>THÁNG {m||"—"} · {y||"—"}</small></div></div>{guest&&<p className="hero-guest">Thân mời {guest}</p>}</div><div className="modern-photo-frame">{src&&!failed?<img src={src} alt={custom&&slug?"Ảnh cưới của cặp đôi":"Ảnh minh hoạ cặp đôi"} width="900" height="1350" loading={opened?"eager":"lazy"} onError={()=>setFailed(true)}/>:<img src={t.cover} alt="Ảnh minh hoạ cặp đôi" width="900" height="1350"/>}<span aria-hidden="true" className="photo-monogram">Hỷ</span></div></div><p className="modern-caption">Một ngày để nhớ, một đời để thương.</p></header>
 }
 const navLabels:Record<SectionKey,string>={countdown:"Lịch",story:"Câu chuyện",events:"Địa điểm",album:"Album",timeline:"Lịch trình",dress:"Trang phục",rsvp:"Phản hồi"};
-export function Invitation({ wedding, template, embedded = false, guestForm, published = false,slug,guestName,simulateOpening=false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: ReactNode; published?:boolean;slug?:string;guestName?:string;simulateOpening?:boolean }) {
+export function Invitation({ wedding, template, embedded = false, guestForm, wishbook, published = false,slug,guestName,simulateOpening=false,demoMode=false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: ReactNode; wishbook?:ReactNode; published?:boolean;slug?:string;guestName?:string;simulateOpening?:boolean;demoMode?:boolean }) {
   const date = formatDate(wedding.date),details=wedding.details??defaultDetails(),modern=isModern(template);
+  const coverSrc=(details.coverPhoto&&slug?photoSrc(slug,details.coverPhoto):"")||templates.find(t=>t.id===template)!.cover;
+  const [badCover,setBadCover]=useState(false);useEffect(()=>setBadCover(false),[coverSrc]);
   const player=useMusicPlayer(details.music??"none");
   const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&modern)));
   const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null);
@@ -45,13 +48,14 @@ export function Invitation({ wedding, template, embedded = false, guestForm, pub
     <noscript><style>{".opening-stage{display:none!important}.invitation-content[hidden]{display:block!important}"}</style></noscript>
     <div ref={body} className="invitation-content" hidden={gate&&!opened}>
     <article className={`invitation ${template}${embedded?" embedded":""}${modern?" modern-invitation":""}`} aria-label="Thiệp cưới">
-      {!modern&&guestName&&<div className="legacy-personal-tag">Trân trọng kính mời <strong>{guestName}</strong></div>}{modern?<ModernCover wedding={wedding} template={template} slug={slug} guest={guestName} opened={opened}/>:<header className="art-cover"><img className="cover-art" src={templates.find(t=>t.id===template)!.cover} alt="" width="1024" height="1536" fetchPriority="high"/><div className="art-heading"><p className="art-kicker">{template==="ban-in"?"THE WEDDING EDITION":template==="dong-co"?"SAVE THE DATE":"TRÂN TRỌNG KÍNH MỜI"}</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="cover-date">{date}</p></div></header>}
+      {!modern&&guestName&&<div className="legacy-personal-tag">Trân trọng kính mời <strong>{guestName}</strong></div>}{modern?<ModernCover wedding={wedding} template={template} slug={slug} guest={guestName} opened={opened}/>:<header className={"art-cover"+(details.coverPhoto&&!badCover?" personal-cover":"")}><img className="cover-art" src={badCover?templates.find(t=>t.id===template)!.cover:coverSrc} onError={()=>setBadCover(true)} alt={details.coverPhoto?"Ảnh bìa cặp đôi":""} width="1024" height="1536" fetchPriority="high"/><div className="art-heading"><p className="art-kicker">{template==="ban-in"?"THE WEDDING EDITION":template==="dong-co"?"SAVE THE DATE":"TRÂN TRỌNG KÍNH MỜI"}</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="cover-date">{date}</p></div></header>}
       <section className="invite-section welcome-section">
         <div className="happiness" aria-hidden="true">{template==="do-son"?"囍":"❦"}</div><p className="invite-overline">LỜI MỜI THÀNH HÔN</p><h2>Ngày vui của chúng mình</h2>{guestName&&<p className="personal-greeting">Trân trọng kính mời {guestName}</p>}<p>{wedding.greeting}</p>
         {(details.groomParents||details.brideParents)&&<div className="family-grid"><div><strong>Gia đình nhà trai</strong><p>{details.groomParents||"—"}</p></div><div><strong>Gia đình nhà gái</strong><p>{details.brideParents||"—"}</p></div></div>}
-        <div className="invite-shortcuts" aria-label="Chuyển nhanh">{quickNav.map(s=><button key={s} type="button" aria-label={"Đi đến "+navLabels[s]} onClick={()=>document.getElementById(id(s))?.scrollIntoView?.({block:"start",behavior:"auto"})}>{navLabels[s]}</button>)}</div>
+        <div className="invite-shortcuts" aria-label="Chuyển nhanh">{quickNav.map(s=><button key={s} type="button" aria-label={"Đi đến "+navLabels[s]} onClick={()=>document.getElementById(id(s))?.scrollIntoView?.({block:"start",behavior:"auto"})}>{navLabels[s]}</button>)}{details.gift?.enabled&&<button type="button" onClick={()=>document.getElementById("gift")?.scrollIntoView?.({block:"start",behavior:"auto"})}>Mừng cưới</button>}</div>
       </section>
       {sectionOrder.map(s=>visible[s]?<div className="invitation-module" key={s} id={s==="events"||s==="rsvp"?undefined:id(s)}>{sections[s]}</div>:null)}
+      {wishbook}{details.gift?.enabled&&<GiftSection gift={details.gift} slug={slug} preview={!published||demoMode}/>}
       <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Hẹn gặp trong ngày vui!</h2><p>Cảm ơn vì đã là một phần câu chuyện của chúng mình.</p><small>{published?"Tạo với Hỷ Studio":"Thiệp demo · Dữ liệu hư cấu"}</small></footer>
     </article></div></div>
 }

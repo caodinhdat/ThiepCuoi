@@ -4,12 +4,12 @@ import {readFileSync} from "node:fs";
 import {handleApi} from "../app/server/api.server";
 import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
 import {initialDraft,parseDraft,parseRsvp,previewGuestImport} from "../app/lib/lifecycle";
-import {publicInvite,personalInvite} from "../app/server/repository.server";
+import {publicInvite,personalInvite,publicWishes} from "../app/server/repository.server";
 
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -142,11 +142,44 @@ describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
   expect((await call(path,rsvp({guests:99}))).status).toBe(400);
   expect((await call(path,rsvp({website:"spam"}))).status).toBe(400);
   const result=await call("/api/studio/"+slug+"/responses",{},cookieA);expect(result.status).toBe(200);
-  expect(await result.json()).toEqual({responses:[expect.objectContaining({name:r.name,wish:r.wish,guests:2})],total:1});
+  expect(await result.json()).toMatchObject({responses:[expect.objectContaining({name:r.name,wish:r.wish,guests:2,wishConsent:false,wishApproved:false})],total:1,summary:{yes:1,no:0,headcount:2},page:1,hasMore:false});
   const off=initialDraft();off.rsvpEnabled=false;
   await call("/api/studio/"+slug+"/save",{revision:2,draft:off},cookieA);await publish(slug,3);
   expect((await call(path,rsvp())).status).toBe(409);
   expect((await call("/api/studio/"+slug+"/responses",{},cookieB)).status).toBe(404)
+ });
+ it("wishbook requires fresh explicit consent plus moderation, private old wishes stay private, correction is owner-only and versioned",async()=>{
+  const slug=await create(),other=await create(cookieB),api="/api/studio/"+slug+"/",submit="/api/rsvp/"+slug;
+  await publish(slug);await publish(other,1,cookieB);
+  const old=rsvp({name:"Private",wish:"Keep private"}),consent=rsvp({name:"Guest name",wish:"Public wish",wishConsent:true});
+  expect((await call(submit,old)).status).toBe(200);expect((await call(submit,{...old,wishConsent:true})).status).toBe(200);expect((await call(submit,consent)).status).toBe(200);
+  expect((await call(submit,rsvp({wishConsent:"true"}))).status).toBe(400);
+  expect((await call(submit,rsvp({wish:" ",wishConsent:true}))).status).toBe(400);
+  expect(await publicWishes(env.DB!,slug)).toEqual([]);
+  const approve=(requestId:string,revision=1,approved=true,cookie=cookieA)=>call(api+"response-moderate",{requestId,revision,approved},cookie);
+  expect((await approve(old.requestId)).status).toBe(409);
+  expect((await approve(consent.requestId,1,true,cookieB)).status).toBe(404);
+  expect((await approve(consent.requestId)).status).toBe(200);
+  expect(await publicWishes(env.DB!,slug)).toEqual([{name:"Guest name",wish:"Public wish"}]);
+  expect(await publicWishes(env.DB!,other)).toEqual([]);
+  const edit=(revision:number,attendance:string,guests:number,cookie=cookieA)=>call(api+"response-update",{requestId:consent.requestId,revision,attendance,guests},cookie);
+  expect((await edit(2,"no",0,cookieB)).status).toBe(404);
+  expect((await edit(2,"no",1)).status).toBe(400);expect((await edit(1,"no",0)).status).toBe(409);expect((await edit(2,"no",0)).status).toBe(200);
+  const page=await (await call(api+"responses",{},cookieA)).json();expect(page).toMatchObject({total:2,summary:{yes:1,no:1,headcount:2},responses:expect.arrayContaining([expect.objectContaining({requestId:consent.requestId,attendance:"no",guests:0,revision:3,originalAttendance:"yes",originalGuests:2,wishConsent:true,wishApproved:true,wish:"Public wish"})])});
+  expect((await edit(3,"yes",5)).status).toBe(200);expect((await approve(consent.requestId,3,false)).status).toBe(409);
+  expect((await approve(consent.requestId,4,false)).status).toBe(200);expect(await publicWishes(env.DB!,slug)).toEqual([]);
+  expect((await approve(consent.requestId,5,true)).status).toBe(200);
+  expect((await call(api+"unpublish",{revision:2},cookieA)).status).toBe(200);expect(await publicWishes(env.DB!,slug)).toEqual([]);
+ });
+ it("full RSVP totals and stable bounded pages beyond 100; wishbook exposes only latest 20",async()=>{
+  const slug=await create();await publish(slug);
+  const insert=db.sql.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,wish_consent,wish_approved) VALUES(?,?,?,?,?,?,?,?,?)");
+  for(let i=0;i<127;i++)insert.run(slug,crypto.randomUUID(),"Guest "+i,i%2?"yes":"no",i%2?3:0,"Wish "+i,i,1,1);
+  const path="/api/studio/"+slug+"/responses",one=await (await call(path,{page:1},cookieA)).json() as {total:number;summary:unknown;responses:{name:string}[];hasMore:boolean};
+  expect(one.total).toBe(127);expect(one.summary).toEqual({yes:63,no:64,headcount:189});expect(one.responses).toHaveLength(25);expect(one.responses[0].name).toBe("Guest 126");expect(one.hasMore).toBe(true);
+  const six=await (await call(path,{page:6},cookieA)).json() as typeof one;expect(six.responses.map(r=>r.name)).toEqual(["Guest 1","Guest 0"]);expect(six.hasMore).toBe(false);expect(six.summary).toEqual(one.summary);
+  expect((await call(path,{page:21},cookieA)).status).toBe(400);expect((await call(path,{page:1},cookieB)).status).toBe(404);
+  const wishes=await publicWishes(env.DB!,slug);expect(wishes).toHaveLength(20);expect(wishes[0]).toEqual({name:"Guest 126",wish:"Wish 126"});expect(Object.keys(wishes[0]).sort()).toEqual(["name","wish"]);
  });
  it("caps guest submissions with a durable counter",async()=>{
   const slug=await create();await publish(slug);

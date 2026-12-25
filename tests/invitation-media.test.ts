@@ -1,0 +1,9 @@
+import {describe,it,expect} from "vitest";
+import {initialDraft,parseDraft} from "../app/lib/lifecycle";
+import {defaultGift,mediaReferences,publicDetails,publicMediaReferences} from "../app/lib/invitation-media";
+const a="a".repeat(22),b="b".repeat(22),c="c".repeat(22);
+describe("cover and gift role privacy",()=>{
+ it("defaults old drafts with no gift or cover",()=>{const d=initialDraft();delete (d.wedding.details as any).gift;delete (d.wedding.details as any).coverPhoto;expect(parseDraft(d)?.wedding.details?.gift).toEqual(defaultGift());expect(parseDraft(d)?.wedding.details?.coverPhoto).toBeNull()});
+ it("allows separate cover and QR, but sanitizes gift when hidden",()=>{const d=initialDraft();const details=d.wedding.details!;details.photos=[a];details.coverPhoto=b;details.gift={enabled:false,bank:"Ngân hàng minh hoạ",accountName:"Chủ TK mẫu",accountNumber:"00000000",qrPhoto:c};const parsed=parseDraft(d)!.wedding.details!;expect(mediaReferences(parsed)).toEqual([a,b,c]);expect(publicMediaReferences(parsed)).toEqual([a,b]);expect(publicDetails(parsed)?.gift).toEqual(defaultGift());parsed.gift.enabled=true;expect(publicMediaReferences(parsed)).toEqual([a,b,c]);expect(publicDetails(parsed)?.gift.accountNumber).toBe("00000000")});
+ it("rejects QR also used as album or cover, invalid ids and incomplete enabled payment details",()=>{const d=initialDraft(),details=d.wedding.details!;details.photos=[a];details.gift.qrPhoto=a;expect(parseDraft(d)).toBeNull();details.gift.qrPhoto=b;details.coverPhoto=b;expect(parseDraft(d)).toBeNull();details.coverPhoto="https://example.test/avatar";expect(parseDraft(d)).toBeNull();details.coverPhoto=c;details.gift.enabled=true;expect(parseDraft(d)).toBeNull();details.gift.bank="Mẫu";details.gift.accountName="Mẫu";details.gift.accountNumber="abc";expect(parseDraft(d)).toBeNull();details.gift.accountNumber="000000";expect(parseDraft(d)).not.toBeNull()});
+});

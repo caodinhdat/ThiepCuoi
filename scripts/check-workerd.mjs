@@ -10,7 +10,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
  modules:["index.js",...readdirSync("build/server/assets").filter(n=>n.endsWith(".js")).map(n=>"assets/"+n)].map(path=>({type:"ESModule",path:"build/server/"+path})),modulesRoot:"build/server",compatibilityDate:"2026-12-17",
  bindings:{PILOT_ENABLED:"1",LOCAL_PILOT:"1",MEDIA_ENABLED:"1",SESSION_SECRET:randomBytes(32).toString("base64url")},
  d1Databases:{DB:"thiepcuoi-integration"},r2Buckets:{PHOTOS:"thiepcuoi-r2-test"},
- ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(50,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(6,732106),MEDIA_READ_LIMIT:limits(90,732107)}
+ ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(50,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
 }));
 try{
  const db=await mf.getD1Database("DB");
@@ -23,6 +23,7 @@ try{
  const mediaSql=readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8");const mediaPrefix=mediaSql.slice(0,mediaSql.indexOf("CREATE TRIGGER")),mediaTrigger=mediaSql.slice(mediaSql.indexOf("CREATE TRIGGER")).trim();await db.batch([...mediaPrefix.split(";").map(x=>x.trim()).filter(Boolean),mediaTrigger].map(x=>db.prepare(x)));
  const personalSql=readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(personalSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const oauthSql=readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(oauthSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const wishSql=readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(wishSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -80,15 +81,25 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:4})).status,200);
  assert.equal((await guestPhoto()).status,404);const bresponse=await guestB();assert.equal(bresponse.status,200);assert.deepEqual(Buffer.from(await bresponse.arrayBuffer()),jpegB);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:asset.id})).status,200);
- const r={name:"Khách kiểm thử",attendance:"yes",guests:2,wish:"Chúc mừng",requestId:crypto.randomUUID()};
+ const r={name:"Khách kiểm thử",attendance:"yes",guests:2,wish:"Lời chúc riêng không công khai V11",requestId:crypto.randomUUID()};
  assert.equal((await post("/api/rsvp/"+slug,r)).status,200);
  assert.equal((await post("/api/rsvp/"+slug,r)).status,200);
- const personalRsvp={...r,guestId:id,requestId:crypto.randomUUID()};
+ const personalRsvp={...r,wish:"Lời chúc duyệt công khai V11",wishConsent:true,guestId:id,requestId:crypto.randomUUID()};
  assert.equal((await post("/api/rsvp/"+slug,personalRsvp)).status,200);
  assert.equal((await post("/api/rsvp/"+slug,personalRsvp)).status,200);
  assert.equal((await post("/api/rsvp/"+slug,{...personalRsvp,requestId:crypto.randomUUID()})).status,409);
  const guestList=await (await post(guestPrefix+"list",{})).json();assert.equal(guestList.guests.find(g=>g.id===id).rsvpGuests,2);
- const responseList=await (await post("/api/studio/"+slug+"/responses",{})).json();assert.equal(responseList.total,2);assert.ok(responseList.responses.some(r=>r.name==="Đặng Thị Huyền"));
+ const responseList=await (await post("/api/studio/"+slug+"/responses",{})).json();assert.equal(responseList.total,2);assert.ok(responseList.responses.some(r=>r.name==="Đặng Thị Huyền"));assert.deepEqual(responseList.summary,{yes:2,no:0,headcount:4});
+ const bookBefore=await (await get("/i/"+slug)).text();assert.ok(!bookBefore.includes("Lời chúc duyệt công khai V11"));assert.ok(!bookBefore.includes("Lời chúc riêng không công khai V11"));
+ const moderate="/api/studio/"+slug+"/response-moderate",correct="/api/studio/"+slug+"/response-update";
+ assert.equal((await post(moderate,{requestId:r.requestId,revision:1,approved:true})).status,409);
+ assert.equal((await post(moderate,{requestId:personalRsvp.requestId,revision:1,approved:true})).status,200);
+ const bookAfter=await (await get("/i/"+slug)).text();assert.ok(bookAfter.includes("Lời chúc duyệt công khai V11"));assert.ok(!bookAfter.includes("Lời chúc riêng không công khai V11"));assert.ok(!bookAfter.includes(personalRsvp.requestId));assert.ok(!bookAfter.includes("Bạn bè"));
+ assert.equal((await post(correct,{requestId:personalRsvp.requestId,revision:1,attendance:"no",guests:0})).status,409);
+ assert.equal((await post(correct,{requestId:personalRsvp.requestId,revision:2,attendance:"no",guests:0})).status,200);
+ const updated=await (await post("/api/studio/"+slug+"/responses",{page:1})).json();assert.deepEqual(updated.summary,{yes:1,no:1,headcount:2});
+ assert.equal((await post(moderate,{requestId:personalRsvp.requestId,revision:3,approved:false})).status,200);
+ assert.ok(!(await (await get("/i/"+slug)).text()).includes("Lời chúc duyệt công khai V11"));
  assert.equal((await post(guestPrefix+"remove",{id})).status,200);
  assert.equal((await get(personalPath)).status,404);
  assert.equal((await post("/api/rsvp/"+slug,personalRsvp)).status,404);
@@ -96,9 +107,35 @@ try{
  assert.equal((await get("/i/"+slug)).status,404);assert.equal((await guestPhoto()).status,404);assert.equal((await guestB()).status,404);
  draft.wedding.details.photos=[];assert.equal((await post("/api/studio/"+slug+"/save",{revision:6,draft})).status,200);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:assetB.id})).status,200);assert.equal((await get(bpath)).status,404);
- const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,2);
+ // V11: independently chosen cover and gift QR; guest responses are sanitized and R2 visibility is snapshot-scoped.
+ const coverAsset=(await (await upload(uploadPath,jpeg)).json()).asset;assert.ok(coverAsset?.id);
+ const giftFixture=readFileSync(new URL("../tests/fixtures/gift-qr-demo.jpg",import.meta.url));
+ const giftAsset=(await (await upload(uploadPath,giftFixture)).json()).asset;assert.ok(giftAsset?.id);
+ const gc=()=>mf.dispatchFetch(origin+"/m/"+slug+"/"+coverAsset.id),gq=()=>mf.dispatchFetch(origin+"/m/"+slug+"/"+giftAsset.id);
+ draft.wedding.details.showAlbum=false;draft.wedding.details.coverPhoto="X".repeat(22);
+ assert.equal((await post("/api/studio/"+slug+"/save",{revision:7,draft})).status,409);
+ draft.wedding.details.coverPhoto=coverAsset.id;draft.wedding.details.gift={enabled:false,bank:"NGAN HANG MINH HOA",accountName:"Chu TK kiem thu",accountNumber:"00000000",qrPhoto:giftAsset.id};
+ assert.equal((await post("/api/studio/"+slug+"/save",{revision:7,draft})).status,200);
+ assert.equal((await gc()).status,404);assert.equal((await gq()).status,404);
+ assert.equal((await post("/api/studio/"+slug+"/publish",{revision:8})).status,200);
+ assert.equal((await gc()).status,200);assert.equal((await gq()).status,404);
+ const hidden=await (await get("/i/"+slug)).text();assert.ok(!hidden.includes("Chu TK kiem thu"));assert.ok(!hidden.includes(giftAsset.id));
+ draft.wedding.details.gift.enabled=true;assert.equal((await post("/api/studio/"+slug+"/save",{revision:9,draft})).status,200);
+ assert.equal((await gq()).status,404);
+ assert.equal((await post("/api/studio/"+slug+"/publish",{revision:10})).status,200);
+ assert.equal((await gq()).status,200);assert.ok((await (await get("/i/"+slug)).text()).includes("Chu TK kiem thu"));
+ assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,409);
+ draft.wedding.details.gift.enabled=false;assert.equal((await post("/api/studio/"+slug+"/save",{revision:11,draft})).status,200);
+ assert.equal((await gq()).status,200);assert.equal((await post("/api/studio/"+slug+"/publish",{revision:12})).status,200);
+ assert.equal((await gq()).status,404);assert.equal((await gc()).status,200);
+ draft.wedding.details.coverPhoto=null;draft.wedding.details.gift.qrPhoto=null;
+ assert.equal((await post("/api/studio/"+slug+"/save",{revision:13,draft})).status,200);
+ assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:14})).status,200);
+ assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:coverAsset.id})).status,200);
+ assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,200);
+ const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,4);
  await db.prepare("UPDATE media_daily SET attempts=20 WHERE owner_id=?").bind(owner).run();assert.equal((await upload(uploadPath,jpeg)).status,409);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, unpublish, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, and local login 429.");
 }finally{await mf.dispose()}

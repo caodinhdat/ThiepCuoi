@@ -1,3 +1,4 @@
+import {defaultGift,type GiftDetails} from "./invitation-media";
 import type {MusicId} from "./music";
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
 export const albumArt = [{id:"couple",src:"/art/cartoon/adventure-together.webp",name:"Cùng nhau đi khắp thế gian"},{id:"lotus",src:"/art/cartoon/home-together.webp",name:"Ngôi nhà nhỏ của chúng mình"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
@@ -6,8 +7,8 @@ export const sectionKeys=["countdown","story","events","album","timeline","dress
 export type SectionKey=typeof sectionKeys[number];
 export const dressPalette=[["#f4efe5","Kem"],["#b58e71","Be"],["#783c49","Đỏ rượu"],["#536c5d","Xanh lá"],["#182c42","Xanh đậm"],["#33312f","Đen"]] as const;
 export type OpeningStyle="template"|"card"|"direct";
-export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId};
-export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none"});
+export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails};
+export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none",coverPhoto:null,gift:defaultGift()});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec";
 export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [

@@ -27,3 +27,6 @@ Không push/deploy tự động; workers_dev=false, preview_urls=false, PILOT_EN
 
 ## V10 — Google sign-in private staging, HOLD remote
 Backend và staging config builder đã chuẩn bị, migration 0005 cần apply staging sau khi xác nhận account. Không có thông tin đăng nhập remote. Xem [hướng dẫn triển khai V10](docs/STAGING-V10.md) (locked → Access protected/probe → active). R2 binding không có trong staging V10, MEDIA_ENABLED=0, preview_urls=false, logs off (không rò code OAuth hoặc token khách); không dùng production. Dry-run không deploy. Google và Turnstile thực, Access và xác nhận nhiều thiết bị chỉ nghiệm thu sau khi có cấu hình.
+
+## V11
+Migration 0006 trước backend staging mới. Nghiệm thu public wish consent/hide, RSVP tổng và pagination, correction revision; cover/QR chỉ visible đúng snapshot và gift enabled. V10 staging giữ MEDIA_ENABLED=0 khi chưa có quyền và giới hạn chi phí R2. Sites V11 tiếp tục demo browser-local riêng tư, không dùng dữ liệu thật hay QR thanh toán thật.
