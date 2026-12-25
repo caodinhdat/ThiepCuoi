@@ -1,0 +1,13 @@
+# PRD v0.1 — dự thảo
+## Mục tiêu
+Bán thiệp cưới online với album cho cặp đôi và studio/nhà in ở vùng quê Việt Nam. Thử nhu cầu thực bằng người trả tiền và thời gian tạo thiệp, không coi lượt xem là doanh thu.
+## Mốc 01
+- Editor demo: dữ liệu cặp đôi, ngày cưới, lời mời, câu chuyện, thời gian và địa điểm hai nhà.
+- Chọn 3 hướng phong cách riêng (Đỏ Son, Trắng Mộc, Bản In); hiện là 3 biến thể trên khung nội dung chung. Xem trước cập nhật ngay; thiệp độc lập fixture SSR; ảnh minh hoạ vector nguyên bản.
+- Responsive 375px và desktop; link demo có title/description server-render. Không lưu hoặc xuất bản nội dung edit. Không cần kết nối Cloudflare.
+## Mốc 02 (chưa triển khai)
+Xác thực và quyền quản trị, dữ liệu bền vững D1, trạng thái draft/published, slug, bản xem trước, album R2 riêng tư, cấp quyền/expiry/xóa, thumbnail và dữ liệu mẫu. Test cô lập tenant và không upload thật cho đến khi bảo vệ được dữ liệu.
+## Mốc 03 (sau pilot)
+Studio theo tenant, quyền nhân viên, thương hiệu, số lượt mua; RSVP/lời chúc và thanh toán sau khi chốt nghiệp vụ. Chưa cam kết giá, thời hạn album hay lưu ảnh gốc.
+## Giả thuyết / cần duyệt
+Tên Hỷ Studio là working title. Tập trung studio/nhà in nhưng chưa xác thực đối tác. Xem demo với một đối tác thật trước khi mở rộng kho template. Giá & hạn lưu, khách mời có cần truy cập bằng mã, số ảnh tối đa cần chốt.
