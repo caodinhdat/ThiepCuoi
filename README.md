@@ -41,3 +41,6 @@ Xem [DEPLOY.md](DEPLOY.md), [PRD](docs/PRD.md), [kiến trúc](docs/ARCHITECTURE
 
 ## V7
 Thêm tranh album kể chuyện, nhập khách CSV/dán Excel, link cá nhân có tên khách và theo dõi RSVP theo từng khách; migration 0004. Xem [task V7](tasks/007-personal-guests-storybook.md).
+
+## V8
+Editor sáu bước, ưu tiên mobile, nhạc nền chọn từ 2 bản nguyên bản hoặc không nhạc, nghe thử và lưu trong snapshot. Xem [task V8](tasks/008-guided-editor-music.md).

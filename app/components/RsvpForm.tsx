@@ -13,7 +13,7 @@ function getTurnstile():Promise<WidgetApi>{
  return loading;
 }
 export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestId,guestName,responded=false}:{slug:string;sitekey?:string;local?:boolean;demo?:boolean;active?:boolean;guestId?:string;guestName?:string;responded?:boolean}){
- const [name,setName]=useState(guestName??""),[attendance,setAttendance]=useState<"yes"|"no">("yes"),[guests,setGuests]=useState(1),[wish,setWish]=useState(""),[website,setWebsite]=useState("");
+ const [name,setName]=useState(guestName??""),[attendance,setAttendance]=useState<"yes"|"no"|"">(""),[guests,setGuests]=useState(1),[wish,setWish]=useState(""),[website,setWebsite]=useState("");
  const [token,setToken]=useState(""),[status,setStatus]=useState<"idle"|"busy"|"done">("idle"),[error,setError]=useState("");
  const box=useRef<HTMLDivElement>(null),widget=useRef<string|undefined>(undefined),requestId=useRef<string|undefined>(undefined);
  useEffect(()=>{
@@ -22,7 +22,7 @@ export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestI
   return ()=>{disposed=true;if(api&&widget.current){api.remove(widget.current);widget.current=undefined}};
  },[sitekey,slug,local,demo,active,responded]);
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();if(status!=="idle"||responded)return;setError("");setStatus("busy");
+  e.preventDefault();if(status!=="idle"||responded||!attendance)return;setError("");setStatus("busy");
   if(!demo)requestId.current??=crypto.randomUUID();
   try{
    if(!demo)await post("/api/rsvp/"+slug,{name,guestId,attendance,guests:attendance==="yes"?guests:0,wish,website,requestId:requestId.current,turnstileToken:token});
@@ -39,9 +39,9 @@ export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestI
    <label>Lời chúc (không bắt buộc)<textarea rows={3} maxLength={240} value={wish} onChange={e=>setWish(e.target.value)}/></label>
    <div className="honeypot" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
    {!local&&!demo&&<div ref={box} className="turnstile-box"/>}
-   <p className="rsvp-privacy">Thông tin phản hồi chỉ dành cho người quản lý thiệp. {guestId&&"Mỗi link cá nhân chỉ gửi một phản hồi; liên hệ cặp đôi nếu cần thay đổi."} {demo&&"Đây là bản xem thử."}</p>
+   {!local&&!demo&&!token&&active&&!error&&<p role="status" className="rsvp-privacy">Đang tải bước xác minh an toàn…</p>}<p className="rsvp-privacy">Thông tin phản hồi chỉ dành cho người quản lý thiệp. {guestId&&"Mỗi link cá nhân chỉ gửi một phản hồi; liên hệ cặp đôi nếu cần thay đổi."} {demo&&"Đây là bản xem thử."}</p>
    {error&&<p className="form-error" role="alert">{error}</p>}
-   <button className="primary-button" disabled={!active||status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
+   <button className="primary-button" disabled={!active||!attendance||status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
   </form>}
  </section>
 }

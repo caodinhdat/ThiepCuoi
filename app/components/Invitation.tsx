@@ -3,11 +3,12 @@ import type { Wedding, Template, SectionKey } from "../lib/wedding";
 import { formatDate, templates, defaultDetails, dayInVietnam, isModern, dressPalette } from "../lib/wedding";
 import {Countdown} from "./Countdown";
 import {Album} from "./Album";
+import {MusicButton,useMusicPlayer} from "./MusicPlayer";
 import {WeddingCalendar} from "./WeddingCalendar";
 import {photoSrc} from "../lib/client-api";
 
-function Opening({wedding,template,guest,onOpen}:{wedding:Wedding;template:Template;guest?:string;onOpen:()=>void}){
- return <section className={`opening-stage ${template}`} aria-label="Phong bì thiệp cưới"><div className="opening-fold" aria-hidden="true"/><div className="opening-paper"><div className="opening-botanical" aria-hidden="true"/><div className="opening-monogram" aria-hidden="true">Hỷ</div><p className="opening-label">Hân hạnh kính mời</p><h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="opening-date">{formatDate(wedding.date)}</p><p className="opening-guest">{guest||"Quý khách"}</p><p className="opening-text">Một lời mời trọn vẹn yêu thương</p><button type="button" className="opening-button" onClick={onOpen}>Mở thiệp</button></div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
+function Opening({wedding,template,guest,onOpen,music}:{wedding:Wedding;template:Template;guest?:string;onOpen:(withMusic:boolean)=>void;music:boolean}){
+ return <section className={`opening-stage ${template}`} aria-label="Phong bì thiệp cưới"><div className="opening-fold" aria-hidden="true"/><div className="opening-paper"><div className="opening-botanical" aria-hidden="true"/><div className="opening-monogram" aria-hidden="true">Hỷ</div><p className="opening-label">Hân hạnh kính mời</p><h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="opening-date">{formatDate(wedding.date)}</p><p className="opening-guest">{guest||"Quý khách"}</p><p className="opening-text">Một lời mời trọn vẹn yêu thương</p><button type="button" className="opening-button" onClick={()=>onOpen(music)}>{music?"Mở thiệp & nghe nhạc":"Mở thiệp"}</button>{music&&<button type="button" className="opening-silent" onClick={()=>onOpen(false)}>Mở thiệp không nhạc</button>}</div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
 }
 function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;template:Template;slug?:string;opened:boolean;guest?:string}){
  const d=wedding.details??defaultDetails(),t=templates.find(t=>t.id===template)!;
@@ -19,10 +20,12 @@ function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;templ
 const navLabels:Record<SectionKey,string>={countdown:"Lịch",story:"Câu chuyện",events:"Địa điểm",album:"Album",timeline:"Lịch trình",dress:"Trang phục",rsvp:"Phản hồi"};
 export function Invitation({ wedding, template, embedded = false, guestForm, published = false,slug,guestName,simulateOpening=false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: ReactNode; published?:boolean;slug?:string;guestName?:string;simulateOpening?:boolean }) {
   const date = formatDate(wedding.date),details=wedding.details??defaultDetails(),modern=isModern(template);
+  const player=useMusicPlayer(details.music??"none");
   const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&modern)));
   const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null);
   useEffect(()=>setOpened(!gate),[gate,template]);
-  const open=()=>{setOpened(true);requestAnimationFrame(()=>{body.current?.scrollIntoView?.({block:"start",behavior:"auto"});body.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true})})};
+  useEffect(()=>{if(gate&&!opened&&!embedded)player.pause()},[gate,opened,embedded]);
+  const open=(withMusic:boolean)=>{if(withMusic)player.play();setOpened(true);requestAnimationFrame(()=>{body.current?.scrollIntoView?.({block:"start",behavior:"auto"});body.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true})})};
   const id=(s:SectionKey)=>s==="events"?(embedded?"preview-ceremonies":"ceremonies"):s==="rsvp"?"rsvp":(embedded?"preview-":"")+"section-"+s;
   const visible:Record<SectionKey,boolean>={countdown:details.showCountdown||details.showCalendar,story:details.showStory,events:true,album:details.showAlbum,timeline:details.showTimeline&&details.timeline.length>0,dress:details.showDress&&(details.dressNote.length>0||details.dressColors.length>0),rsvp:!!guestForm};
   const sections:Record<SectionKey,ReactNode>={
@@ -37,7 +40,8 @@ export function Invitation({ wedding, template, embedded = false, guestForm, pub
   const sectionOrder=details.sectionOrder??defaultDetails().sectionOrder;
   const quickNav=sectionOrder.filter(s=>visible[s]&&["events","album","rsvp","countdown"].includes(s));
   return <div className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}`}>
-    {gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open}/>}
+    {player.media}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded}/>}
+    {(!gate||opened)&&<MusicButton player={player}/>}
     <noscript><style>{".opening-stage{display:none!important}.invitation-content[hidden]{display:block!important}"}</style></noscript>
     <div ref={body} className="invitation-content" hidden={gate&&!opened}>
     <article className={`invitation ${template}${embedded?" embedded":""}${modern?" modern-invitation":""}`} aria-label="Thiệp cưới">

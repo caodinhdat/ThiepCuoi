@@ -1,3 +1,4 @@
+import type {MusicId} from "./music";
 export type Ceremony = { side: string; time: string; date: string; venue: string; address: string };
 export const albumArt = [{id:"couple",src:"/art/cartoon/adventure-together.webp",name:"Cùng nhau đi khắp thế gian"},{id:"lotus",src:"/art/cartoon/home-together.webp",name:"Ngôi nhà nhỏ của chúng mình"},{id:"giay-hoa",src:"/art/covers/giay-hoa.webp",name:"Ảnh film minh hoạ"},{id:"dong-co",src:"/art/covers/dong-co.webp",name:"Cánh đồng minh hoạ"},{id:"ban-in",src:"/art/covers/ban-in.webp",name:"Ảnh đen trắng minh hoạ"}] as const;
 export type AlbumId=typeof albumArt[number]["id"];
@@ -5,8 +6,8 @@ export const sectionKeys=["countdown","story","events","album","timeline","dress
 export type SectionKey=typeof sectionKeys[number];
 export const dressPalette=[["#f4efe5","Kem"],["#b58e71","Be"],["#783c49","Đỏ rượu"],["#536c5d","Xanh lá"],["#182c42","Xanh đậm"],["#33312f","Đen"]] as const;
 export type OpeningStyle="template"|"card"|"direct";
-export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean};
-export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false});
+export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId};
+export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none"});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec";
 export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [
@@ -22,7 +23,7 @@ export const templates: { id: Template; name: string; description: string; cover
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
-  details:{...defaultDetails(),showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
+  details:{...defaultDetails(),music:"binh-minh",showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
   greeting: "Trân trọng kính mời bạn đến chung vui cùng gia đình trong ngày trọng đại của chúng mình.",
   story: "Một cuộc gặp tình cờ, một tình yêu giản dị. Sau những tháng năm cùng nhau, chúng mình chọn nắm tay và viết tiếp câu chuyện ấy.",
   ceremonies: [

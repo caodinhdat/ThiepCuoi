@@ -29,3 +29,6 @@ Vitest + SQLite thật qua D1-shaped adapter; compiled Worker request-level test
 
 ## V7 khách cá nhân
 Migration 0004 thêm guest_id nullable và unique index (slug, guest_id). Token ngẫu nhiên 128-bit ở server, không nhúng tên/nhóm trong URL/metadata; chỉ hợp lệ đúng slug, đúng khách và khi thiệp published; xoá khách/thu hồi xuất bản vô hiệu hoá. Bearer link không phải xác thực danh tính, người nhận phải giữ kín. RSVP cá nhân lấy tên từ DB, một phản hồi/token, replay cùng request ID idempotent; generic RSVP giữ giới hạn cũ. Phản hồi vẫn nằm trong lịch sử riêng của chủ thiệp nếu khách bị xoá. Import owner-only, tối đa 40/lần, 200/thiệp, 16 KiB body, một câu SQL nguyên tử, giới hạn rate hiện hữu. Trước khi mở staging, kiểm tra không ghi token query đầy đủ trong log/analytics, no-referrer/no-store, các ca token sai thiệp/đã xoá/thiệp draft, kiểm tra replay và cap ở D1 remote. Không coi các test local là chứng nhận remote edge.
+
+## V8 nhạc nền
+Chỉ chấp nhận ID nhạc trong allowlist hoặc none, không URL bên thứ ba, không upload audio. Nhạc MP3 nhỏ cùng origin; media-src self, preload none, người nhận chủ động bật. Không cần D1 migration, không phát sinh API write riêng hoặc R2 mới. Trước upload nhạc thực cần xác nhận quyền sử dụng, giới hạn dung lượng/loại, kiểm tra chi phí và quyền truy cập tương tự album, không cho remote URL/streaming tùy ý.

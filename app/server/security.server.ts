@@ -67,7 +67,7 @@ export async function verifyTurnstile(req:Request,env:PilotEnv,token:unknown,slu
 export function secured(response:Response,nonce:string,privatePage=true,development=false){
  const h=new Headers(response.headers);h.set("X-Content-Type-Options","nosniff");h.set("X-Frame-Options","DENY");h.set("Referrer-Policy","no-referrer");h.set("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=()");
  // Vite HMR requires development script and socket concessions; prod uses per-request nonce.
- h.set("Content-Security-Policy",`default-src 'self'; script-src 'self' https://challenges.cloudflare.com ${development?"'unsafe-inline' 'unsafe-eval'":"'nonce-"+nonce+"'"}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://challenges.cloudflare.com${development?" ws: wss:":""}; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
+ h.set("Content-Security-Policy",`default-src 'self'; script-src 'self' https://challenges.cloudflare.com ${development?"'unsafe-inline' 'unsafe-eval'":"'nonce-"+nonce+"'"}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://challenges.cloudflare.com${development?" ws: wss:":""}; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
  if(privatePage)h.set("Cache-Control","no-store");
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})
 }

@@ -45,7 +45,7 @@ describe("editor components",()=>{
  it("opens new invitation intentionally and retains accessible content",()=>{
    const {container}=render(<Invitation wedding={demoWedding} template="lua-son"/>);
    expect(container.querySelector(".invitation-content")?.hasAttribute("hidden")).toBe(true);
-   fireEvent.click(screen.getByRole("button",{name:"Mở thiệp",exact:true}));
+   fireEvent.click(screen.getByRole("button",{name:"Mở thiệp không nhạc",exact:true}));
    expect(container.querySelector(".invitation-content")?.hasAttribute("hidden")).toBe(false);
    expect(container.querySelector(".wedding-day")?.textContent).toBe("14");
    expect(container.querySelectorAll(".wedding-timeline li")).toHaveLength(4);
