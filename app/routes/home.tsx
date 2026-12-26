@@ -32,6 +32,9 @@ export default function Home(){const {policies}=useLoaderData<typeof loader>();r
 const tabs=["Mẫu thiệp","Cặp đôi","Lịch cưới","Album","Nhạc nền","Tuỳ chọn","Mừng cưới"] as const;
 export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,offline=false,projectSlug,savedDraft,policies=defaultPolicies()}:{initial?:InvitationDraft;renderControls?:(draft:InvitationDraft)=>ReactNode;publicPath?:string;offline?:boolean;projectSlug?:string;savedDraft?:InvitationDraft;policies?:TemplatePolicy[]}){
  const live=!!renderControls,navigate=useNavigate(),viewer=useViewer();
+ // The server renders the editor for a fast first paint. Do not allow typing
+ // into controlled fields until React has attached their handlers.
+ const [editorReady,setEditorReady]=useState(false);useEffect(()=>setEditorReady(true),[]);
  const [transferError,setTransferError]=useState(""),[fullPreview,setFullPreview]=useState(false),[attempted,setAttempted]=useState(false);
  const [wedding,setWedding]=useState<Wedding>(()=>({...structuredClone(initial.wedding),details:structuredClone(initial.wedding.details??defaultDetails())}));
  const [template,setTemplate]=useState<Template>(initial.template);
@@ -56,7 +59,7 @@ export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,
  const toggleAlbum=(id:AlbumId)=>detail("album",details.album.includes(id)?details.album.filter(v=>v!==id):[...details.album,id]);
  return <div className="studio"><header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<button className="primary-button" onClick={startCreate}>Tạo thiệp để lưu</button>}</div></header>
 {projectSlug&&<div className="editor-project-nav"><ProjectNav slug={projectSlug}/><p>Hãy lưu thay đổi trước khi chuyển sang màn hình quản lý khác.</p></div>}{transferError&&<div role="alert" className="transfer-error form-error">{transferError}</div>}
- <main className="editor-workspace v6-editor"><section className="side-panel" id="editor">
+ <main className="editor-workspace v6-editor" data-editor-ready={editorReady?"true":"false"}><section className="side-panel" id="editor" inert={!editorReady} aria-busy={!editorReady}>
  <p className="label">KHÔNG GIAN SÁNG TẠO</p><h1>Ngày vui, dấu ấn của riêng bạn.</h1><p className="intro">Chỉnh sửa từng phần và xem kết quả tức thì.</p>
  <div className="editor-step-status" id="editor-steps"><span>Bước {panel+1} / {tabs.length} · {tabs[panel]}</span><span className={dirty?"save-state unsaved":"save-state"}>{live?(dirty?"Chưa lưu":"Đã lưu"):"Chỉnh thử"}</span><progress max={tabs.length} value={panel+1} aria-label="Tiến độ chỉnh thiệp"/></div>
  <nav className="editor-tabs" aria-label="Các phần chỉnh thiệp">{tabs.map((t,i)=><button type="button" key={t} aria-pressed={i===panel} onClick={()=>goPanel(i)}>{t}</button>)}</nav>

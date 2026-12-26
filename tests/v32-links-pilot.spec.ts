@@ -5,7 +5,9 @@ test("V32 optional readable links preserve legacy link and private RSVP",async({
  await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
  await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
  await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
+ await expect(page.locator("[data-editor-ready]")).toHaveAttribute("data-editor-ready","true");
  await page.getByLabel("Chú rể",{exact:true}).fill("Đặng Anh");await page.getByLabel("Cô dâu",{exact:true}).fill("Nguyễn Bảo");
+ await expect(page.locator(".couple-names")).toContainText("Đặng Anh");await expect(page.locator(".couple-names")).toContainText("Nguyễn Bảo");
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();
  await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();
