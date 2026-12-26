@@ -1,3 +1,4 @@
+import {STORY_MAX,validStoryField,isStorySymbol} from "./love-story";
 import {normalizeGuestContact} from "./guest-contact";
 import {parseDraft,type InvitationDraft} from "./lifecycle";
 import {defaultGift} from "./invitation-media";
@@ -15,6 +16,14 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
  add(goodDate(w.date),1,"date","Chọn ngày cưới hợp lệ.");
  add(goodText(w.greeting,1,300),1,"greeting","Nhập lời mời (1–300 ký tự).");
  add(goodText(w.story,0,500),1,"story","Câu chuyện tối đa 500 ký tự.");
+ add((d.loveStory??[]).length<=STORY_MAX,1,"love-story-add","Tối đa "+STORY_MAX+" mốc chuyện tình.");
+ for(const [i,m] of (d.loveStory??[]).entries()){
+  add(validStoryField("period",m.period),1,"love-story-period-"+i,"Mốc "+(i+1)+": nhập ngày/mốc thời gian (1–30 ký tự).");
+  add(validStoryField("title",m.title),1,"love-story-title-"+i,"Mốc "+(i+1)+": nhập tiêu đề (1–60 ký tự).");
+  add(validStoryField("description",m.description),1,"love-story-description-"+i,"Mốc "+(i+1)+": nội dung tối đa 160 ký tự, trên một dòng.");
+  add(isStorySymbol(m.symbol),1,"love-story-symbol-"+i,"Mốc "+(i+1)+": chọn biểu tượng.");
+ }
+
  add(goodText(d.groomParents,0,120),1,"groomParents","Tên gia đình nhà trai tối đa 120 ký tự.");
  add(goodText(d.brideParents,0,120),1,"brideParents","Tên gia đình nhà gái tối đa 120 ký tự.");
  w.ceremonies.forEach((c,i)=>{const side=i===0?"Nhà gái":"Nhà trai";

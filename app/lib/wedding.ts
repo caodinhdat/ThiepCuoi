@@ -1,3 +1,4 @@
+import {demoLoveStory,type StoryMilestone} from "./love-story";
 import type {PaperPalette} from "./paper-palette";
 import {defaultGift,type GiftDetails} from "./invitation-media";
 import type {MusicId} from "./music";
@@ -9,7 +10,7 @@ export type SectionKey=typeof sectionKeys[number];
 export const dressPalette=[["#f4efe5","Kem"],["#b58e71","Be"],["#783c49","Đỏ rượu"],["#536c5d","Xanh lá"],["#182c42","Xanh đậm"],["#33312f","Đen"]] as const;
 export type OpeningStyle="template"|"card"|"direct";
 export type InvitedSide="both"|"groom"|"bride";
-export type WeddingDetails={paperPalette?:PaperPalette;invitedSide?:InvitedSide;groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails;contactEnabled?:boolean;contactPhone?:string};
+export type WeddingDetails={loveStory?:StoryMilestone[];paperPalette?:PaperPalette;invitedSide?:InvitedSide;groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails;contactEnabled?:boolean;contactPhone?:string};
 export const defaultDetails=():WeddingDetails=>({invitedSide:"both",groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none",coverPhoto:null,gift:defaultGift(),contactEnabled:false,contactPhone:""});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: Ceremony[]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec" | "bao-hy" | "buu-thiep" | "chuyen-minh";
@@ -29,7 +30,7 @@ export const templates: { id: Template; name: string; description: string; cover
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
-  details:{...defaultDetails(),music:"binh-minh",showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
+  details:{...defaultDetails(),loveStory:demoLoveStory,music:"binh-minh",showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
   greeting: "Trân trọng kính mời bạn đến chung vui cùng gia đình trong ngày trọng đại của chúng mình.",
   story: "Một cuộc gặp tình cờ, một tình yêu giản dị. Sau những tháng năm cùng nhau, chúng mình chọn nắm tay và viết tiếp câu chuyện ấy.",
   ceremonies: [
@@ -51,4 +52,4 @@ export function dayInVietnam(date:string){const d=new Date(date+"T12:00:00+07:00
 
 export function visibleCeremonies(w:Wedding){const side=w.details?.invitedSide;return side==="groom"?w.ceremonies.filter(c=>c.side==="Nhà trai"):side==="bride"?w.ceremonies.filter(c=>c.side==="Nhà gái"):w.ceremonies}
 // Derive guest display from the stored two-ceremony profile. Do not return other-side addresses to guest loaders.
-export function weddingForGuest(w:Wedding):Wedding{const ceremonies=visibleCeremonies(w);return {...w,ceremonies,date:w.details?.invitedSide&&w.details.invitedSide!=="both"?ceremonies[0]?.date??w.date:w.date}}
+export function weddingForGuest(w:Wedding):Wedding{const ceremonies=visibleCeremonies(w);return {...w,...(w.details?.showStory===false?{story:"",details:{...w.details,loveStory:[]}}:{}),ceremonies,date:w.details?.invitedSide&&w.details.invitedSide!=="both"?ceremonies[0]?.date??w.date:w.date}}

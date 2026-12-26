@@ -1,4 +1,5 @@
 import {CollectionCover,isCollectionTemplate} from "./CollectionCover";
+import {LoveStory} from "./LoveStory";
 import {paperPalette} from "../lib/paper-palette";
 import {useEffect,useRef,useState,isValidElement,cloneElement,type ReactElement,type ReactNode} from "react";
 import type { Wedding, Template, SectionKey } from "../lib/wedding";
@@ -33,10 +34,10 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   useEffect(()=>{if(gate&&!opened&&!embedded)player.pause()},[gate,opened,embedded]);
   const open=(withMusic:boolean)=>{if(withMusic)player.play();setOpened(true);requestAnimationFrame(()=>{body.current?.scrollIntoView?.({block:"start",behavior:"auto"});body.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true})})};
   const id=(s:SectionKey)=>s==="events"?(embedded?"preview-ceremonies":"ceremonies"):s==="rsvp"?"rsvp":(embedded?"preview-":"")+"section-"+s;
-  const visible:Record<SectionKey,boolean>={countdown:details.showCountdown||details.showCalendar,story:details.showStory,events:true,album:details.showAlbum,timeline:details.showTimeline&&details.timeline.length>0,dress:details.showDress&&(details.dressNote.length>0||details.dressColors.length>0),rsvp:!!guestForm};
+  const visible:Record<SectionKey,boolean>={countdown:details.showCountdown||details.showCalendar,story:details.showStory&&(!!wedding.story.trim()||!!details.loveStory?.length),events:true,album:details.showAlbum,timeline:details.showTimeline&&details.timeline.length>0,dress:details.showDress&&(details.dressNote.length>0||details.dressColors.length>0),rsvp:!!guestForm};
   const sections:Record<SectionKey,ReactNode>={
     countdown:<div className="date-section">{details.showCountdown&&<Countdown date={wedding.date}/>}{details.showCalendar&&<section className="invite-section calendar-section"><p className="invite-overline">HẸN NGÀY CHUNG ĐÔI</p><h2>Ngày vui đã định</h2><WeddingCalendar wedding={wedding}/></section>}</div>,
-    story:<section className="invite-section story-section"><p className="invite-overline">CHUYỆN CHÚNG MÌNH</p><h2>Một đời thương nhau</h2><p>{wedding.story}</p><div className="flower-divider" aria-hidden="true">❧</div></section>,
+    story:<LoveStory story={wedding.story} milestones={details.loveStory}/>,
     events:<section className="invite-section events-section" id={id("events")}><p className="invite-overline">THỜI GIAN &amp; ĐỊA ĐIỂM</p><h2>Hẹn gặp bạn</h2><div className="ceremony-grid">{wedding.ceremonies.map(c=><div className="ceremony-card" key={c.side}><div className="ceremony-title"><span>{c.side}</span><strong>{c.time}</strong></div><p className="ceremony-date">{dayInVietnam(c.date)} · {formatDate(c.date)}</p><h3>{c.venue}</h3><p>{c.address}</p>{details.showMaps?<a className="map-button" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.venue+" "+c.address)} target="_blank" rel="noopener noreferrer">Chỉ đường</a>:<span className="map-label">{published?"Địa chỉ do chủ thiệp cung cấp":"Địa điểm minh hoạ"}</span>}</div>)}</div></section>,
     album:<Album ids={details.album} uploaded={details.photos} slug={slug}/>,
     timeline:<section className="invite-section timeline-section"><p className="invite-overline">NGÀY CỦA CHÚNG MÌNH</p><h2>Lịch trình ngày cưới</h2><ol className="wedding-timeline">{details.timeline.map((t,i)=><li key={i}><span className="timeline-time">{t.time}</span><span className="timeline-mark" aria-hidden="true"/><strong>{t.label}</strong></li>)}</ol></section>,

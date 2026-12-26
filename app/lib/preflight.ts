@@ -1,3 +1,4 @@
+import {demoLoveStory} from "./love-story";
 import {editorIssues,type EditorIssue} from "./editor-validation";
 import {demoWedding,defaultDetails} from "./wedding";
 import type {InvitationDraft} from "./lifecycle";
@@ -17,6 +18,7 @@ export function preflightIssues(draft:InvitationDraft):PreflightIssue[]{
   if(sample.test(c.address)||c.address===demoWedding.ceremonies[i]?.address)warn(2,"ceremony-address-"+i,c.side+": địa chỉ có nội dung minh hoạ.");
   else if(c.address.trim().length>0&&c.address.trim().length<12)warn(2,"ceremony-address-"+i,c.side+": địa chỉ khá ngắn, nên thêm thôn/xã hoặc mốc dễ tìm.");
  }
+ if(d.showStory&&(d.loveStory??[]).some(m=>demoLoveStory.some(sample=>sample.title===m.title&&sample.description===m.description)))warn(1,"love-story-add","Chuyện tình còn mốc minh hoạ; hãy thay nội dung của hai bạn hoặc bỏ mốc.");
  if(d.showTimeline){
   for(let i=1;i<d.timeline.length;i++)if(d.timeline[i].time<d.timeline[i-1].time)warn(2,"timeline-time-"+i,"Lịch trình có mốc giờ đứng sau nhưng sớm hơn mốc trước (nếu qua nửa đêm, kiểm tra lại).");
  }

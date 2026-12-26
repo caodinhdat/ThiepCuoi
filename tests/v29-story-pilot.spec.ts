@@ -1,0 +1,26 @@
+import {test,expect} from "@playwright/test";
+test("V29 story can be edited on mobile, saved, published and hidden without guest leakage",async({page})=>{
+ const origin="http://127.0.0.1:8173";
+ await page.setViewportSize({width:360,height:800});await page.goto("/studio");
+ await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ const created=await page.request.post("/api/studio/create",{data:{},headers:{origin}});expect(created.status()).toBe(201);const {slug}=await created.json();
+ await page.goto("/studio/"+slug);
+ await page.getByLabel("Tiêu đề mốc 1").fill("Lần đầu gặp ở Đà Lạt");
+ await expect(page.locator(".love-story-journey")).toContainText("Lần đầu gặp ở Đà Lạt");
+ await page.getByRole("button",{name:"Đưa mốc 1 xuống"}).click();
+ await expect(page.locator(".love-story-chapter").nth(1)).toContainText("Lần đầu gặp ở Đà Lạt");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole("button",{name:"Lưu bản nháp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ await page.reload();await expect(page.getByLabel("Tiêu đề mốc 2")).toHaveValue("Lần đầu gặp ở Đà Lạt");
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ const readGuest=async()=>{const r=await page.request.get("/i/"+slug);expect(r.status()).toBe(200);return r.text()};
+ expect(await readGuest()).toContain("Lần đầu gặp ở Đà Lạt");
+ await page.getByLabel("Tiêu đề mốc 2").fill("Kỷ niệm bí mật SyntheticOnly29");
+ await page.getByRole("button",{name:"Lưu bản nháp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ expect(await readGuest()).not.toContain("SyntheticOnly29");expect(await readGuest()).toContain("Lần đầu gặp ở Đà Lạt");
+ await page.getByRole("button",{name:"Tuỳ chọn",exact:true}).click();await page.getByRole("checkbox",{name:"Câu chuyện tình yêu"}).uncheck();
+ await page.getByRole("button",{name:"Lưu bản nháp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ await page.getByRole("button",{name:"Xuất bản bản cập nhật",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ const hidden=await readGuest();expect(hidden).not.toContain("SyntheticOnly29");expect(hidden).not.toContain("Lần đầu gặp ở Đà Lạt");
+});
