@@ -13,7 +13,7 @@ test("V32 optional readable links preserve legacy link and private RSVP",async({
  await page.getByRole("link",{name:"Xuất bản & chia sẻ",exact:true}).click();
  const pretty=(await page.getByRole("link",{name:"Xem link đẹp",exact:true}).getAttribute("href"))!;
  expect(pretty).toBe("/i/dang-anh-nguyen-bao-hai-nha~"+canonical.slice(3));
- await page.getByRole("link",{name:"Quản lý khách & RSVP",exact:true}).click();
+ await page.getByRole("link",{name:"Khách mời & RSVP",exact:true}).click();
  await page.getByRole("button",{name:"Mở danh sách khách"}).click();
  await page.getByLabel("Tên khách",{exact:true}).fill("Khách Giả Lập");
  await page.getByRole("button",{name:"Thêm khách"}).click();
