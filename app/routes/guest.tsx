@@ -8,17 +8,19 @@ import {Invitation} from "../components/Invitation";
 import {Wishbook} from "../components/Wishbook";
 import {RsvpForm} from "../components/RsvpForm";
 import {publicShareCard} from "../lib/share-card";
+import {guestViewPath,liteDraft,wantsLite} from "../lib/guest-lite";
+import {LiteInvitation,LiteViewLink} from "../components/LiteInvitation";
 export async function loader({request,params,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);
  if(!ready(request,env))throw new Response("Chưa sẵn sàng",{status:503});
  if(!validSlug(params.slug))throw new Response("Không tìm thấy",{status:404});
- const tokens=new URL(request.url).searchParams.getAll("guest");
+ const paramsView=new URL(request.url).searchParams,lite=wantsLite(paramsView),tokens=paramsView.getAll("guest");
  if(tokens.length){if(tokens.length!==1||!validSlug(tokens[0]))throw new Response("Không tìm thấy",{status:404});
   const personal=await personalInvite(env.DB!,params.slug,tokens[0]);if(!personal)throw new Response("Không tìm thấy",{status:404});
-  return {slug:params.slug,shareOrigin:new URL(request.url).origin,...personal,wishes:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+  return {slug:params.slug,shareOrigin:new URL(request.url).origin,...personal,draft:lite?liteDraft(personal.draft):personal.draft,lite,wishes:lite?[]:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
  }
  const draft=await publicInvite(env.DB!,params.slug);if(!draft)throw new Response("Không tìm thấy",{status:404});
- return {slug:params.slug,shareOrigin:new URL(request.url).origin,draft,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ return {slug:params.slug,shareOrigin:new URL(request.url).origin,draft:lite?liteDraft(draft):draft,lite,wishes:lite?[]:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
 }
 export function meta({loaderData:data}:Route.MetaArgs){
  if(!data)return [{title:"Thiệp không khả dụng"},{name:"robots",content:"noindex"}];
@@ -26,6 +28,8 @@ export function meta({loaderData:data}:Route.MetaArgs){
  return [{title:card.title},{property:"og:title",content:card.title},{property:"og:description",content:card.description},{property:"og:image",content:card.image},{property:"og:image:width",content:"1200"},{property:"og:image:height",content:"630"},{property:"og:image:type",content:"image/jpeg"},{property:"og:type",content:"website"},{property:"og:url",content:card.url},{name:"robots",content:"noindex,nofollow"}]
 }
 export default function Guest(){
- const {slug,draft,sitekey,local,guestId,guestName,responded,wishes}=useLoaderData<typeof loader>();
- return <main className="public-invitation"><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} demoMode={local} published wishbook={<Wishbook wishes={wishes}/>} guestForm={draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined}/></main>
+ const {slug,draft,sitekey,local,guestId,guestName,responded,wishes,lite}=useLoaderData<typeof loader>();
+ const rsvp=draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined;
+ if(lite)return <LiteInvitation wedding={draft.wedding} guestName={guestName} fullHref={guestViewPath(slug,guestId)} responded={responded} rsvpForm={rsvp}/>;
+ return <main className="public-invitation"><LiteViewLink href={guestViewPath(slug,guestId,true)}/><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} demoMode={local} published wishbook={<Wishbook wishes={wishes}/>} guestForm={rsvp}/></main>
 }

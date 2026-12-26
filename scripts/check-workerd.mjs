@@ -166,17 +166,24 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:8})).status,200);
  assert.equal((await gc()).status,200);assert.equal((await gq()).status,404);
  const hidden=await (await get("/i/"+slug)).text();assert.ok(!hidden.includes("Chu TK kiem thu"));assert.ok(!hidden.includes(giftAsset.id));
- draft.wedding.details.gift.enabled=true;assert.equal((await post("/api/studio/"+slug+"/save",{revision:9,draft})).status,200);
+ draft.wedding.details.gift.enabled=true;draft.wedding.details.contactEnabled=true;draft.wedding.details.contactPhone="0912 345 678";assert.equal((await post("/api/studio/"+slug+"/save",{revision:9,draft})).status,200);
  assert.equal((await gq()).status,404);
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:10})).status,200);
  assert.equal((await gq()).status,200);assert.ok((await (await get("/i/"+slug)).text()).includes("Chu TK kiem thu"));
+ // V16: anonymous lite renders public essentials from the published snapshot, without private media, wishbook or writes.
+ const litePath="/i/"+slug+"?view=lite",beforeLite=await db.prepare("SELECT response_count FROM invitations WHERE slug=?").bind(slug).first();
+ const lite=await mf.dispatchFetch(origin+litePath);assert.equal(lite.status,200);assert.equal(lite.headers.get("cache-control"),"no-store");
+ const liteHtml=await lite.text();assert.match(liteHtml,/Thời gian và địa điểm/);assert.match(liteHtml,/tel:0912345678/);assert.match(liteHtml,/Nhà gái/);assert.match(liteHtml,/Nhà trai/);assert.ok(!/<(?:img|audio)\b/.test(liteHtml));assert.ok(!liteHtml.includes("Chu TK kiem thu"));assert.ok(!liteHtml.includes(coverAsset.id));assert.ok(!liteHtml.includes(giftAsset.id));assert.ok(!liteHtml.includes("Đặng Thị Huyền"));
+ assert.equal((await mf.dispatchFetch(origin+personalPath+"&view=lite")).status,404);
+ assert.deepEqual(await db.prepare("SELECT response_count FROM invitations WHERE slug=?").bind(slug).first(),beforeLite);
+
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,409);
- draft.wedding.details.gift.enabled=false;assert.equal((await post("/api/studio/"+slug+"/save",{revision:11,draft})).status,200);
+ draft.wedding.details.gift.enabled=false;draft.wedding.details.contactEnabled=false;assert.equal((await post("/api/studio/"+slug+"/save",{revision:11,draft})).status,200);
  assert.equal((await gq()).status,200);assert.equal((await post("/api/studio/"+slug+"/publish",{revision:12})).status,200);
- assert.equal((await gq()).status,404);assert.equal((await gc()).status,200);
+ assert.equal((await gq()).status,404);assert.equal((await gc()).status,200);assert.ok(!(await (await mf.dispatchFetch(origin+litePath)).text()).includes("0912345678"));
  draft.wedding.details.coverPhoto=null;draft.wedding.details.gift.qrPhoto=null;
  assert.equal((await post("/api/studio/"+slug+"/save",{revision:13,draft})).status,200);
- assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:14})).status,200);
+ assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:14})).status,200);assert.equal((await mf.dispatchFetch(origin+litePath)).status,404);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:coverAsset.id})).status,200);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,200);
  const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,4);

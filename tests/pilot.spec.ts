@@ -106,3 +106,40 @@ test("V15 Hỷ Check helps owner see sample warnings and safe mobile sharing car
  const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");const c=await browser.newContext({baseURL:"http://127.0.0.1:8173",viewport:{width:360,height:800}});const guest=await c.newPage();expect((await guest.goto(href!))?.status()).toBe(200);
  await expect(guest.locator('meta[property="og:image"]')).toHaveAttribute("content","http://127.0.0.1:8173/art/share/do-son.jpg");await expect(guest.locator('meta[property="og:url"]')).toHaveAttribute("content","http://127.0.0.1:8173"+href);await c.close();
 });
+
+test("V16 anonymous lite invitation preserves personal RSVP and offline summary",async({page,browser})=>{
+ await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
+ await page.getByRole("button",{name:"Lịch cưới",exact:true}).click();
+ await page.getByLabel("Hiện nút chỉ đường trên bản đồ").check();
+ await page.getByLabel(/Tôi đồng ý công khai số điện thoại liên hệ/).check();
+ await page.getByLabel("Số điện thoại liên hệ").fill("0912 345 678");
+ await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ const publicHref=(await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href"))!;
+ await page.getByRole("link",{name:"Quản lý khách & RSVP",exact:true}).click();
+ await page.getByRole("button",{name:"Mở danh sách khách"}).click();
+ await page.getByRole("button",{name:"Nhập nhiều khách"}).click();await page.getByLabel("Danh sách khách (CSV, Excel dán hoặc văn bản)").fill("Khách riêng V16,Gia đình");
+ await page.getByRole("button",{name:"Nhập 1 khách"}).click();await expect(page.getByText("Đã nhập 1 khách.")).toBeVisible();
+ await page.locator(".guest-list li").filter({hasText:"Khách riêng V16"}).getByRole("button",{name:"Sao chép link cá nhân"}).click();
+ const personal=(await page.getByLabel("Link cá nhân vừa tạo").inputValue()),context=await browser.newContext({viewport:{width:320,height:720},baseURL:"http://127.0.0.1:8173",acceptDownloads:true});
+ const guest=await context.newPage();
+ const res=await guest.goto(publicHref+"?view=lite");expect(res?.status()).toBe(200);
+ const html=await res!.text();expect(html).toContain("Thời gian và địa điểm"); // actual SSR HTML, independent of hydration
+ await expect(guest.getByRole("heading",{name:"Thời gian và địa điểm"})).toBeVisible();
+ await expect(guest.getByRole("link",{name:"Gọi 0912345678"})).toHaveAttribute("href","tel:0912345678");
+ await expect(guest.locator("img,audio")).toHaveCount(0);
+ expect(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await guest.goto(personal);
+ await guest.getByRole("link",{name:/Xem thông tin tiệc/}).click();
+ expect(guest.url()).toContain("&view=lite");await expect(guest.getByText("Khách riêng V16",{exact:true})).toBeVisible();
+ const plaintext=decodeURIComponent((await guest.getByRole("link",{name:"Tải bản chữ"}).getAttribute("href"))!);expect(plaintext).not.toContain("Khách riêng V16");expect(plaintext).not.toContain("guest=");
+ const downloadPromise=guest.waitForEvent("download");await guest.getByRole("button",{name:"Tải ảnh thông tin tiệc"}).click();
+ const download=await downloadPromise;expect(download.suggestedFilename()).toBe("thong-tin-tiec-cuoi.png");expect(await download.failure()).toBeNull();
+ await guest.getByRole("button",{name:"Xác nhận tham dự"}).click();await expect(guest.getByLabel("Tên của bạn")).toHaveValue("Khách riêng V16");
+ await guest.getByRole("radio",{name:"Có, tôi sẽ đến"}).check();await guest.getByRole("button",{name:"Gửi phản hồi"}).click();
+ await expect(guest.getByText("Phản hồi đã được ghi nhận.")).toBeVisible();await guest.reload();await expect(guest.getByText("Đã ghi nhận phản hồi của bạn.")).toBeVisible();
+ await guest.getByRole("link",{name:"Xem thiệp đầy đủ"}).click();expect(guest.url()).toBe(personal);
+ await page.getByRole("button",{name:"Tải danh sách mới nhất"}).click();await expect(page.locator(".guest-list li").filter({hasText:"Khách riêng V16"})).toContainText("Tham dự · 1 người");
+ await context.close();
+});

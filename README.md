@@ -65,3 +65,6 @@ Admin quản trị 9 mẫu: hiển thị, quyền nâng cao, nổi bật và th�
 
 ## V15
 Hỷ Check kiểm tra nội dung, cảnh báo dữ liệu mẫu, thẻ chia sẻ SSR an toàn và bản xem trước. [Chi tiết](tasks/015-hy-check.md).
+
+## V16
+Bản thiệp dễ đọc cho khách lớn tuổi hoặc mạng yếu, mở trực tiếp qua `/demo?template=do-son&view=lite` hoặc nút "Xem thông tin tiệc" trên thiệp đã xuất bản. Thời gian, địa điểm, chỉ đường (nếu chủ thiệp bật), số liên hệ công khai tuỳ chọn và tải ảnh tóm tắt/bản chữ xem offline; không có album/nhạc/hiệu ứng mở thiệp, không yêu cầu đăng nhập. [Chi tiết](tasks/016-lite-invitation.md).

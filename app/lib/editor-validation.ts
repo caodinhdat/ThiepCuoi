@@ -1,3 +1,4 @@
+import {normalizeGuestContact} from "./guest-contact";
 import {parseDraft,type InvitationDraft} from "./lifecycle";
 import {defaultGift} from "./invitation-media";
 import {formatDate,defaultDetails,templates} from "./wedding";
@@ -22,6 +23,7 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
   add(goodText(c.venue,1,100),2,"ceremony-venue-"+i,side+": nhập địa điểm.");
   add(goodText(c.address,1,200),2,"ceremony-address-"+i,side+": nhập địa chỉ.");
  });
+ add(!d.contactEnabled||!!normalizeGuestContact(d.contactPhone),2,"contactPhone","Nhập số điện thoại liên hệ hợp lệ (0... hoặc +84...).");
  d.timeline.forEach((t,i)=>{add(goodTime(t.time),2,"timeline-time-"+i,"Mốc lịch trình "+(i+1)+": chọn giờ.");add(goodText(t.label,1,70),2,"timeline-label-"+i,"Mốc lịch trình "+(i+1)+": nhập nội dung.")});
  add(goodText(d.dressNote,0,160),5,"dressNote","Gợi ý trang phục tối đa 160 ký tự.");
  const g=d.gift??defaultGift();

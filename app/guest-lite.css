@@ -1,0 +1,27 @@
+/* V16: no artwork, animations or music on the simple guest view. */
+.guest-lite-toggle{width:100%;background:#fffaf1;padding:8px 16px;border-bottom:1px solid #e6d6c6;text-align:center;font-family:var(--font-vietnamese)}
+.guest-lite-toggle a{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;min-height:46px;color:#742b37;text-decoration:underline;font-weight:700;font-size:1.125rem}
+.guest-lite-toggle span{font-size:.95rem;text-decoration:none;color:#534a41;font-weight:400}
+.guest-lite{color:#342a28;background:#fffaf1;min-height:100vh;font-family:"Times New Roman",serif;font-size:1.25rem;line-height:1.5;margin:auto;width:100%;max-width:620px;overflow-wrap:anywhere;box-shadow:0 0 40px #4e383314}
+.guest-lite-header{padding:24px 20px 20px;border-bottom:2px solid #b48e74;text-align:center;background:#f7ebdf}
+.guest-lite-header p{margin:8px 0}
+.guest-lite-kicker{color:#742b37;letter-spacing:.08em;font-size:1rem;font-weight:700}
+.guest-lite-header h1{font-size:clamp(1.9rem,7vw,2.7rem);color:#742b37;line-height:1.23;font-weight:700;margin:14px 0}
+.guest-lite-header h1 span{color:#8e5035}
+.guest-lite-date{font-size:1.22rem}
+.guest-lite-body{padding:20px;display:flex;flex-direction:column;gap:18px}
+.guest-lite-body h2{font-size:1.5rem;font-weight:700;color:#742b37;margin:0;line-height:1.3}
+.guest-lite-ceremony,.guest-lite-contact,.guest-lite-save,.guest-lite-response{display:flex;flex-direction:column;gap:8px;padding:18px;border:1px solid #c9b5a4;border-radius:14px;background:#fffdf9;min-width:0}
+.guest-lite-ceremony h3{font-size:1.25rem;font-weight:700;color:#742b37;margin:0}
+.guest-lite-ceremony p,.guest-lite-note{margin:0}
+.guest-lite-time{font-size:2.3rem;font-weight:700;font-variant-numeric:tabular-nums;color:#342a28;line-height:1.15}
+.guest-lite-day,.guest-lite-venue{font-weight:700}
+.guest-lite-action{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;text-align:center;color:#742b37;background:#fffaf1;border:2px solid #742b37;border-radius:10px;padding:10px 14px;font-size:1.14rem;font-weight:700;font-family:inherit;white-space:normal;line-height:1.35}
+.guest-lite-action.primary{background:#742b37;color:#fff}
+.guest-lite-action:disabled{opacity:.7;cursor:wait}
+.guest-lite-note{font-size:1rem;color:#594c42;line-height:1.5}
+.guest-lite-response .invite-section{padding:12px 0 0;text-align:left}
+.guest-lite-response .rsvp-form label,.guest-lite-response input,.guest-lite-response select,.guest-lite-response textarea,.guest-lite-response fieldset legend{font-size:1.125rem}
+.guest-lite-response .rsvp-form button{min-height:48px}
+.guest-lite-footer{padding:14px 20px 28px;text-align:center;color:#742b37}
+@media(max-width:380px){.guest-lite-body{padding:16px 12px}.guest-lite-ceremony,.guest-lite-contact,.guest-lite-save,.guest-lite-response{padding:14px}}

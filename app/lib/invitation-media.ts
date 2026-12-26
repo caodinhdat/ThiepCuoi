@@ -1,3 +1,4 @@
+import {publicGuestContact} from "./guest-contact";
 import type {WeddingDetails} from "./wedding";
 export type GiftDetails={enabled:boolean;bank:string;accountName:string;accountNumber:string;qrPhoto:string|null};
 export const defaultGift=():GiftDetails=>({enabled:false,bank:"",accountName:"",accountNumber:"",qrPhoto:null});
@@ -14,4 +15,4 @@ export function parseGift(v:unknown):GiftDetails|null{
 }
 export function mediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.photos??[]),...(d?.coverPhoto?[d.coverPhoto]:[]),...(d?.gift?.qrPhoto?[d.gift.qrPhoto]:[])])]}
 export function publicMediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.showAlbum?d.photos:[]),...(d?.coverPhoto?[d.coverPhoto]:(d?.showAlbum&&d.photos.length?[d.photos[0]]:[])),...(d?.gift?.enabled&&d.gift.qrPhoto?[d.gift.qrPhoto]:[])])]}
-export function publicDetails(d:WeddingDetails|undefined){return d?{...d,gift:d.gift?.enabled?d.gift:defaultGift(),photos:d.showAlbum?d.photos:[]}:undefined}
+export function publicDetails(d:WeddingDetails|undefined){if(!d)return undefined;const phone=publicGuestContact(d);return {...d,gift:d.gift?.enabled?d.gift:defaultGift(),photos:d.showAlbum?d.photos:[],contactEnabled:!!phone,contactPhone:phone??""}}
