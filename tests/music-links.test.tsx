@@ -67,6 +67,7 @@ describe("V34 music library and safe external links",()=>{
   expect(within(catalog).getAllByRole("radio")).toHaveLength(2);
   fireEvent.click(within(catalog).getByRole("radio",{name:/Ánh đèn vàng/}));
   expect(within(catalog).getByText("NHẠC ĐANG CHỌN")).toBeTruthy();
+  fireEvent.click(screen.getByText("Liên kết trang bài hát (không phát nhạc nền)",{exact:true}));
   const panel=screen.getByRole("region",{name:"Bài hát yêu thích từ nền tảng"});
   fireEvent.change(within(panel).getByLabelText("Nền tảng tìm kiếm"),{target:{value:"spotify"}});
   fireEvent.change(within(panel).getByLabelText("Tìm tên bài hát hoặc ca sĩ"),{target:{value:"tên bài test"}});

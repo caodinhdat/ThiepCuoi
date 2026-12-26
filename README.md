@@ -114,3 +114,6 @@ Chọn nhóm chữ theo từng phần thiệp, 6 hiệu ứng xuất hiện, t�
 
 ## V36 — Review trực tuyến năm góc nhìn
 Bản demo có /review-v36.html: khách xem dịch vụ, chủ thiệp dùng thử, chủ thiệp nâng cao, khách mời và admin. Các luồng tạo/lưu/xuất bản, link, RSVP, gói thử và cấu hình dùng dữ liệu giả lập trong trình duyệt; không đăng nhập, xuất bản hoặc thu tiền thật. Bản demo production vẫn khóa backend. [Chi tiết](tasks/036-role-review.md).
+
+## V37
+Nhạc nền phát khi mở thiệp: chọn thư viện Hỷ Studio hoặc URL tệp âm thanh có quyền sử dụng; bản review: /review-v37. [Chi tiết](tasks/037-direct-soundtrack.md).

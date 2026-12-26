@@ -1,0 +1,8 @@
+# V37 — Nhạc nền phát khi mở thiệp
+Yêu cầu: URL nhạc phải là nguồn phát trong thiệp, không phải mục bài hát riêng.
+- Hai nguồn: sáu bản gốc trong kho hoặc một URL HTTPS đến tệp MP3/M4A/OGG/OGA/WAV công khai, được chủ thiệp xác nhận có quyền sử dụng. Link trang YouTube/Spotify/Zing không phải link tệp; không nhúng, trích xuất, tải, proxy hoặc tìm URL tài nguyên thương mại. Có link mẫu dùng file Hỷ Studio gốc.
+- Dán link, xác nhận quyền, nghe thử ngay, lưu và xuất bản. Chọn bản kho hoặc Không nhạc sẽ bỏ nguồn URL. URL là metadata trong snapshot, không thay đổi migration, không chứa token/query hoặc thông tin cá nhân. Link tham khảo V34 tồn tại cho tương thích; khi chọn nền từ URL không hiện thẻ bài hát riêng.
+- Mở thiệp có nguồn URL: mặc định phong bì ở chế độ "Theo thiết kế mẫu", nút mở & nghe hoặc mở không nhạc. Mở trực tiếp vẫn có nút Bật nhạc; không tự phát trái chính sách trình duyệt. Khách luôn xem được thiệp khi nguồn lỗi; lite không phát.
+- Không lưu media trên Worker/D1/R2, không gọi nguồn nhạc từ server. HTTPS chỉ được mở trong CSP media-src; CORS anonymous, no-referrer, không truy cập trước khi người xem bấm nghe, không IP nội bộ trực tiếp, link ký/query, mã nhúng hay trang stream. Host bên ngoài vẫn thấy IP khách khi khách chủ động nghe; có thông báo.
+- Nghiệm thu: parser, quyền sử dụng, CORS anonymous, no network trước click, nghe thử và phát trên guest với fixture original được intercept, mở không nhạc, tắt nhạc, lite. Review dữ liệu giả lập, bảo toàn V36; cloud demo vẫn khóa backend.
+- Phát hành thương mại: cần xác minh nguồn nhạc có giấy phép phù hợp, mở upload nhạc riêng qua R2 sau khi cấu hình bảo mật/quota, không coi link public là giấy phép.

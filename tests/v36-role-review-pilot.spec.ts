@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 test.setTimeout(120000);
 test("V36 online static review: visitor → simulated owner → create/edit/animation/song → publish → guest RSVP → owner → admin; zero backend requests",async({page,browser,context})=>{
- const base="/review-v36.html";
+ const base="/review-v37.html";
  const realApiRequests:string[]=[];
  context.on("request",r=>{const u=new URL(r.url());if(u.pathname.startsWith("/api/")||u.pathname.startsWith("/auth/"))realApiRequests.push(u.pathname)});
  await page.setViewportSize({width:390,height:844});
@@ -19,10 +19,12 @@ test("V36 online static review: visitor → simulated owner → create/edit/anim
  await page.getByLabel("Cô dâu",{exact:true}).fill("Hạ Vy Review");
  await page.locator(".editor-quick-tools").getByRole("button",{name:/Gắn link bài hát/}).click();
  await page.getByLabel("Tìm trong kho nhạc nền").fill("thu gui nhau");await page.getByRole("radio",{name:/Thư gửi nhau/}).check();
- const fakeSong="https://open.spotify.com/track/"+"Y".repeat(22);
- await page.getByLabel("Link bài hát").fill(fakeSong+"?si=demo");
- await page.getByLabel("Tên bài hát hiển thị trên thiệp").fill("Bài nhạc kiểm thử");
- await page.getByRole("button",{name:"Gắn bài hát vào thiệp",exact:true}).click();
+ const direct=page.getByRole("region",{name:"Gắn link phát nhạc nền"});
+ await direct.getByRole("button",{name:"Dùng link nhạc mẫu của Hỷ Studio"}).click();
+ await direct.getByRole("button",{name:"Dùng làm nhạc nền"}).click();
+ await direct.getByRole("button",{name:"Nghe thử nhạc từ link"}).click();
+ await expect(direct.getByRole("button",{name:"Dừng nhạc từ link"})).toBeVisible();
+ await direct.getByRole("button",{name:"Dừng nhạc từ link"}).click();
  await page.locator(".editor-quick-tools").getByRole("button",{name:/Hiệu ứng chữ/}).click();
  await expect(page.locator(".motion-editor")).toHaveAttribute("open","");
  await page.getByRole("radio",{name:"Lụa Ngà",exact:true}).check();
@@ -42,9 +44,10 @@ test("V36 online static review: visitor → simulated owner → create/edit/anim
  expect(pretty).toMatch(/^#\/i\/minh-anh-review-ha-vy-review-hai-nha~/);
  const popupP=context.waitForEvent("page");await page.getByRole("link",{name:"Xem link đẹp",exact:true}).click();const guest=await popupP;
  await expect(guest.locator(".opening-stage")).toBeVisible();await expect(guest.getByRole("button",{name:"Chọn vai trò",exact:true})).toBeVisible();
- await guest.getByRole("button",{name:"Mở thiệp",exact:true}).click();
- await expect(guest.locator(".couple-names")).toContainText("Minh Anh Review");await expect(guest.locator(".song-dedication-link")).toHaveAttribute("href",fakeSong);
- await expect(guest.locator("audio")).toHaveAttribute("src","/music/thu-gui-nhau.mp3");
+ await guest.getByRole("button",{name:"Mở thiệp & nghe nhạc",exact:true}).click();
+ await expect(guest.locator(".couple-names")).toContainText("Minh Anh Review");await expect(guest.locator(".song-dedication-link")).toHaveCount(0);
+ await expect(guest.locator("audio")).toHaveAttribute("src","/music/binh-minh.mp3");
+ await expect.poll(()=>guest.locator("audio").evaluate((el:HTMLAudioElement)=>el.paused)).toBe(false);
  await expect(guest.getByRole("button",{name:"Tắt hiệu ứng chữ"})).toBeVisible();
  await guest.getByLabel("Tên của bạn",{exact:true}).fill("Khách thử V36");await guest.getByRole("radio",{name:"Có, tôi sẽ đến"}).check();await guest.getByLabel("Số người (bao gồm bạn)").selectOption("2");
  await guest.getByRole("button",{name:"Gửi phản hồi"}).click();await expect(guest.getByText("Phản hồi đã được ghi nhận.")).toBeVisible();
@@ -56,7 +59,7 @@ test("V36 online static review: visitor → simulated owner → create/edit/anim
  await page.getByLabel("Tên khách",{exact:true}).fill("Bạn Giả Lập");await page.getByLabel("Nhóm khách",{exact:true}).fill("Bạn bè");await page.getByRole("button",{name:"Thêm khách",exact:true}).click();
  const guestList=page.locator(".guest-list").filter({hasText:"Bạn Giả Lập"});
  const personalPopup=context.waitForEvent("page");await guestList.getByRole("link",{name:"Xem link đẹp cá nhân",exact:true}).click();const personal=await personalPopup;
- await personal.getByRole("button",{name:"Mở thiệp",exact:true}).click();
+ await personal.getByRole("button",{name:"Mở thiệp không nhạc",exact:true}).click();
  await expect(personal.getByLabel("Tên của bạn",{exact:true})).toHaveValue("Bạn Giả Lập");
  await expect(personal.getByLabel("Tên của bạn",{exact:true})).not.toBeEditable();await personal.close();
  // Guest's link is local-only, so a different browser context cannot open newly created data.

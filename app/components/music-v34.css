@@ -33,3 +33,9 @@
 .song-dedication-link:focus-visible{outline:3px solid #b58256;outline-offset:3px}
 .song-dedication small{display:block;margin-top:12px;font-size:.83rem}
 @media(max-width:390px){.music-catalog-panel,.music-link-panel{padding:11px}.music-track-icon{display:none!important}.music-panel-header h3{font-size:1.2rem}}
+.background-link-panel{border-color:#c5a791;background:linear-gradient(135deg,#fffaf4,#f8efe5);scroll-margin-top:88px}
+.background-link-panel .toggle-setting{font-size:.92rem;line-height:1.45}
+.opening-audio-source{display:block;max-width:245px;margin:8px auto 0;text-align:center;line-height:1.35}
+.legacy-song-link-panel{background:#fff;border-style:dashed}
+.legacy-song-link-panel>summary{cursor:pointer;min-height:44px;padding:10px 0;color:#6d4f45;font-weight:bold}
+.legacy-song-link-panel>section{padding-top:8px}

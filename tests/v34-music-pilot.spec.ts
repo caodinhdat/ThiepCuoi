@@ -23,6 +23,7 @@ test("V34 searchable local tracks, user-initiated playback, external dedication 
  await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(false);
  await catalog.getByRole("button",{name:"Dừng nghe",exact:true}).click();
  expect(await audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(true);
+ await page.getByText("Liên kết trang bài hát (không phát nhạc nền)",{exact:true}).click();
  const panel=page.getByRole("region",{name:"Bài hát yêu thích từ nền tảng"});
  await panel.getByLabel("Nền tảng tìm kiếm").selectOption("spotify");
  await panel.getByLabel("Tìm tên bài hát hoặc ca sĩ").fill("Bài thử & tiếng Việt");
