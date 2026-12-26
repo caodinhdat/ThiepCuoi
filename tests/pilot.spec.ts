@@ -5,7 +5,7 @@ test("creator to guest to response dashboard with published snapshot",async({pag
  await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
  await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
  await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
- await page.getByLabel("Chú rể").fill("Trần Đặng Quốc Khánh");await page.getByLabel("Cô dâu").fill("Nguyễn Ngọc Phương Anh");
+ await page.getByLabel("Chú rể",{exact:true}).fill("Trần Đặng Quốc Khánh");await page.getByLabel("Cô dâu",{exact:true}).fill("Nguyễn Ngọc Phương Anh");
  await page.getByRole("button",{name:"Mẫu thiệp",exact:true}).click();
  await page.getByRole("button",{name:/Bản In/}).click();
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
@@ -194,7 +194,7 @@ test("V20 studio portfolio mobile workspace and explicit safe brand publication"
  await page.goto("/studio");await expect(page.getByRole("link",{name:"Dự án khách hàng"})).toHaveCount(0);expect((await page.goto("/studio/portfolio"))?.status()).toBe(403);
  await row.getByLabel("Gói thử nghiệm").selectOption("studio");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Nâng cao · quyền thử nghiệm")).toBeVisible();
  await page.goto("/studio");await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
- await page.getByLabel("Chú rể").fill("Đặng Thiên Anh V20");await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ await page.getByLabel("Chú rể",{exact:true}).fill("Đặng Thiên Anh V20");await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  const slug=page.url().split("/").pop()!;const href="/i/"+slug;
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
  await page.goto("/studio/portfolio");await expect(page.getByRole("heading",{name:"Dự án khách hàng"})).toBeVisible();

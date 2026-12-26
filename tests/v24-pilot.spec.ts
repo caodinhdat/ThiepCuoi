@@ -3,7 +3,7 @@ test("V24 mobile: archive, withdraw guest link, data file, restore draft, reques
  await page.setViewportSize({width:360,height:800});
  await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
  await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
- await page.getByLabel("Chú rể").fill("V24 Kiểm thử");
+ await page.getByLabel("Chú rể",{exact:true}).fill("V24 Kiểm thử");
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
  const link=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");expect(link).toMatch(/^\/i\//);
