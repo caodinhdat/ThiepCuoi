@@ -21,7 +21,9 @@
     "test:workerd": "node scripts/check-workerd.mjs",
     "staging:prepare": "node scripts/prepare-staging.mjs",
     "test:staging": "node --test scripts/test-staging-config.mjs",
-    "test:staging-oauth": "node scripts/check-staging-oauth.mjs"
+    "test:staging-oauth": "node scripts/check-staging-oauth.mjs",
+    "test:migrations": "node --test scripts/test-migrations.mjs",
+    "verify:local": "npm run typecheck && npm test && npm run test:migrations && npm run test:staging && npm run build && npm run test:worker && node scripts/check-family.mjs && npm run test:workerd && npm run test:staging-oauth"
   },
   "dependencies": {
     "isbot": "^5.1.36",
