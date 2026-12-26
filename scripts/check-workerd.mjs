@@ -97,6 +97,12 @@ try{
  const personalPath="/i/"+slug+"?guest="+id;
  const personal=await mf.dispatchFetch(origin+personalPath);assert.equal(personal.status,200);
  const personalHtml=await personal.text();assert.ok(personalHtml.includes("Đặng Thị Huyền"));assert.ok(!personalHtml.includes("Bạn bè"));assert.ok(!personalHtml.match(/<meta[^>]+Đặng Thị Huyền[^>]*>/));assert.equal(personal.headers.get("cache-control"),"no-store");
+ const prettyPath="/i/minh-hoa-hai-nha~"+slug+"/"+id;
+ const pretty=await mf.dispatchFetch(origin+prettyPath);assert.equal(pretty.status,200);
+ const prettyHtml=await pretty.text();assert.ok(prettyHtml.includes(photoPath));assert.ok(prettyHtml.includes("Đặng Thị Huyền"));
+ assert.equal(pretty.headers.get("cache-control"),"no-store");
+ assert.equal((await mf.dispatchFetch(origin+prettyPath+"?guest="+id)).status,404);
+ assert.equal((await mf.dispatchFetch(origin+prettyPath+".data")).status,200);
  assert.equal((await get("/i/"+slug+"?guest=invalid")).status,404);
  assert.equal((await get(personalPath+"&guest="+id)).status,404);
  // V15: two separate fictional public snapshots, two personalized recipients, canonical public metadata and no implied RSVP.
@@ -147,7 +153,7 @@ try{
  assert.equal((await post(guestPrefix+"remove",{id})).status,200);
  assert.equal((await get(personalPath)).status,404);
  assert.equal((await post("/api/rsvp/"+slug,personalRsvp)).status,404);
- assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:5})).status,200);
+ assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:5})).status,200);assert.equal((await mf.dispatchFetch(origin+prettyPath)).status,404);
  assert.equal((await get("/i/"+slug)).status,404);assert.equal((await guestPhoto()).status,404);assert.equal((await guestB()).status,404);
  draft.wedding.details.photos=[];assert.equal((await post("/api/studio/"+slug+"/save",{revision:6,draft})).status,200);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:assetB.id})).status,200);assert.equal((await get(bpath)).status,404);
