@@ -13,9 +13,9 @@ test("visitor catalog edits flow through sign-in into saved draft",async({page})
  await page.getByLabel("Chú rể",{exact:true}).fill("Tên Thử Từ Kho Mẫu");
  await page.getByRole("button",{name:"Tạo thiệp để lưu"}).click();
  await expect(page).toHaveURL(/\/studio\?template=ban-in&draft=1/);
- await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await page.getByLabel("Mã truy cập").fill("d".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
  await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible({timeout:20000});
- await page.getByRole("button",{name:/Tạo thiệp/}).click();
+ await expect(page.getByRole("button",{name:/Tạo thiệp mới/})).toBeEnabled();await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
  await expect(page.locator("[data-editor-ready=true]")).toBeVisible({timeout:20000});
  await expect(page.getByLabel("Chú rể",{exact:true})).toHaveValue("Tên Thử Từ Kho Mẫu");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();

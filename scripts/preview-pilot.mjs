@@ -6,7 +6,7 @@ import {resolve,sep,extname} from "node:path";
 import {fileURLToPath} from "node:url";
 import worker from "../build/server/index.js";
 import {localBindings} from "./local-adapter.mjs";
-const {env,code,adminCode}=localBindings({code:process.env.PILOT_TEST_CODE||undefined,adminCode:process.env.PILOT_ADMIN_TEST_CODE||undefined,adminPreview:process.env.PREVIEW_ADMIN==="1",limit:!process.env.PILOT_TEST_CODE});
+const {env,code,adminCode,ensureTestOwner}=localBindings({code:process.env.PILOT_TEST_CODE||undefined,adminCode:process.env.PILOT_ADMIN_TEST_CODE||undefined,adminPreview:process.env.PREVIEW_ADMIN==="1",limit:!process.env.PILOT_TEST_CODE,extraTestCodes:process.env.PILOT_TEST_CODE?(process.env.PILOT_TEST_EXTRA_CODES??"").split(",").filter(Boolean):[]});
 const root=fileURLToPath(new URL("../build/client/",import.meta.url));
 const port=Number(process.env.PORT||5173);if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid port");
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".ico":"image/x-icon",".woff2":"font/woff2",".ttf":"font/ttf",".mp3":"audio/mpeg",".txt":"text/plain; charset=utf-8"};
@@ -20,6 +20,7 @@ const server=http.createServer(async(req,res)=>{
   }
   const headers=new Headers();for(const [k,v] of Object.entries(req.headers))if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(", "):v);
   const request=new Request(url,{method:req.method,headers,...(["GET","HEAD"].includes(req.method)?{}:{body:Readable.toWeb(req),duplex:"half"})});
+  if(process.env.PILOT_TEST_CODE&&process.env.PILOT_TEST_EXTRA_CODES&&req.method==="POST"&&url.pathname==="/api/auth/login"){try{ensureTestOwner((await request.clone().json()).code)}catch{/* malformed data handled by the actual Worker */}}
   const response=await worker.fetch(request,env);
   res.writeHead(response.status,Object.fromEntries(response.headers));
   if(response.body&&req.method!=="HEAD")Readable.fromWeb(response.body).pipe(res);else res.end();
