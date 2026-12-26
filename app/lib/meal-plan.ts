@@ -1,4 +1,4 @@
-import {formatDate,weddingForGuest,type Wedding,type Ceremony} from "./wedding";
+import {formatDate,weddingForGuest,type Wedding,type Ceremony,type InvitedSide} from "./wedding";
 export type MealStats={yes:number;no:number;headcount:number;knownAdults:number;knownChildren:number;unknownAges:number;unanswered:number;notInvited:number;unmatchedYes:number;phone:number};
 export type MealAssumptions={seats:number;buffer:number;price:number;partySize:number;low:number;base:number;high:number};
 export const defaultMealAssumptions:MealAssumptions={seats:6,buffer:1,price:0,partySize:2,low:30,base:60,high:90};
@@ -25,18 +25,19 @@ export function mealSummary(stats:MealStats,a:MealAssumptions){
  "Chỉ là dự trù, không phải số bàn đã đặt. Trẻ em vẫn tính một ghế; kiểm tra khách chưa phản hồi và số lượt RSVP không gắn danh sách (có thể trùng) trước khi chốt."].join("\n");
 }
 
-export type Schedule={date:string;ceremonies:Ceremony[]};
+export type Schedule={date:string;ceremonies:Ceremony[];scope?:InvitedSide};
 export type ScheduleChange={before:Schedule;changedAt:number};
-export function weddingSchedule(w:Wedding):Schedule{w=weddingForGuest(w);return {date:w.date,ceremonies:w.ceremonies.map(c=>({side:c.side,date:c.date,time:c.time,venue:c.venue,address:c.address}))}}
-export function visiblePreviousSchedule(before:Schedule,after:Schedule):Schedule{const ceremonies=before.ceremonies.filter(c=>after.ceremonies.some(n=>n.side===c.side));return {date:after.ceremonies.length===1?ceremonies[0]?.date??after.date:before.date,ceremonies}}
+export function weddingSchedule(w:Wedding):Schedule{w=weddingForGuest(w);return {date:w.date,scope:w.details?.invitedSide??"both",ceremonies:w.ceremonies.map(c=>({side:c.side,date:c.date,time:c.time,venue:c.venue,address:c.address}))}}
+export function visiblePreviousSchedule(before:Schedule,after:Schedule):Schedule{const ceremonies=before.scope?before.ceremonies.filter(c=>after.ceremonies.some(n=>n.side===c.side)):[];return {date:after.ceremonies.length===1?ceremonies[0]?.date??after.date:before.scope?before.date:after.date,ceremonies,scope:before.scope}}
 export function scheduleDifference(before:Schedule,after:Schedule){
  const entries:{label:string;before:string;after:string}[]=[];
  const add=(label:string,old:string,next:string)=>{if(old!==next)entries.push({label,before:old,after:next})};
  add("Ngày cưới",formatDate(before.date),formatDate(after.date));
- after.ceremonies.forEach((c,i)=>{const old=before.ceremonies.find(x=>x.side===c.side);if(!old)return;
+ after.ceremonies.forEach((c,i)=>{const old=before.ceremonies.find(x=>x.side===c.side);if(!old){add(c.side,"Chưa có lịch công khai",formatDate(c.date)+" · "+c.time+" · "+c.venue+" · "+c.address);return;}
   add(c.side+" · Ngày",formatDate(old.date),formatDate(c.date));add(c.side+" · Giờ",old.time,c.time);
   add(c.side+" · Nơi tổ chức",old.venue,c.venue);add(c.side+" · Địa chỉ",old.address,c.address);
  });
+ if(before.scope&&after.scope&&before.scope!==after.scope)add("Phạm vi lời mời",before.scope==="both"?"Cả hai nhà":before.scope==="groom"?"Nhà trai":"Nhà gái",after.scope==="both"?"Cả hai nhà":after.scope==="groom"?"Nhà trai":"Nhà gái");
  return entries;
 }
 export function scheduleUpdateMessage(before:Schedule,after:Schedule,url:string,name?:string){

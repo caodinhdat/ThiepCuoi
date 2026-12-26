@@ -14,7 +14,7 @@ test("V18 owner records direct phone RSVP, plans tables and publishes schedule u
  await page.getByLabel("Tên khách",{exact:true}).fill("Khách trực tiếp V18");await page.getByRole("button",{name:"Thêm khách",exact:true}).click();
  const guestRow=page.locator(".guest-list li").filter({hasText:"Khách trực tiếp V18"});await expect(guestRow).toBeVisible();
  await guestRow.getByRole("button",{name:"Ghi nhận qua điện thoại"}).click();
- await guestRow.getByLabel("Số người",{exact:true}).selectOption("4");await guestRow.getByLabel("Trong đó, số trẻ em").selectOption("1");
+ await guestRow.getByRole("combobox",{name:"Số người",exact:true}).selectOption("4");await guestRow.getByRole("combobox",{name:"Trong đó, số trẻ em",exact:true}).selectOption("1");
  await expect(guestRow.getByRole("button",{name:"Lưu xác nhận trực tiếp"})).toBeDisabled();
  await guestRow.getByLabel("Tôi đã nhận xác nhận của khách").check();await guestRow.getByRole("button",{name:"Lưu xác nhận trực tiếp"}).click();
  await expect(guestRow).toContainText("Tham dự · 4 người · Xác nhận trực tiếp");

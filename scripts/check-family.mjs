@@ -49,6 +49,12 @@ try{
  source.wedding.ceremonies[0].address="Private hidden side updated";
  await result(await post(base+"save",{draft:source,revision:3},cookie),200);await result(await post(base+"publish",{revision:4},cookie),200);
  const hiddenUpdate=await (await get("/i/"+slug+"?view=lite")).text();assert.doesNotMatch(hiddenUpdate,/Lịch cưới đã được cập nhật|Private hidden side updated/);assert.equal(sqlite.prepare("SELECT schedule_changed_at FROM invitations WHERE slug=?").get(slug).schedule_changed_at,null);
+ source.wedding.details.invitedSide="bride";source.wedding.ceremonies[0].address="Newly public side address";
+ await result(await post(base+"save",{draft:source,revision:5},cookie),200);await result(await post(base+"publish",{revision:6},cookie),200);
+ const previous=sqlite.prepare("SELECT previous_schedule_json FROM invitations WHERE slug=?").get(slug).previous_schedule_json;
+ assert.equal(JSON.parse(previous).scope,"groom");assert.equal(JSON.parse(previous).ceremonies.length,1);assert.doesNotMatch(previous,/Private hidden side updated|Private hidden side address/);
+ const sharePage=await get("/studio/"+slug+"/share",cookie);assert.equal(sharePage.status,200);assert.doesNotMatch((await sharePage.text()).match(/<dl class="schedule-diffs">.*?<\/dl>/s)?.[0]??"",/Private hidden side updated/);
+
 
  await result(await post("/api/studio/"+copied+"/publish",{revision:1},cookie),200);await result(await post("/api/rsvp/"+slug,{name:"Khách A",attendance:"yes",guests:1,wish:"",requestId:crypto.randomUUID()}),200);assert.equal(sqlite.prepare("SELECT response_count FROM invitations WHERE slug=?").get(copied).response_count,0);
  await result(await post(base+"family-unlink",pair,cookie),200);assert.equal((await get("/i/"+slug)).status,200);assert.equal((await get("/i/"+copied)).status,200);

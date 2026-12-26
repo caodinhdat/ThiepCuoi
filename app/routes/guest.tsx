@@ -1,11 +1,11 @@
+import {publicStudioBrand} from "../server/studio-portfolio.server";
 import {publicMemory} from "../server/memory.server";
 import {mediaReady} from "../server/media.server";
 import {MemoryGuest} from "../components/MemoryGuest";
-import {defaultGift} from "../lib/invitation-media";
+import {defaultDetails} from "../lib/wedding";
 import type {InvitationDraft} from "../lib/lifecycle";
 type GuestDraft=InvitationDraft & {scheduleChangedAt?:number|null};
-const memoryDraft=(draft:GuestDraft,mediaAvailable:boolean):GuestDraft=>({...draft,scheduleChangedAt:null,rsvpEnabled:false,wedding:{...draft.wedding,greeting:"Cảm ơn bạn đã là một phần trong ngày vui của chúng mình.",story:"",ceremonies:draft.wedding.ceremonies.map(c=>({...c,time:"",venue:"",address:""})),details:draft.wedding.details?{...draft.wedding.details,groomParents:"",brideParents:"",contactEnabled:false,contactPhone:"",gift:defaultGift(),music:"none",...(mediaAvailable?{}:{photos:[],coverPhoto:null})}:undefined}});
-import {publicStudioBrand} from "../server/studio-portfolio.server";
+const memoryDraft=(draft:GuestDraft,mediaAvailable:boolean):GuestDraft=>({...draft,scheduleChangedAt:null,rsvpEnabled:false,wedding:{bride:draft.wedding.bride,groom:draft.wedding.groom,date:draft.wedding.date,greeting:"Cảm ơn bạn đã là một phần trong ngày vui của chúng mình.",story:"",ceremonies:draft.wedding.ceremonies.map(c=>({side:c.side,date:c.date,time:"",venue:"",address:""})),details:{...defaultDetails(),invitedSide:draft.wedding.details?.invitedSide??"both",showMaps:false,showAlbum:mediaAvailable&&draft.wedding.details?.showAlbum===true,album:[],photos:mediaAvailable&&draft.wedding.details?.showAlbum?draft.wedding.details.photos:[],coverPhoto:mediaAvailable?draft.wedding.details?.coverPhoto??null:null}}});
 import { useLoaderData } from "react-router";
 import type {Route} from "./+types/guest";
 import {pilotContext} from "../server/context.server";
@@ -27,12 +27,12 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  if(tokens.length){if(tokens.length!==1||!validSlug(tokens[0]))throw new Response("Không tìm thấy",{status:404});
   const personal=await personalInvite(env.DB!,params.slug,tokens[0]);if(!personal)throw new Response("Không tìm thấy",{status:404});
   const available=mediaReady(request,env),memory=await publicMemory(env.DB!,params.slug,available),studioBrand=await publicStudioBrand(env.DB!,params.slug);
-  if(memory)return {slug:params.slug,shareOrigin:new URL(request.url).origin,studioBrand,draft:memoryDraft(personal.draft,available),memory,lite:false,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+  if(memory)return {slug:params.slug,shareOrigin:new URL(request.url).origin,studioBrand,draft:memoryDraft(personal.draft,memory.mediaAvailable),memory,lite:false,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
   return {slug:params.slug,shareOrigin:new URL(request.url).origin,studioBrand,...personal,draft:lite?liteDraft(personal.draft):personal.draft,memory:null,lite,wishes:lite?[]:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
  }
  const draft=await publicInvite(env.DB!,params.slug);if(!draft)throw new Response("Không tìm thấy",{status:404});
  const available=mediaReady(request,env),memory=await publicMemory(env.DB!,params.slug,available),studioBrand=await publicStudioBrand(env.DB!,params.slug);
- return {slug:params.slug,shareOrigin:new URL(request.url).origin,studioBrand,draft:memory?memoryDraft(draft,available):lite?liteDraft(draft):draft,memory,lite:!memory&&lite,wishes:!memory&&lite?[]:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ return {slug:params.slug,shareOrigin:new URL(request.url).origin,studioBrand,draft:memory?memoryDraft(draft,memory.mediaAvailable):lite?liteDraft(draft):draft,memory,lite:!memory&&lite,wishes:!memory&&lite?[]:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
 }
 export function meta({loaderData:data}:Route.MetaArgs){
  if(!data)return [{title:"Thiệp không khả dụng"},{name:"robots",content:"noindex"}];

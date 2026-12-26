@@ -29,6 +29,7 @@ try{
  assert.equal((await post(api+"settings",settings(true,true,0,2),ownerCookie)).status,409);
  const row=sqlite.prepare("SELECT draft_json FROM invitations WHERE slug=?").get(slug),draft=JSON.parse(row.draft_json);
  draft.wedding.date="2020-01-02";draft.wedding.details.invitedSide="groom";draft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
+ draft.wedding.details.dressNote="Private dress note V19";draft.wedding.details.showTimeline=true;draft.wedding.details.timeline=[{time:"09:00",label:"Private timeline V19"}];
  draft.wedding.details.gift={enabled:true,bank:"Ngân hàng kiểm thử",accountName:"Tài khoản riêng ảo",accountNumber:"123456789",qrPhoto:null};
  assert.equal((await post("/api/studio/"+slug+"/save",{revision:2,draft},ownerCookie)).status,200);
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:3},ownerCookie)).status,200);
@@ -40,7 +41,8 @@ try{
  assert.equal((await post(api+"settings",settings(true,true,0,4),ownerCookie)).status,409);
  assert.equal((await post(api+"settings",settings(false,false,1,3),ownerCookie)).status,409);
  const html=await (await get(publicUrl+"?guest="+guestId+"&view=lite")).text();
- assert.match(html,/Một ngày để nhớ/i);assert.match(html,/Gửi ảnh kỷ niệm/);assert.ok(!html.includes("Khách riêng bí mật V19"));assert.ok(!html.includes("Tài khoản riêng ảo"));assert.ok(!html.includes("123456789"));assert.ok(!html.includes("Xác nhận tham dự"));assert.ok(!html.includes("Mừng cưới"));
+ assert.match(html,/Một ngày để nhớ/i);assert.match(html,/Gửi ảnh kỷ niệm/);assert.ok(!html.includes("Khách riêng bí mật V19"));assert.ok(!html.includes("Tài khoản riêng ảo"));assert.ok(!html.includes("123456789"));assert.ok(!html.includes("Xác nhận tham dự"));assert.ok(!html.includes("Mừng cưới"));assert.doesNotMatch(html,/Private dress note V19|Private timeline V19/);
+ const memoryOwner=sqlite.prepare("SELECT owner_id FROM invitations WHERE slug=?").get(slug).owner_id;sqlite.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(memoryOwner);const disabledHtml=await (await get(publicUrl)).text();assert.match(disabledHtml,/Một ngày để nhớ/i);assert.doesNotMatch(disabledHtml,/Tài khoản riêng ảo|123456789|Gửi ảnh kỷ niệm/);sqlite.prepare("UPDATE creators SET enabled=1 WHERE id=?").run(memoryOwner);
  assert.equal((await post("/api/rsvp/"+slug,rsvp)).status,409);
  assert.equal((await post("/api/rsvp/"+slug,{...rsvp,guestId})).status,409);
  assert.equal((await upload(slug,{},jpeg,{...env,MEDIA_ENABLED:"0"})).status,503);

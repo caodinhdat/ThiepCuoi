@@ -27,7 +27,7 @@ function PortfolioCard({project:p,onSaved}:{project:PortfolioProject;onSaved:(p:
  }
  const validBrand=parsePortfolioBrand({revision:p.revision,publicBrand:brand})!==null;
  return <article className="portfolio-card">
-   <div className="portfolio-card-head"><div><span className={"status"+(p.published?" published":"")}>{p.published?"Đã xuất bản":"Bản nháp"}</span><h3>{p.groom} &amp; {p.bride}</h3><p>{formatDate(p.date)}</p></div><span className={"portfolio-status portfolio-"+p.status}>{portfolioStatuses[p.status]}</span></div>
+   <div className="portfolio-card-head"><div><span className={"status"+(p.published?" published":"")}>{p.published?"Đã xuất bản":"Bản nháp"}</span><h3>{p.groom} &amp; {p.bride}</h3><p>Bản nháp: {formatDate(p.date)}</p>{p.published&&<small className="help">Link khách mở bản đã xuất bản gần nhất.</small>}</div><span className={"portfolio-status portfolio-"+p.status}>{portfolioStatuses[p.status]}</span></div>
    <div className="portfolio-actions"><Link to={path}>Chỉnh thiệp</Link><Link to={path+"/share"}>Xuất bản &amp; chia sẻ</Link>{p.published&&<button className="outline-button" type="button" onClick={()=>void copy()}>Sao chép link bàn giao</button>}</div>
    {fallback&&<label>Link công khai để sao chép<input value={fallback} readOnly onFocus={e=>e.target.select()}/></label>}
    {notice&&<p className="form-notice" role="status">{notice}</p>}{error&&<p role="alert" className="form-error">{error}</p>}

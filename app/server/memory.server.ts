@@ -6,11 +6,12 @@ import {activeOwner,ownerInvite} from "./repository.server";
 import {PAST_WEDDING_SQL,ACTIVE_MEMORY_SQL} from "./memory-policy.server";
 const key=(slug:string,id:string)=>"memories/"+slug+"/"+id+".jpg";
 const object=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
-export async function publicMemory(db:D1Database,slug:string,available:boolean):Promise<PublicMemory|null>{
- const setting=await db.prepare("SELECT m.allow_upload AS allowUpload FROM invitations i JOIN creators c ON c.id=i.owner_id JOIN invitation_memory m ON m.slug=i.slug WHERE i.slug=? AND c.enabled=1 AND m.enabled=1 AND "+PAST_WEDDING_SQL("i")).bind(slug).first<{allowUpload:number}>();
+export async function publicMemory(db:D1Database,slug:string,available:boolean):Promise<(PublicMemory&{mediaAvailable:boolean})|null>{
+ const setting=await db.prepare("SELECT m.allow_upload AS allowUpload,c.enabled AS ownerEnabled FROM invitations i JOIN creators c ON c.id=i.owner_id JOIN invitation_memory m ON m.slug=i.slug WHERE i.slug=? AND m.enabled=1 AND "+PAST_WEDDING_SQL("i")).bind(slug).first<{allowUpload:number;ownerEnabled:number}>();
  if(!setting)return null;
- const photos=available?(await db.prepare("SELECT id,width,height FROM memory_photos WHERE slug=? AND state='approved' ORDER BY created_at DESC,id LIMIT 12").bind(slug).all<PublicMemory["photos"][number]>()).results:[];
- return {active:true,allowUpload:available&&setting.allowUpload===1,photos};
+ const canMedia=available&&setting.ownerEnabled===1;
+ const photos=canMedia?(await db.prepare("SELECT id,width,height FROM memory_photos WHERE slug=? AND state='approved' ORDER BY created_at DESC,id LIMIT 12").bind(slug).all<PublicMemory["photos"][number]>()).results:[];
+ return {active:true,mediaAvailable:canMedia,allowUpload:canMedia&&setting.allowUpload===1,photos};
 }
 export async function ownerMemory(db:D1Database,owner:string,slug:string,available:boolean):Promise<MemorySettings>{
  const s=await db.prepare("SELECT COALESCE(m.enabled,0) AS enabled,COALESCE(m.allow_upload,0) AS allowUpload,COALESCE(m.revision,0) AS revision,CASE WHEN "+PAST_WEDDING_SQL("i")+" THEN 1 ELSE 0 END AS eligible FROM invitations i LEFT JOIN invitation_memory m ON m.slug=i.slug WHERE i.slug=? AND i.owner_id=?").bind(slug,owner).first<{enabled:number;allowUpload:number;revision:number;eligible:number}>();
