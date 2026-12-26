@@ -1,0 +1,11 @@
+# V22 — Xem trước và căn ảnh trên điện thoại
+## Phạm vi nghiệm thu
+- Chủ thiệp đã đăng nhập, vào Quản lý ảnh riêng (chỉ khi kho ảnh bật) và xác nhận có quyền chia sẻ. Mở JPEG/PNG/WebP ≤8 MB, ảnh có tối đa 40 triệu điểm ảnh; không gửi file khi chỉ chọn hoặc đổi khung. Không gọi dịch vụ bên ngoài.
+- Canvas xem trước cùng phép biến đổi với bản nén: giữ nguyên (mặc định, dành cho QR), dọc 2:3, ngang 4:3, vuông 1:1; phóng 100–200%, căn trái/phải/trên/dưới trong giới hạn ảnh, đặt lại vị trí. Các lựa chọn có nhãn, radio và slider bàn phím, nút hủy và nút xác nhận tải lên riêng biệt. Gợi ý khung theo mẫu thiệp. Ảnh bìa thật vẫn theo khung CSS mẫu (có thể bị che một phần); kiểm tra thiệp sau lưu.
+- Hủy hoặc bỏ đồng ý giải phóng bitmap, không upload; chọn file mới thay bộ xem trước. Chỉ gửi JPEG đã dựng lại (≤300 KB, tối đa 1600px) sau khi xác nhận. Không lưu ảnh gốc, EXIF, hoặc lưu tọa độ cắt ở backend. Crop tạo ảnh đã cắt, muốn đổi phải tải lại ảnh gốc. JPEG vẫn qua xác thực quyền, quota, metadata và kích thước ở API hiện hữu. Giữ nguyên chế độ QR và phép đọc QR trước khi chọn vào thiệp; không xác thực tài khoản ngân hàng. Không thay đổi ảnh đóng góp V19.
+- Album thêm nút đưa ảnh lên/xuống, nhãn theo vị trí, nút đủ lớn trên điện thoại. Không thay migration, schema, giới hạn, dữ liệu demo hay bật media cloud.
+## Kiểm thử và handoff
+- Baseline 8607277, branch feature/v22; chưa push/deploy.
+- Kiểm tra hình học crop, giới hạn file, vòng nén chất lượng/kích thước, đóng bitmap/canvas, DOM xác nhận quyền + xem trước + upload rõ ràng, regression media/QR: 16/16 tests pass (5 files). Typecheck/build và Compiled Worker + Workerd/D1/R2 regression local: pass.
+- Thêm kịch bản Chromium tests/v22-pilot.spec.ts: mobile, chưa upload trước confirm, ảnh đã cắt đúng kích thước, đọc QR không cắt và lưu nháp; truy cập ảnh private từ trình duyệt khách bị từ chối, chỉ công khai ảnh đúng snapshot đã xuất bản. Root tích hợp file vào testMatch CI. Local Chromium chưa có binary (wrapper /usr/bin/chromium không trỏ đến binary thực); chỉ list kịch bản, CI sẽ chạy.
+- Chưa kiểm tra Safari/iOS/Android thiết bị thật hoặc HEIC (cần chuyển JPEG). Chưa kiểm tra trên Cloudflare thật; backend vẫn khóa nếu thiếu R2.

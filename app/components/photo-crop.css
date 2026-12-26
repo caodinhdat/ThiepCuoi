@@ -1,0 +1,19 @@
+.photo-crop-editor{border:1px solid #decbb9;border-radius:12px;background:#fffdf9;padding:12px;margin-top:14px;min-width:0}
+.photo-crop-editor .section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.photo-crop-editor h3{font-size:1.1rem;margin:0;color:#652d36}
+.photo-crop-editor .section-heading .reset{min-height:44px;flex-shrink:0;font-size:.95rem}
+.photo-crop-editor .crop-stage{display:grid;place-items:center;min-height:104px;padding:8px;background:#e8dcd4;border-radius:8px;overflow:hidden}
+.photo-crop-editor canvas{display:block;width:auto;height:auto;max-width:100%;max-height:320px;border:1px solid #bfab9e;box-shadow:0 3px 12px #321c1722}
+.photo-crop-editor canvas[hidden]{display:none}
+.photo-crop-editor .crop-format{min-width:0;border:0;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.photo-crop-editor .crop-format legend{font-weight:bold;margin-bottom:5px;color:#652d36}
+.photo-crop-editor .crop-option{display:flex;align-items:center;min-height:48px;gap:8px;padding:7px;border:1px solid #decbb9;border-radius:8px;cursor:pointer;font-size:.9rem}
+.photo-crop-editor .crop-option.selected{background:#f6e6e2;border-color:#852a38}
+.photo-crop-editor .crop-option input[type=radio]{width:18px;height:18px;flex-shrink:0;accent-color:#852a38}
+.photo-crop-editor .crop-option:focus-within{outline:2px solid #852a38;outline-offset:1px}
+.photo-crop-editor .crop-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin:10px 0;color:#652d36;font-size:.95rem}
+.photo-crop-editor .crop-range input[type=range]{grid-column:1/-1;width:100%;min-height:44px;margin:0;accent-color:#852a38;padding:0;border:0;background:transparent}
+.photo-crop-editor .crop-range .crop-value{color:#67534a}
+.photo-crop-editor .primary-button{width:100%;min-height:48px;margin:8px 0 0}
+
+@media(max-width:480px){.album-sort>div{flex-wrap:wrap}.album-sort>div img{flex-shrink:0}.album-sort>div span{flex-basis:calc(100% - 80px)}.album-sort .outline-button,.album-sort .reset{min-height:44px}}

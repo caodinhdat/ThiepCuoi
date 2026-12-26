@@ -1,14 +1,31 @@
 import {MEDIA_MAX_BYTES,MEDIA_MAX_DIM} from "./media";
-export async function compressPhoto(file:File):Promise<Blob>{
+import {originalCrop,paintCrop,type PhotoCrop} from "./image-crop";
+export function validatePhotoFile(file:File){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024||!file.size)throw Error("Chọn JPEG, PNG hoặc WebP tối đa 8 MB.");
- const image=await createImageBitmap(file);
+}
+export async function decodePhoto(file:File):Promise<ImageBitmap>{
+ validatePhotoFile(file);
+ if(typeof createImageBitmap!=="function")throw Error("Trình duyệt chưa hỗ trợ chỉnh ảnh. Hãy thử Chrome hoặc Safari mới.");
+ let image:ImageBitmap;
+ try{image=await createImageBitmap(file)}catch{throw Error("Không đọc được ảnh. Hãy chọn một ảnh JPEG, PNG hoặc WebP khác.")}
+ if(!image.width||!image.height||image.width*image.height>40_000_000){image.close();throw Error("Ảnh có độ phân giải quá lớn hoặc không hợp lệ.")}
+ return image;
+}
+/** Re-encode from the local bitmap; the raw file, EXIF and crop settings never leave the device. */
+export async function compressBitmap(image:ImageBitmap,crop:PhotoCrop=originalCrop):Promise<Blob>{
+ const canvas=document.createElement("canvas");
  try{
-  if(image.width*image.height>40_000_000)throw Error("Ảnh có độ phân giải quá lớn.");
-  const canvas=document.createElement("canvas");const ctx=canvas.getContext("2d");if(!ctx)throw Error("Trình duyệt không hỗ trợ nén ảnh.");
   for(const dim of [MEDIA_MAX_DIM,1200,900,640]){
-   const scale=Math.min(dim/Math.max(image.width,image.height),1);canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   for(const quality of [.84,.68,.50]){const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));if(blob&&blob.size<=MEDIA_MAX_BYTES)return blob}
+   paintCrop(canvas,image,crop,dim);
+   for(const quality of [.84,.68,.50]){
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+    if(blob?.type==="image/jpeg"&&blob.size>0&&blob.size<=MEDIA_MAX_BYTES)return blob;
+   }
   }
   throw Error("Không thể nén ảnh dưới 300 KB. Vui lòng chọn ảnh khác.");
- }finally{image.close()}
+ }finally{canvas.width=0;canvas.height=0}
+}
+export async function compressPhoto(file:File):Promise<Blob>{
+ const image=await decodePhoto(file);
+ try{return await compressBitmap(image)}finally{image.close()}
 }
