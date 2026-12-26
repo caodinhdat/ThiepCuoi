@@ -33,7 +33,9 @@ describe("V22 photo consent and explicit local crop",()=>{
   fireEvent.click(screen.getByRole("button",{name:"Dùng ảnh này & tải lên"}));
   await waitFor(()=>expect(screen.getByText(/Đã tải ảnh/)).toBeDefined());
   expect(imageClient.compressBitmap).toHaveBeenCalledWith(bitmap,{format:"portrait",x:100,y:50,zoom:100});
-  expect(clientApi.uploadPhoto).toHaveBeenCalledTimes(1);expect(bitmap.close).toHaveBeenCalled();
+  expect(clientApi.uploadPhoto).toHaveBeenCalledTimes(1);
+  // The upload notice can commit before the unmounted crop editor runs its passive cleanup.
+  await waitFor(()=>expect(bitmap.close).toHaveBeenCalled());
  });
  it("cancel or withdraw consent discards local bitmap without upload",async()=>{
   mount();const consent=screen.getByLabelText("Tôi có quyền sử dụng và chia sẻ ảnh này.");fireEvent.click(consent);
