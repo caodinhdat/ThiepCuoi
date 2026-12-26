@@ -3,7 +3,7 @@ export type PlanId="free"|"couple"|"studio";
 export const PLAN_CATALOG={
  free:{name:"Dùng thử",price:0,unit:"không thu phí",capacity:1,description:"Khám phá và chỉnh thử trước khi quyết định.",features:["Xem toàn bộ mẫu thiệp","Chỉnh nội dung và xem trước","Không cần thanh toán"]},
  couple:{name:"Cặp đôi",price:149000,unit:"/ thiệp",capacity:1,description:"Một đám cưới, một thiệp mang dấu ấn riêng.",features:["Link thiệp và QR chia sẻ","Nhạc, album, lịch cưới","Khách mời, RSVP và lời chúc"]},
- studio:{name:"Studio",price:399000,unit:"/ tháng · nhóm 5 thiệp",capacity:5,description:"Dự kiến dành cho studio và nhà in có nhiều khách hàng.",features:["Tất cả tính năng Cặp đôi","Không gian quản lý nhiều thiệp","Dự kiến quản lý thương hiệu và nhân viên"]},
+ studio:{name:"Studio",price:399000,unit:"/ tháng · nhóm 5 thiệp",capacity:5,description:"Dự kiến dành cho studio và nhà in có nhiều khách hàng.",features:["Tất cả tính năng Cặp đôi","Không gian quản lý nhiều thiệp","Tiến độ bàn giao & ghi chú nội bộ (pilot)","Tên studio trên thiệp khách (pilot)"]},
 } as const;
 export const PLAN_IDS=["free","couple","studio"] as const;
 export type PlanChoice={plan:PlanId;quantity:number};

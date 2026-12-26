@@ -8,7 +8,7 @@ import {getTurnstile} from "./RsvpForm";
 import {Wishbook} from "./Wishbook";
 import type {PublicWish} from "../lib/lifecycle";
 
-function MemoryUpload({slug,local,sitekey}:{slug:string;local:boolean;sitekey?:string}){
+function MemoryUpload({slug,local,sitekey}:{slug:string;local:boolean;sitekey?:string;studioBrand?:string|null}){
  const [open,setOpen]=useState(false),[consent,setConsent]=useState(false),[token,setToken]=useState(""),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  const box=useRef<HTMLDivElement>(null),widget=useRef<string|undefined>(undefined),input=useRef<HTMLInputElement>(null);
  useEffect(()=>{
@@ -41,7 +41,7 @@ function MemoryUpload({slug,local,sitekey}:{slug:string;local:boolean;sitekey?:s
   </form>}
  </section>
 }
-export function MemoryGuest({slug,wedding,template,memory,wishes,local,sitekey}:{slug:string;wedding:Wedding;template:Template;memory:PublicMemory;wishes:PublicWish[];local:boolean;sitekey?:string}){
+export function MemoryGuest({slug,wedding,template,memory,wishes,local,sitekey,studioBrand}:{slug:string;wedding:Wedding;template:Template;memory:PublicMemory;wishes:PublicWish[];local:boolean;sitekey?:string;studioBrand?:string|null}){
  const t=templates.find(x=>x.id===template)!,d=wedding.details,ownerPhotos=d?.showAlbum?d.photos:[],cover=d?.coverPhoto;
  return <article className={"memory-page "+template} style={{"--memory-accent":t.tones[0],"--memory-bg":t.tones[2]} as React.CSSProperties}>
   <header className="memory-hero"><p className="invite-overline">MỘT NGÀY ĐỂ NHỚ</p><span aria-hidden="true" className="memory-monogram">Hỷ</span><h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="memory-date">{formatDate(wedding.date)}</p><p>Cảm ơn bạn đã là một phần trong ngày vui của chúng mình.</p>{cover&&<img src={photoSrc(slug,cover)} alt="Ảnh kỷ niệm của cặp đôi" loading="lazy"/>}</header>
@@ -49,6 +49,6 @@ export function MemoryGuest({slug,wedding,template,memory,wishes,local,sitekey}:
   {memory.photos.length>0&&<section className="invite-section"><p className="invite-overline">QUÝ NHẤT LÀ KHOẢNH KHẮC</p><h2>Ảnh từ người thân & bạn bè</h2><div className="memory-gallery">{memory.photos.map((p,i)=><a key={p.id} href={memoryPhotoSrc(slug,p.id)} target="_blank" rel="noreferrer"><img src={memoryPhotoSrc(slug,p.id)} loading="lazy" width={p.width} height={p.height} alt={"Ảnh kỷ niệm "+(i+1)}/></a>)}</div></section>}
   <Wishbook wishes={wishes}/>
   {memory.allowUpload&&<MemoryUpload slug={slug} local={local} sitekey={sitekey}/>}
-  <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Cùng nhau, mãi về sau.</h2><small>Trang kỷ niệm · Hỷ Studio</small></footer>
+  <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Cùng nhau, mãi về sau.</h2>{studioBrand&&<p>Thiết kế bởi <strong>{studioBrand}</strong></p>}<small>Trang kỷ niệm · Hỷ Studio</small></footer>
  </article>
 }

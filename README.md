@@ -68,3 +68,14 @@ Hỷ Check kiểm tra nội dung, cảnh báo dữ liệu mẫu, thẻ chia sẻ
 
 ## V16
 Bản thiệp dễ đọc cho khách lớn tuổi hoặc mạng yếu, mở trực tiếp qua `/demo?template=do-son&view=lite` hoặc nút "Xem thông tin tiệc" trên thiệp đã xuất bản. Thời gian, địa điểm, chỉ đường (nếu chủ thiệp bật), số liên hệ công khai tuỳ chọn và tải ảnh tóm tắt/bản chữ xem offline; không có album/nhạc/hiệu ứng mở thiệp, không yêu cầu đăng nhập. [Chi tiết](tasks/016-lite-invitation.md).
+
+## V17
+Ghép thiệp hai nhà và gửi link duyệt nội dung theo phiên bản. [Chi tiết](tasks/017-family-review.md).
+
+## V18
+Dự trù mâm cỗ, ghi RSVP trực tiếp, thông báo cập nhật lịch và nội dung nhắc khách. [Chi tiết](tasks/018-meal-planning-updates.md).
+
+## V19
+Trang kỷ niệm và album khách đóng góp, chủ thiệp duyệt. R2 và Turnstile là điều kiện bật tải ảnh. [Chi tiết](tasks/019-memory-album.md).
+## V20
+Quyền Studio nâng cao hoặc admin có Dự án khách hàng, tìm theo tên, lọc tiến độ, ghi chú riêng tư và công khai tên studio riêng trên thiệp đã xuất bản. Người dùng tự bàn giao; chưa có thanh toán hay quyền nhân viên. Migration 0013; [chi tiết](tasks/020-studio-portfolio.md).

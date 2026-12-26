@@ -7,7 +7,7 @@ import {makeGuestSummaryPng,summaryText,safeGuestText} from "../lib/guest-lite";
 export function LiteViewLink({href}:{href:string}){
  return <div className="guest-lite-toggle"><a href={href}>Xem thông tin tiệc <span>Chữ lớn, tải nhanh</span></a></div>;
 }
-export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=false,rsvpForm,changedAt}:{wedding:Wedding;guestName?:string;fullHref:string;demo?:boolean;responded?:boolean;rsvpForm?:ReactNode;changedAt?:number|null}){
+export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=false,rsvpForm,changedAt,studioBrand}:{wedding:Wedding;guestName?:string;fullHref:string;demo?:boolean;responded?:boolean;rsvpForm?:ReactNode;changedAt?:number|null;studioBrand?:string|null}){
  const [showRsvp,setShowRsvp]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const phone=publicGuestContact(wedding.details);
  const text=summaryText(wedding);
@@ -53,6 +53,6 @@ export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=
    </section>}
    <a href={fullHref} className="guest-lite-action">Xem thiệp đầy đủ</a>
   </div>
-  <footer className="guest-lite-footer">Hẹn gặp bạn trong ngày vui.</footer>
+  <footer className="guest-lite-footer">Hẹn gặp bạn trong ngày vui.{studioBrand&&<p>Thiết kế bởi <strong>{studioBrand}</strong></p>}</footer>
  </main>;
 }

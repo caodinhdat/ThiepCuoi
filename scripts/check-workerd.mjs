@@ -12,7 +12,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
  d1Databases:{DB:"thiepcuoi-integration"},r2Buckets:{PHOTOS:"thiepcuoi-r2-test"},
  // Integration fixture performs dozens of writes from one local IP in a single minute.
  // This larger fixture-only write limit preserves native login 429 test and does not alter deployment limits.
- ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(110,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
+ ratelimits:{READ_LIMIT:limits(200,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(200,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(300,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
 }));
 try{
  const db=await mf.getD1Database("DB");
@@ -32,6 +32,7 @@ try{
  const familySql=readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8");await db.batch(familySql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const mealSql=readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8");await db.batch(mealSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const memorySql=readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8");const memoryTrigger=memorySql.indexOf("CREATE TRIGGER");await db.batch([...memorySql.slice(0,memoryTrigger).split(";"),memorySql.slice(memoryTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const portfolioSql=readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8");await db.batch(portfolioSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -234,7 +235,22 @@ try{
  assert.equal((await post(mealApi+"publish",{revision:3})).status,200);
  const changedHtml=await (await mf.dispatchFetch(origin+"/i/"+extraSlug)).text();assert.match(changedHtml,/Lịch cưới đã được cập nhật/);assert.match(changedHtml,/Thôn cập nhật V18/);assert.ok(!changedHtml.includes(oldDraft.wedding.ceremonies[0].address));assert.ok(!changedHtml.includes("Khách điện thoại V18"));
  const personalChanged=await (await mf.dispatchFetch(origin+"/i/"+extraSlug+"?guest="+phoneId)).text();assert.match(personalChanged,/Lịch cưới đã được cập nhật/);assert.match(personalChanged,/Đã ghi nhận phản hồi/);assert.ok(!personalChanged.includes("Nhóm riêng V18"));
+ // V20: Studio entitlement, private client work, explicit public credit and expiry.
+ assert.equal((await get("/studio/portfolio")).status,403);
+ await db.prepare("UPDATE creators SET paid_plan='studio',paid_until=? WHERE id=?").bind(Date.now()+3600000,owner).run();
+ const portfolioPage=await get("/studio/portfolio");assert.equal(portfolioPage.status,200);assert.match(await portfolioPage.text(),/Dự án khách hàng/);
+ const wf="/api/portfolio/"+slug+"/workflow",credit="/api/portfolio/"+slug+"/brand",privateNote="Ghi chú nội bộ V20",publicBrand="Mây Wedding V20";
+ assert.equal((await post(wf,{revision:0,status:"reviewing",privateNote})).status,200);
+ assert.equal((await post(credit,{revision:1,publicBrand})).status,409);
+ assert.equal((await post("/api/studio/"+slug+"/publish",{revision:15})).status,200);
+ assert.equal((await post(credit,{revision:1,publicBrand})).status,200);
+ const credited=await mf.dispatchFetch(origin+"/i/"+slug);assert.equal(credited.status,200);const creditHtml=await credited.text();assert.ok(creditHtml.includes(publicBrand));assert.ok(!creditHtml.includes(privateNote));
+ assert.equal((await post(wf,{revision:1,status:"delivered",privateNote})).status,409);
+ const ownPortfolio=await get("/studio/portfolio");assert.ok((await ownPortfolio.text()).includes(privateNote));
+ await db.prepare("UPDATE creators SET paid_until=0 WHERE id=?").bind(owner).run();
+ assert.equal((await get("/studio/portfolio")).status,403);assert.equal((await post(wf,{revision:2,status:"delivered",privateNote})).status,403);
+ const expired=await mf.dispatchFetch(origin+"/i/"+slug);assert.equal(expired.status,200);assert.ok(!(await expired.text()).includes(publicBrand));
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, V18 direct RSVP + meal counts + public schedule change, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, Studio portfolio and public credit, and local login 429.");
 }finally{await mf.dispose()}

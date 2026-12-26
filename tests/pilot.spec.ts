@@ -179,4 +179,32 @@ test("V19 owner activates same-link keepsake and moderates mobile guest photo",a
   await page.getByRole("button",{name:"Ẩn ảnh",exact:true}).click();await expect(page.getByText("Đã ẩn ảnh, chỉ bạn có thể xem.")).toBeVisible();
   await guest.reload();await expect(guest.getByRole("img",{name:"Ảnh kỷ niệm 1"})).toHaveCount(0);
  }finally{await context.close()}
+test("V20 studio portfolio mobile workspace and explicit safe brand publication",async({page,browser})=>{
+ const baseURL="http://127.0.0.1:8173";
+ await page.setViewportSize({width:360,height:800});await page.goto("/studio");
+ await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ const adminContext=await browser.newContext({baseURL}),admin=await adminContext.newPage();await admin.goto("/studio");
+ await admin.getByLabel("Mã truy cập").fill("b".repeat(43));await admin.getByRole("button",{name:"Đăng nhập"}).click();
+ await admin.getByRole("link",{name:"⚙ Cấu hình"}).click();
+ const row=admin.locator(".admin-account").filter({has:admin.getByRole("button",{name:"Lưu quyền gói"})});
+ await row.getByLabel("Gói thử nghiệm").selectOption("free");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Dùng thử",{exact:true})).toBeVisible();
+ await page.goto("/studio");await expect(page.getByRole("link",{name:"Dự án khách hàng"})).toHaveCount(0);expect((await page.goto("/studio/portfolio"))?.status()).toBe(403);
+ await row.getByLabel("Gói thử nghiệm").selectOption("studio");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Nâng cao · quyền thử nghiệm")).toBeVisible();
+ await page.goto("/studio");await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
+ await page.getByLabel("Chú rể").fill("Đặng Thiên Anh V20");await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ const slug=page.url().split("/").pop()!;const href="/i/"+slug;
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ await page.goto("/studio/portfolio");await expect(page.getByRole("heading",{name:"Dự án khách hàng"})).toBeVisible();
+ await page.getByLabel("Tìm cặp đôi").fill("dang thien anh v20");const card=page.locator(".portfolio-card");await expect(card).toHaveCount(1);
+ await card.getByText("Cập nhật tiến độ và ghi chú",{exact:true}).click();await card.getByLabel("Trạng thái bàn giao").selectOption("reviewing");await card.getByLabel("Ghi chú nội bộ").fill("Ghi chú kiểm thử riêng V20");
+ await card.getByRole("button",{name:"Lưu tiến độ"}).click();await expect(card.getByText("Đã lưu tiến độ riêng tư.")).toBeVisible();
+ await card.getByText("Thương hiệu trên thiệp khách",{exact:true}).click();await card.getByLabel("Tên studio công khai").fill("Mây Wedding V20");
+ await card.getByRole("button",{name:"Công khai tên studio"}).click();await expect(card.getByText("Đã hiển thị tên studio trên thiệp khách.")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ const guest=await browser.newContext({baseURL,viewport:{width:360,height:800}}),guestPage=await guest.newPage();
+ const res=await guestPage.goto(href);expect(res?.status()).toBe(200);await expect(guestPage.locator(".studio-brand-credit")).toContainText("Mây Wedding V20");expect(await res?.text()).not.toContain("Ghi chú kiểm thử riêng V20");
+ await page.reload();await page.getByLabel("Tìm cặp đôi").fill("dang thien anh v20");await expect(card.locator(".portfolio-status")).toContainText("Khách đang duyệt");
+ await row.getByLabel("Gói thử nghiệm").selectOption("free");await row.getByRole("button",{name:"Lưu quyền gói"}).click();await expect(row.getByText("Dùng thử",{exact:true})).toBeVisible();
+ expect((await page.reload())?.status()).toBe(403);expect((await guestPage.reload())?.status()).toBe(200);await expect(guestPage.locator(".studio-brand-credit")).toHaveCount(0);
+ await guest.close();await adminContext.close();
 });

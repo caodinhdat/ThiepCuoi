@@ -1,6 +1,8 @@
 import {copyFamilyDraft,validFamilySide,validReviewToken,parseReviewSubmission} from "../lib/family";
 import {familyPair,linkFamily,unlinkFamily,issueReview,revokeReview,readReview,submitReview,ownerReviews} from "./family.server";
 import {mealStats,recordPhoneResponse} from "./meal-plan.server";
+import {canManagePortfolio,parsePortfolioWorkflow,parsePortfolioBrand} from "../lib/studio-portfolio";
+import {studioPortfolioProject,savePortfolioWorkflow,publishPortfolioBrand} from "./studio-portfolio.server";
 import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance, validChildren } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
@@ -24,7 +26,8 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
   const review=/^\/api\/review\/(read|submit)$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|guest-phone-rsvp|meal-plan|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
-  if(!guest&&!review&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
+  const portfolio=/^\/api\/portfolio\/([A-Za-z0-9_-]{22})\/(workflow|brand)$/.exec(path);
+  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -53,6 +56,14 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
   const b=asObject(await readJson(req));
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
+  if(portfolio){
+   if(!canManagePortfolio(await readViewer(db,owner)))return fail(403,"Cần quyền gói Studio đang hoạt động.");
+   const current=await studioPortfolioProject(db,owner,portfolio[1]);if(!current)return fail(404,"Không tìm thấy dự án.");
+   const change=portfolio[2]==="workflow"?parsePortfolioWorkflow(b):parsePortfolioBrand(b);if(!change)return fail(400,"Thông tin dự án không hợp lệ.");
+   const result="status" in change?await savePortfolioWorkflow(db,owner,portfolio[1],change):await publishPortfolioBrand(db,owner,portfolio[1],change);
+   if(!result)return fail(409,"Thiệp chưa xuất bản, trạng thái đã thay đổi hoặc quyền gói hết hạn. Kiểm tra và tải lại.");
+   const project=await studioPortfolioProject(db,owner,portfolio[1]);return project?json({project}):fail(403,"Quyền gói đã thay đổi.");
+  }
   if(path.startsWith("/api/admin/")){
    if((await readViewer(db,owner)).kind!=="admin")return fail(403,"Chỉ quản trị hệ thống được phép.");
    if(path==="/api/admin/settings-save"){const next=parseSettingsSave(b);if(!next)return fail(400,"Cấu hình không hợp lệ.");return await saveProductSettings(db,owner,next)?json({settings:await productSettings(db)}):fail(409,"Cấu hình đã thay đổi. Tải lại.");}
