@@ -79,3 +79,17 @@ Dự trù mâm cỗ, ghi RSVP trực tiếp, thông báo cập nhật lịch và
 Trang kỷ niệm và album khách đóng góp, chủ thiệp duyệt. R2 và Turnstile là điều kiện bật tải ảnh. [Chi tiết](tasks/019-memory-album.md).
 ## V20
 Quyền Studio nâng cao hoặc admin có Dự án khách hàng, tìm theo tên, lọc tiến độ, ghi chú riêng tư và công khai tên studio riêng trên thiệp đã xuất bản. Người dùng tự bàn giao; chưa có thanh toán hay quyền nhân viên. Migration 0013; [chi tiết](tasks/020-studio-portfolio.md).
+
+## V21–V27 — Hoàn thiện độc lập cloud
+- V21: phiên đăng nhập có thể thu hồi (thiết bị hiện tại/tất cả), 10 phiên/tài khoản, audit thay đổi quyền gói; migration 0014. [Chi tiết](tasks/021-revocable-sessions-audit.md).
+- V22: xem trước, căn vị trí, tỷ lệ và crop ảnh cục bộ trước upload JPEG; mã QR có lựa chọn giữ nguyên. [Chi tiết](tasks/022-photo-crop-ux.md).
+- V23: tạo/hủy yêu cầu gói, quản trị duyệt/từ chối mô phỏng, giá snapshot từ server. Không thu tiền, không tự cấp quyền; migration 0015. [Chi tiết](tasks/023-pilot-orders.md).
+- V24: lưu trữ/khôi phục về bản nháp, xuất JSON nội dung riêng tư, yêu cầu/hủy xóa tài khoản, admin xem hàng đợi xác minh; migration 0016. Chưa tự xóa vĩnh viễn hoặc hết hạn theo thời gian. [Chi tiết](tasks/024-owner-data.md).
+- V25: cộng tác viên đích, lời mời dùng một lần, thời hạn, quyền xem hoặc sửa đúng ba trường; owner giữ quyền publish, media, khách, billing. Lưu trữ tự thu hồi. Migration 0017 phụ thuộc 0016. [Chi tiết](tasks/025-studio-collaboration.md).
+- V26: admin cấu hình tên, mô tả và nhóm mẫu; tìm không dấu, lọc; giữ nguyên renderer, ID và snapshot đã xuất bản. Migration 0018. [Chi tiết](tasks/026-template-metadata.md).
+- V27: admin xem tổng hợp hạn mức nội bộ, không xem danh tính/thiệp riêng, chuẩn bị R2 staging opt-in; local/CI chạy toàn bộ migration theo thứ tự. [Chi tiết](tasks/027-operations-staging-media.md).
+
+Dùng Node 24 và chạy `npm run verify:local` để kiểm tra chính trước triển khai; kiểm thêm browser `npx playwright install chromium` rồi `npm run test:e2e:pilot`. Checklist release: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md). Tính năng đã test local không đồng nghĩa có backend cloud; vẫn giữ public demo khóa. Hiện có migrations 0001–0018.
+
+## V28
+Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồng đất, Xanh ô-liu, Xanh khói, Vàng champagne. Preview tức thì, giữ nguyên ảnh bìa/bố cục và dữ liệu, draft/published snapshot độc lập. Không nhập code CSS hoặc URL tùy ý. [Chi tiết](tasks/028-paper-palette.md).

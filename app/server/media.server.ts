@@ -20,7 +20,7 @@ export async function handleUpload(req:Request,env:PilotEnv,slug:string){
  try{
   if(!mediaReady(req,env))return fail(503,"Album ảnh chưa được bật.");if(req.method!=="POST")return fail(405,"Phương thức không hỗ trợ.");if(!sameOrigin(req))return fail(403,"Nguồn không hợp lệ.");
   const ip=clientIp(req,env),db=env.DB!;await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");await checkLimit(env.MEDIA_LIMIT,"ip:"+ip);
-  const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập.");await checkLimit(env.MEDIA_LIMIT,"owner:"+owner);if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập.");
+  const owner=await sessionOwner(req,env,id=>checkLimit(env.MEDIA_LIMIT,"owner:"+id));if(!owner)return fail(401,"Vui lòng đăng nhập.");if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập.");
   // Validate ownership before consuming the input stream.
   if(!await db.prepare("SELECT slug FROM invitations WHERE slug=? AND owner_id=? AND archived_at IS NULL").bind(slug,owner).first())return fail(404,"Không tìm thấy thiệp.");
   const {bytes,dims}=await readJpeg(req),id=randomToken(16),now=Date.now(),day=new Date(now).toISOString().slice(0,10);

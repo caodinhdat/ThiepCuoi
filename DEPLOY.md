@@ -30,3 +30,6 @@ Backend và staging config builder đã chuẩn bị, migration 0005 cần apply
 
 ## V11
 Migration 0006 trước backend staging mới. Nghiệm thu public wish consent/hide, RSVP tổng và pagination, correction revision; cover/QR chỉ visible đúng snapshot và gift enabled. V10 staging giữ MEDIA_ENABLED=0 khi chưa có quyền và giới hạn chi phí R2. Sites V11 tiếp tục demo browser-local riêng tư, không dùng dữ liệu thật hay QR thanh toán thật.
+
+## V21–V27
+Migrations 0001–0018; xem pending trước khi áp dụng đúng staging DB. Session cũ sẽ hết hiệu lực sau V21; người dùng đăng nhập lại. R2 staging chỉ opt-in sau kiểm chứng Access, bucket riêng tư và đồng ý ngân sách; script sinh config không tạo tài nguyên. Không deploy public backend. Checklist tích hợp, backup/rollback, kiểm thử thiết bị thật và điều kiện phát hành: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md).

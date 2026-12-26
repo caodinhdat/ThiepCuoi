@@ -1,6 +1,7 @@
 // Workerd + Miniflare local D1 and native rate-limit emulation; no network service, no cloud account.
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 import {readFileSync,readdirSync} from "node:fs";
+import {migrateD1} from "./migrations.mjs";
 import {createHash,randomBytes} from "node:crypto";
 import assert from "node:assert/strict";
 const code=randomBytes(32).toString("base64url"),owner=randomBytes(16).toString("base64url");
@@ -16,30 +17,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
 }));
 try{
  const db=await mf.getD1Database("DB");
- // SQL exec requires one complete statement per line; apply migration using D1 batch on parsed individual statements.
- const sql=readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8");
- const prefix=sql.slice(0,sql.indexOf("CREATE TRIGGER"));
- const trigger=sql.slice(sql.indexOf("CREATE TRIGGER")).trim();
- await db.batch([...prefix.split(";").map(x=>x.trim()).filter(Boolean),trigger].map(statement=>db.prepare(statement)));
- const guestSql=readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8");await db.batch(guestSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const mediaSql=readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8");const mediaPrefix=mediaSql.slice(0,mediaSql.indexOf("CREATE TRIGGER")),mediaTrigger=mediaSql.slice(mediaSql.indexOf("CREATE TRIGGER")).trim();await db.batch([...mediaPrefix.split(";").map(x=>x.trim()).filter(Boolean),mediaTrigger].map(x=>db.prepare(x)));
- const personalSql=readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(personalSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const oauthSql=readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(oauthSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const wishSql=readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(wishSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const planSql=readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8");await db.batch(planSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const accessSql=readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8");await db.batch(accessSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const templateSql=readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8");await db.batch(templateSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const familySql=readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8");await db.batch(familySql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const mealSql=readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8");await db.batch(mealSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const memorySql=readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8");const memoryTrigger=memorySql.indexOf("CREATE TRIGGER");await db.batch([...memorySql.slice(0,memoryTrigger).split(";"),memorySql.slice(memoryTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const portfolioSql=readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8");await db.batch(portfolioSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const securitySql=readFileSync(new URL("../migrations/0014_revocable_sessions_audit.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");
- const securityTriggers=securitySql.match(/^CREATE TRIGGER[\s\S]*?^END;/gm)??[];
- await db.batch([...securitySql.replace(/^CREATE TRIGGER[\s\S]*?^END;/gm,"").split(";"),...securityTriggers].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const orderSql=readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const orderTrigger=orderSql.indexOf("CREATE TRIGGER");await db.batch([...orderSql.slice(0,orderTrigger).split(";"),orderSql.slice(orderTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const metadataSql=readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(metadataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const ownerDataSql=readFileSync(new URL("../migrations/0016_owner_data.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(ownerDataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- const collaborationSql=readFileSync(new URL("../migrations/0017_studio_collaboration.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const collaborationTrigger=collaborationSql.indexOf("CREATE TRIGGER");await db.batch([...collaborationSql.slice(0,collaborationTrigger).split(";"),collaborationSql.slice(collaborationTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ await migrateD1(db);
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -51,13 +29,14 @@ try{
  const interest=await post("/api/studio/plan-save",{plan:"studio",quantity:6,revision:0});assert.equal(interest.status,200,await interest.clone().text());assert.equal((await interest.json()).choice.revision,1);
  assert.equal((await post("/api/studio/plan-save",{plan:"couple",quantity:1,revision:0})).status,409);
  assert.match(await (await get("/studio/billing")).text(),/Lựa chọn đã lưu: Studio/);
- assert.equal((await get("/admin/config")).status,403);
+ assert.equal((await get("/admin/config")).status,403);assert.equal((await get("/admin/operations")).status,403);
  const orderIntent={id:crypto.randomUUID(),plan:"studio",quantity:6,settingsRevision:1,confirmed:true};
  assert.equal((await post("/api/studio/order-request",orderIntent)).status,201);assert.equal((await post("/api/studio/order-request",orderIntent)).status,201);
  assert.match(await (await get("/studio/orders")).text(),/Chờ quản trị duyệt/);assert.equal((await get("/admin/orders")).status,403);
  const adminCode=randomBytes(32).toString("base64url"),adminId=randomBytes(16).toString("base64url"),userCookie=cookie;
  await db.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").bind(adminId,createHash("sha256").update(adminCode).digest("hex")).run();
  const adminLogin=await post("/api/auth/login",{code:adminCode});assert.equal(adminLogin.status,200);cookie=adminLogin.headers.get("set-cookie").split(";")[0];
+ const opsPage=await get("/admin/operations");assert.equal(opsPage.status,200,await opsPage.clone().text());assert.match(await opsPage.text(),/Vận hành &amp; hạn mức/);
  const adminPage=await get("/admin/config");assert.equal(adminPage.status,200,await adminPage.clone().text());assert.match(await adminPage.text(),/Cấu hình hệ thống/);
  assert.match(await (await get("/admin/orders")).text(),/Studio/);
  assert.equal((await post("/api/admin/order-resolve",{ownerId:owner,id:orderIntent.id,status:"approved",confirmed:true})).status,200);
@@ -290,7 +269,7 @@ try{
  assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,200);
  assert.equal((await post("/api/data/account/request",{revision:0,confirmed:true})).status,200);
  cookie=adminLogin.headers.get("set-cookie").split(";")[0];
- const queueHtml=await (await get("/admin/config")).text();assert.match(queueHtml,/Yêu cầu xóa tài khoản \(1\)/);assert.match(queueHtml,/Chờ xác minh/);
+ const queueHtml=await (await get("/admin/config")).text();assert.match(queueHtml.replaceAll("<!-- -->",""),/Yêu cầu xóa tài khoản \(1\)/);assert.match(queueHtml,/Chờ xác minh/);
  cookie=userCookie;assert.equal((await get("/admin/config")).status,403);
  assert.equal((await post("/api/data/account/cancel",{revision:1,confirmed:true})).status,200);
  assert.equal((await get("/studio/data")).status,200);
@@ -317,6 +296,17 @@ try{
  assert.equal((await db.prepare("SELECT json_extract(draft_json,'$.wedding.groom') AS groom,published_json FROM invitations WHERE slug=?").bind(collabSlug).first()).groom,"Nguyễn Native V25");
  cookie=collabOwnerCookie;assert.equal((await post(collabBase+"revoke",{revision:p.grantRevision})).status,200);
  cookie=other.headers.get("set-cookie").split(";")[0];assert.deepEqual((await (await post("/api/collaboration/list",{})).json()).projects,[]);
+ cookie=collabOwnerCookie;
+ // V24/V25 interaction: archive atomically invalidates a pending grant, so
+ // restore never reopens former access or reactivates an old claim token.
+ const grantRevision=(await db.prepare("SELECT revision FROM invitation_collaborations WHERE slug=?").bind(collabSlug).first()).revision;
+ const pendingGrant=await post(collabBase+"issue",{memberId:ownerB,role:"viewer",revision:grantRevision});assert.equal(pendingGrant.status,201);
+ const pendingToken=(await pendingGrant.json()).token;
+ const activeRevision=(await db.prepare("SELECT revision FROM invitations WHERE slug=?").bind(collabSlug).first()).revision;
+ const archiveCollab=await post("/api/data/"+collabSlug+"/archive",{revision:activeRevision,confirmed:true});assert.equal(archiveCollab.status,200,await archiveCollab.clone().text());
+ assert.equal((await db.prepare("SELECT state FROM invitation_collaborations WHERE slug=?").bind(collabSlug).first()).state,"revoked");
+ assert.equal((await post("/api/data/"+collabSlug+"/restore",{revision:activeRevision+1,confirmed:true})).status,200);
+ cookie=other.headers.get("set-cookie").split(";")[0];assert.equal((await post("/api/collaboration/accept",{token:pendingToken})).status,409);
  cookie=collabOwnerCookie;
  console.log("PASS V25 Workerd: targeted one-time claim, narrow draft write, no cross-tenant ownership/admin override, safe SSR and revoke.");
  // V21 session revocation and admin audit, all in local native D1.

@@ -52,8 +52,7 @@ export async function handleMemoryApi(req:Request,env:PilotEnv,slug:string,actio
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   if(action==="upload")return await upload(req,env,slug,verify);
   await checkLimit(env.WRITE_LIMIT,ip);
-  const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập.");
-  await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
+  const owner=await sessionOwner(req,env,id=>checkLimit(env.WRITE_LIMIT,"owner:"+id));if(!owner)return fail(401,"Vui lòng đăng nhập.");
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập.");
   const b=object(await readJson(req));
   const invitation=await ownerInvite(db,owner,slug);if(!invitation)return fail(404,"Không tìm thấy thiệp.");

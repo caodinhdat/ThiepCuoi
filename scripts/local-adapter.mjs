@@ -1,27 +1,10 @@
 // Node-only local fixture adapter: same SQL migration and Worker handler; not a substitute for Cloudflare D1/rate limiter testing.
 import {DatabaseSync} from "node:sqlite";
-import {readFileSync} from "node:fs";
+import {migrateSqlite} from "./migrations.mjs";
 import {createHash,randomBytes} from "node:crypto";
 export function localBindings({code=randomBytes(32).toString("base64url"),secret=randomBytes(32).toString("base64url"),limit=true,adminCode,adminPreview=false}={}){
  const sqlite=new DatabaseSync(":memory:");
- sqlite.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0014_revocable_sessions_audit.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0016_owner_data.sql",import.meta.url),"utf8"));
- sqlite.exec(readFileSync(new URL("../migrations/0017_studio_collaboration.sql",import.meta.url),"utf8"));
+ migrateSqlite(sqlite);
  const owner=randomBytes(16).toString("base64url");
  sqlite.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").run(owner,createHash("sha256").update(code).digest("hex"));
  if(adminPreview&&!adminCode)adminCode=randomBytes(32).toString("base64url");

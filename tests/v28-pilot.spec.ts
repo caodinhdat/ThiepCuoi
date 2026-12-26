@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+test("V28 palette previews immediately and published styling changes only after publish",async({page})=>{
+ const origin="http://127.0.0.1:8173";
+ await page.setViewportSize({width:360,height:800});await page.goto("/studio");
+ await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ const created=await page.request.post("/api/studio/create",{data:{},headers:{origin}});expect(created.status()).toBe(201);const {slug}=await created.json();
+ await page.goto("/studio/"+slug);
+ await page.getByRole("button",{name:"Tuỳ chọn",exact:true}).click();await page.getByRole("radio",{name:"Xanh khói"}).check();
+ await expect(page.locator(".invitation")).toHaveAttribute("data-paper-palette","blue");
+ await expect(page.locator(".invitation")).toHaveCSS("background-color","rgb(240, 245, 249)");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole("button",{name:"Lưu bản nháp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ const published=await page.request.get("/i/"+slug);expect(published.status()).toBe(200);expect(await published.text()).toContain('data-paper-palette="blue"');
+ await page.getByRole("radio",{name:"Hồng đất"}).check();
+ await page.getByRole("button",{name:"Lưu bản nháp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
+ expect(await (await page.request.get("/i/"+slug)).text()).toContain('data-paper-palette="blue"');
+ await page.getByRole("button",{name:"Xuất bản bản cập nhật",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ expect(await (await page.request.get("/i/"+slug)).text()).toContain('data-paper-palette="rose"');
+});

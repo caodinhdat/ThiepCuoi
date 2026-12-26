@@ -1,7 +1,8 @@
 // Compiled Worker + workerd + real local D1 + isolated provider stubs.
 // No requests to Google, Cloudflare cloud, or any other network.
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
-import {readFileSync,readdirSync} from "node:fs";
+import {readdirSync} from "node:fs";
+import {migrateD1} from "./migrations.mjs";
 import {randomBytes} from "node:crypto";
 import assert from "node:assert/strict";
 const origin="https://staging.example.test",host=new URL(origin).hostname;
@@ -35,12 +36,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({
 try{
  const db=await mf.getD1Database("DB","staging-auth-test");
  const stubWorker=await mf.getWorker("provider-stub");const providerRequests=async()=> (await (await stubWorker.fetch("http://stub/__count")).json()).count;
- for(const name of readdirSync("migrations").filter(n=>n.endsWith(".sql")).sort()){
-  const sql=readFileSync("migrations/"+name,"utf8").replace(/^--.*$/gm,"");
-  const triggers=sql.match(/^CREATE TRIGGER[\s\S]*?^END;/gm)??[];
-  const statements=[...sql.replace(/^CREATE TRIGGER[\s\S]*?^END;/gm,"").split(";"),...triggers];
-  await db.batch(statements.map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
- }
+ await migrateD1(db);
  const get=(p,cookie)=>mf.dispatchFetch(origin+p,{redirect:"manual",headers:cookie?{cookie}:{}});
  const post=(p,b,cookie)=>mf.dispatchFetch(origin+p,{method:"POST",redirect:"manual",headers:{origin,"content-type":"application/json",...(cookie?{cookie}:{})},body:JSON.stringify(b)});
  assert.match(await (await get("/studio")).text(),/Đăng nhập với Google/);

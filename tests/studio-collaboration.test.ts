@@ -112,11 +112,14 @@ describe("Studio collaboration",()=>{
   sql.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(b);
   expect((await accept(current.token)).status).toBe(401);
   sql.prepare("UPDATE creators SET enabled=1 WHERE id=?").run(b);
+  expect((await accept(current.token)).status).toBe(401); // V21 invalidates old sessions even after enable
+  memberCookie=(await makeSession(request("/"),env,b)).split(";")[0];
   expect((await accept(current.token)).status).toBe(200);
   const view=(await list()).projects[0];
   expect((await call(route(slug,"save"),{groom:"A",bride:"B",greeting:"Xin mời",draftRevision:view.draftRevision,grantRevision:view.grantRevision},memberCookie)).status).toBe(403);
   sql.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(a);expect(await list()).toEqual({projects:[]});
   sql.prepare("UPDATE creators SET enabled=1 WHERE id=?").run(a);
+  ownerCookie=(await makeSession(request("/"),env,a)).split(";")[0];
   plan(a,0);expect(await list()).toEqual({projects:[]});
   expect((await call(route(slug,"revoke"),{revision:view.grantRevision},wrongCookie)).status).toBe(404);
   expect((await call(route(slug,"revoke"),{revision:view.grantRevision},ownerCookie)).status).toBe(200);

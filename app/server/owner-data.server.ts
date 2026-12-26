@@ -15,8 +15,8 @@ export async function setArchived(db:D1Database,owner:string,slug:string,revisio
  const sql=archive
   ?"UPDATE invitations SET archived_at=?,published_json=NULL,previous_schedule_json=NULL,schedule_changed_at=NULL,revision=revision+1,updated_at=? WHERE slug=? AND owner_id=? AND revision=? AND archived_at IS NULL AND "+activeGuard
   :"UPDATE invitations SET archived_at=NULL,revision=revision+1,updated_at=? WHERE slug=? AND owner_id=? AND revision=? AND archived_at IS NOT NULL AND "+activeGuard;
- const result=await db.prepare(sql).bind(...(archive?[now]:[]),now,slug,owner,revision,owner).run();
- return result.meta.changes===1;
+ const result=await db.prepare(sql+" RETURNING slug").bind(...(archive?[now]:[]),now,slug,owner,revision,owner).first<{slug:string}>();
+ return result?.slug===slug;
 }
 export async function adminDeletionRequests(db:D1Database,actor:string):Promise<AdminDeletionRequest[]>{
  const {results}=await db.prepare("SELECT owner_id AS ownerId,revision,requested_at AS requestedAt FROM account_deletion_requests WHERE state='requested' AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1 AND role='admin') ORDER BY requested_at ASC,owner_id LIMIT 20").bind(actor).all<AdminDeletionRequest>();
@@ -54,8 +54,7 @@ export async function handleOwnerDataApi(req:Request,env:PilotEnv):Promise<Respo
   const ip=clientIp(req,env),db=env.DB!;
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");await checkLimit(env.WRITE_LIMIT,ip);
   const body=await readJson(req);
-  const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
-  await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
+  const owner=await sessionOwner(req,env,id=>checkLimit(env.WRITE_LIMIT,"owner:"+id));if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
   if(invite){
    const [,slug,action]=invite;
