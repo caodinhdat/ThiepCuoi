@@ -7,9 +7,10 @@ export const sectionKeys=["countdown","story","events","album","timeline","dress
 export type SectionKey=typeof sectionKeys[number];
 export const dressPalette=[["#f4efe5","Kem"],["#b58e71","Be"],["#783c49","Đỏ rượu"],["#536c5d","Xanh lá"],["#182c42","Xanh đậm"],["#33312f","Đen"]] as const;
 export type OpeningStyle="template"|"card"|"direct";
-export type WeddingDetails={groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails;contactEnabled?:boolean;contactPhone?:string};
-export const defaultDetails=():WeddingDetails=>({groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none",coverPhoto:null,gift:defaultGift(),contactEnabled:false,contactPhone:""});
-export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: [Ceremony, Ceremony]; details?: WeddingDetails };
+export type InvitedSide="both"|"groom"|"bride";
+export type WeddingDetails={invitedSide?:InvitedSide;groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails;contactEnabled?:boolean;contactPhone?:string};
+export const defaultDetails=():WeddingDetails=>({invitedSide:"both",groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none",coverPhoto:null,gift:defaultGift(),contactEnabled:false,contactPhone:""});
+export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: Ceremony[]; details?: WeddingDetails };
 export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec";
 export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [
   { id: "lua-son", name: "Lụa Son", description: "Hiện đại · Đỏ rượu & lụa kem", cover: "/art/modern/studio-portrait.webp", tones: ["#672938","#C39570","#FAF3E9"], modern:"ribbon", style:"Hiện đại" },
@@ -43,3 +44,7 @@ export function isTemplate(value: string | null): value is Template {
 
 export const isModern=(template:Template)=>!!templates.find(t=>t.id===template)?.modern;
 export function dayInVietnam(date:string){const d=new Date(date+"T12:00:00+07:00");return Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("vi-VN",{weekday:"long",timeZone:"Asia/Ho_Chi_Minh"}).format(d)}
+
+export function visibleCeremonies(w:Wedding){const side=w.details?.invitedSide;return side==="groom"?w.ceremonies.filter(c=>c.side==="Nhà trai"):side==="bride"?w.ceremonies.filter(c=>c.side==="Nhà gái"):w.ceremonies}
+// Derive guest display from the stored two-ceremony profile. Do not return other-side addresses to guest loaders.
+export function weddingForGuest(w:Wedding):Wedding{const ceremonies=visibleCeremonies(w);return {...w,ceremonies,date:w.details?.invitedSide&&w.details.invitedSide!=="both"?ceremonies[0]?.date??w.date:w.date}}

@@ -1,3 +1,4 @@
+import {weddingForGuest} from "../lib/wedding";
 import {TEMPLATE_ALLOWED_SQL} from "./template-policy.server";
 import {mediaReferences,publicDetails} from "../lib/invitation-media";
 import { type InvitationDraft, type StudioRecord, type GuestResponse, type PublicWish, type ResponsePage, RESPONSE_PAGE_SIZE, parseDraft } from "../lib/lifecycle";
@@ -31,7 +32,7 @@ export async function mutateInvite(db:D1Database,owner:string,slug:string,revisi
  return result.meta.changes===1
 }
 export async function publicInvite(db:D1Database,slug:string){
- const row=await db.prepare("SELECT published_json FROM invitations WHERE slug=? AND published_json IS NOT NULL").bind(slug).first<{published_json:string}>();const draft=row?parseDraft(JSON.parse(row.published_json)):null;return draft?{...draft,wedding:{...draft.wedding,details:publicDetails(draft.wedding.details)}}:null
+ const row=await db.prepare("SELECT published_json FROM invitations WHERE slug=? AND published_json IS NOT NULL").bind(slug).first<{published_json:string}>();const draft=row?parseDraft(JSON.parse(row.published_json)):null;return draft?{...draft,wedding:weddingForGuest({...draft.wedding,details:publicDetails(draft.wedding.details)})}:null
 }
 export async function responses(db:D1Database,owner:string,slug:string,page=1):Promise<ResponsePage>{
  const rows=await db.prepare("SELECT r.request_id AS requestId,r.name,r.attendance,r.guests,r.wish,r.created_at AS createdAt,r.wish_consent AS wishConsent,r.wish_approved AS wishApproved,r.revision,r.corrected_at AS correctedAt,r.original_attendance AS originalAttendance,r.original_guests AS originalGuests FROM responses r JOIN invitations i ON r.slug=i.slug WHERE r.slug=? AND i.owner_id=? ORDER BY r.created_at DESC,r.request_id LIMIT ? OFFSET ?").bind(slug,owner,RESPONSE_PAGE_SIZE+1,(page-1)*RESPONSE_PAGE_SIZE).all<Omit<GuestResponse,"wishConsent"|"wishApproved">&{wishConsent:number;wishApproved:number}>();
@@ -51,7 +52,7 @@ export async function correctResponse(db:D1Database,owner:string,slug:string,req
 }
 export async function personalInvite(db:D1Database,slug:string,id:string){
  const row=await db.prepare("SELECT i.published_json,g.name,EXISTS(SELECT 1 FROM responses r WHERE r.slug=i.slug AND r.guest_id=g.id) AS responded FROM invitations i JOIN invitation_guests g ON g.slug=i.slug WHERE i.slug=? AND g.id=? AND i.published_json IS NOT NULL").bind(slug,id).first<{published_json:string;name:string;responded:number}>();
- if(!row)return null;const draft=parseDraft(JSON.parse(row.published_json));return draft?{draft:{...draft,wedding:{...draft.wedding,details:publicDetails(draft.wedding.details)}},guestName:row.name,responded:row.responded===1}:null;
+ if(!row)return null;const draft=parseDraft(JSON.parse(row.published_json));return draft?{draft:{...draft,wedding:weddingForGuest({...draft.wedding,details:publicDetails(draft.wedding.details)})},guestName:row.name,responded:row.responded===1}:null;
 }
 export async function addResponse(db:D1Database,slug:string,r:{requestId:string;name:string;attendance:"yes"|"no";guests:number;wish:string;guestId?:string;wishConsent:boolean}){
  // The guest ID and published invitation must match within the same statement. Ignore submitted name for personal links.

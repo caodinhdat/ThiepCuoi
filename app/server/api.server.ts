@@ -1,3 +1,5 @@
+import {copyFamilyDraft,validFamilySide,validReviewToken,parseReviewSubmission} from "../lib/family";
+import {familyPair,linkFamily,unlinkFamily,issueReview,revokeReview,readReview,submitReview,ownerReviews} from "./family.server";
 import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
@@ -19,8 +21,9 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   if(!sameOrigin(req))return fail(403,"Nguồn yêu cầu không hợp lệ.");
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
-  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove)$/.exec(path);
-  if(!guest&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
+  const review=/^\/api\/review\/(read|submit)$/.exec(path);
+  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
+  if(!guest&&!review&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -37,6 +40,13 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    if(!await verify(req,env,b.turnstileToken,guest[1]))return fail(403,"Không xác minh được. Vui lòng thử lại.");
    const result=await addResponse(db,guest[1],r);
    return result==="ok"?json({ok:true}):result==="missing"?fail(404,"Không tìm thấy thiệp cá nhân."):result==="duplicate"?fail(409,"Đã có phản hồi cho khách này. Vui lòng liên hệ cặp đôi nếu cần thay đổi."):fail(409,"Thiệp đã đóng phản hồi hoặc đạt giới hạn.");
+  }
+  if(review){
+   const b=asObject(await readJson(req));if(!validReviewToken(b.token))return fail(404,"Link duyệt không khả dụng.");
+   const hash=await digest(b.token);await checkLimit(env.RSVP_LIMIT,"review:"+hash);
+   if(review[1]==="read"){const view=await readReview(db,hash);return view?json(view):fail(404,"Link duyệt đã hết hạn, bị thu hồi hoặc bản nháp đã thay đổi.")}
+   const input=parseReviewSubmission(b);if(!input)return fail(400,"Kiểm tra góp ý (tối đa 300 ký tự mỗi mục).");
+   return await submitReview(db,hash,input)?json({ok:true}):fail(409,"Link đã hết hiệu lực hoặc đã gửi phản hồi. Liên hệ chủ thiệp.");
   }
   const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
@@ -59,6 +69,23 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   }
   if(!edit||!validSlug(edit[1]))return fail(404,"Không tìm thấy.");
   const current=await ownerInvite(db,owner,edit[1]);if(!current)return fail(404,"Không tìm thấy.");
+  if(edit[2]==="family-get")return json({pair:await familyPair(db,owner,edit[1]),reviews:await ownerReviews(db,owner,edit[1])});
+  if(edit[2]==="family-link"||edit[2]==="family-unlink"){
+   if(!validSlug(b.groomSlug)||!validSlug(b.brideSlug)||b.groomSlug===b.brideSlug||![b.groomSlug,b.brideSlug].includes(edit[1]))return fail(400,"Chọn hai thiệp khác nhau.");
+   const linked=edit[2]==="family-link"?await linkFamily(db,owner,b.groomSlug,b.brideSlug):await unlinkFamily(db,owner,edit[1],b.groomSlug,b.brideSlug);
+   return linked?json({ok:true}):fail(409,"Thiệp không khả dụng hoặc liên kết đã thay đổi. Tải lại.");
+  }
+  if(edit[2]==="family-copy"){
+   if(!validFamilySide(b.side)||b.revision!==current.revision)return fail(409,"Bản nháp đã thay đổi. Tải lại.");
+   const draft=copyFamilyDraft(current.draft,b.side);if(!await canOwnerSelectTemplate(db,owner,draft.template))return fail(403,"Mẫu đã ẩn hoặc cần quyền gói nâng cao.");
+   const slug=await createInvite(db,owner,draft);return slug?json({slug},201):fail(409,"Giới hạn thiệp hoặc quyền mẫu đã thay đổi.");
+  }
+  if(edit[2]==="review-issue"||edit[2]==="review-revoke"){
+   if(!validFamilySide(b.side))return fail(400,"Chọn nhà trai hoặc nhà gái.");
+   if(edit[2]==="review-revoke")return await revokeReview(db,owner,edit[1],b.side)?json({ok:true}):fail(409,"Link đã thay đổi. Tải lại.");
+   if(b.revision!==current.revision)return fail(409,"Bản nháp đã thay đổi. Tải lại.");
+   const issued=await issueReview(db,owner,edit[1],b.side,current.revision);return issued?json(issued,201):fail(409,"Bản nháp đã thay đổi. Tải lại.");
+  }
   if(edit[2]==="media-list"||edit[2]==="media-remove"){
     if(!mediaReady(req,env))return fail(503,"Album ảnh chưa được bật.");
     if(edit[2]==="media-list")return json({assets:await listMedia(db,owner,edit[1])});

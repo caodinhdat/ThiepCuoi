@@ -142,4 +142,11 @@ test("V16 anonymous lite invitation preserves personal RSVP and offline summary"
  await guest.getByRole("link",{name:"Xem thiệp đầy đủ"}).click();expect(guest.url()).toBe(personal);
  await page.getByRole("button",{name:"Tải danh sách mới nhất"}).click();await expect(page.locator(".guest-list li").filter({hasText:"Khách riêng V16"})).toContainText("Tham dự · 1 người");
  await context.close();
+test("V17 family grouping, one-time review without sign-in on phone",async({page,browser})=>{
+ await page.setViewportSize({width:360,height:800});await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
+ await page.getByRole("link",{name:"Hai gia đình"}).click();await expect(page.getByRole("heading",{name:"Hai gia đình, một ngày vui"})).toBeVisible();
+ await page.getByText("Chưa có thiệp thứ hai?").click();await page.getByRole("button",{name:"Tạo bản nháp thứ hai"}).click();await expect(page).toHaveURL(/candidate=/);await page.getByRole("button",{name:"Ghép hai thiệp"}).click();await expect(page.getByRole("button",{name:"Bỏ ghép hai thiệp"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole("button",{name:"Tạo link duyệt"}).first().click();const url=await page.getByLabel("Link riêng (chỉ hiện lúc tạo)").inputValue();expect(url).toMatch(/\/review#[A-Za-z0-9_-]{43}$/);
+ const reviewer=await browser.newContext({viewport:{width:360,height:800}});const review=await reviewer.newPage();await review.goto(url);await expect(review.getByRole("heading",{name:"Minh Quân & Thanh Mai"})).toBeVisible();expect(await review.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await review.getByLabel("Ngày, giờ & địa điểm").fill("Chỉnh địa chỉ trước khi gửi");await review.getByRole("button",{name:"Gửi góp ý sửa"}).click();await expect(review.getByRole("heading",{name:"Cảm ơn gia đình!"})).toBeVisible();await page.getByRole("button",{name:"Tải lại phản hồi"}).click();await expect(page.getByText("Chỉnh địa chỉ trước khi gửi",{exact:false})).toBeVisible();await reviewer.close();
 });

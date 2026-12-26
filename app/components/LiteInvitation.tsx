@@ -1,5 +1,5 @@
 import {useState,type ReactNode} from "react";
-import {dayInVietnam,formatDate,type Wedding} from "../lib/wedding";
+import {dayInVietnam,formatDate,visibleCeremonies,type Wedding} from "../lib/wedding";
 import {publicGuestContact} from "../lib/guest-contact";
 import {makeGuestSummaryPng,summaryText,safeGuestText} from "../lib/guest-lite";
 
@@ -31,7 +31,7 @@ export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=
   </header>
   <div className="guest-lite-body">
    <h2>Thời gian và địa điểm</h2>
-   {wedding.ceremonies.map((c,i)=><section className="guest-lite-ceremony" key={i} aria-label={c.side}>
+   {visibleCeremonies(wedding).map((c,i)=><section className="guest-lite-ceremony" key={i} aria-label={c.side}>
     <h3>{c.side}</h3>
     <p className="guest-lite-time">{c.time}</p>
     <p className="guest-lite-day">{dayInVietnam(c.date)} · {formatDate(c.date)}</p>

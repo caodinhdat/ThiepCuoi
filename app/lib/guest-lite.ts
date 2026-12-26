@@ -1,5 +1,5 @@
 import type {InvitationDraft} from "./lifecycle";
-import {defaultDetails,formatDate,dayInVietnam,type Wedding} from "./wedding";
+import {defaultDetails,formatDate,dayInVietnam,weddingForGuest,visibleCeremonies,type Wedding} from "./wedding";
 import {publicGuestContact} from "./guest-contact";
 
 export function wantsLite(params:URLSearchParams){return params.getAll("view").length===1&&params.get("view")==="lite"}
@@ -8,8 +8,8 @@ export function wantsLite(params:URLSearchParams){return params.getAll("view").l
  * Keep the safe greeting and template for share metadata. The guest route still validates the slug first.
  */
 export function liteDraft(draft:InvitationDraft):InvitationDraft{
- const w=draft.wedding,phone=publicGuestContact(w.details);
- return {template:draft.template,rsvpEnabled:draft.rsvpEnabled,wedding:{bride:w.bride,groom:w.groom,date:w.date,greeting:w.greeting,story:"",ceremonies:w.ceremonies,details:{...defaultDetails(),showStory:false,showCountdown:false,showMaps:w.details?.showMaps===true,showAlbum:false,album:[],contactEnabled:!!phone,contactPhone:phone??""}}};
+ const w=weddingForGuest(draft.wedding),phone=publicGuestContact(w.details);
+ return {template:draft.template,rsvpEnabled:draft.rsvpEnabled,wedding:{bride:w.bride,groom:w.groom,date:w.date,greeting:w.greeting,story:"",ceremonies:w.ceremonies,details:{...defaultDetails(),showStory:false,showCountdown:false,showMaps:w.details?.showMaps===true,showAlbum:false,album:[],contactEnabled:!!phone,contactPhone:phone??"",invitedSide:w.details?.invitedSide??"both"}}};
 }
 
 export function guestViewPath(slug:string,guestId?:string,lite=false){
@@ -29,7 +29,7 @@ export function summaryRows(wedding:Wedding):SummaryRow[]{
   {value:wedding.groom+" & "+wedding.bride,bold:true,size:50,gap:20},
   {value:"Ngày cưới: "+formatDate(wedding.date),size:34,gap:30},
  ];
- for(const ceremony of wedding.ceremonies){
+ for(const ceremony of visibleCeremonies(wedding)){
   rows.push({value:ceremony.side,bold:true,size:40,gap:10},{value:ceremony.time+" · "+dayInVietnam(ceremony.date)+" · "+formatDate(ceremony.date),bold:true,size:36,gap:12},{value:ceremony.venue,size:36,gap:8},{value:ceremony.address,size:34,gap:32});
  }
  const phone=publicGuestContact(wedding.details);

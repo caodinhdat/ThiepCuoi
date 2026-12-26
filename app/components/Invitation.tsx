@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,isValidElement,cloneElement,type ReactElement,type ReactNode} from "react";
 import type { Wedding, Template, SectionKey } from "../lib/wedding";
-import { formatDate, templates, defaultDetails, dayInVietnam, isModern, dressPalette } from "../lib/wedding";
+import { formatDate, templates, defaultDetails, dayInVietnam, isModern, dressPalette, weddingForGuest } from "../lib/wedding";
 import {Countdown} from "./Countdown";
 import {Album} from "./Album";
 import {MusicButton,useMusicPlayer} from "./MusicPlayer";
@@ -19,7 +19,8 @@ function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;templ
  return <header className={`modern-hero modern-cover ${template}`}><p className="modern-eyebrow">LỄ CƯỚI CỦA CHÚNG MÌNH</p><div className="modern-hero-layout"><div className="modern-title-block"><p className="modern-kicker">Save the date</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><div className="hero-date"><span>{day||"—"}</span><div><strong>{dayInVietnam(wedding.date)||"Ngày cưới"}</strong><small>THÁNG {m||"—"} · {y||"—"}</small></div></div>{guest&&<p className="hero-guest">Thân mời {guest}</p>}</div><div className="modern-photo-frame">{src&&!failed?<img src={src} alt={custom&&slug?"Ảnh cưới của cặp đôi":"Ảnh minh hoạ cặp đôi"} width="900" height="1350" loading={opened?"eager":"lazy"} onError={()=>setFailed(true)}/>:<img src={t.cover} alt="Ảnh minh hoạ cặp đôi" width="900" height="1350"/>}<span aria-hidden="true" className="photo-monogram">Hỷ</span></div></div><p className="modern-caption">Một ngày để nhớ, một đời để thương.</p></header>
 }
 const navLabels:Record<SectionKey,string>={countdown:"Lịch",story:"Câu chuyện",events:"Địa điểm",album:"Album",timeline:"Lịch trình",dress:"Trang phục",rsvp:"Phản hồi"};
-export function Invitation({ wedding, template, embedded = false, guestForm, wishbook, published = false,slug,guestName,simulateOpening=false,demoMode=false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: ReactNode; wishbook?:ReactNode; published?:boolean;slug?:string;guestName?:string;simulateOpening?:boolean;demoMode?:boolean }) {
+export function Invitation({ wedding:sourceWedding, template, embedded = false, guestForm, wishbook, published = false,slug,guestName,simulateOpening=false,demoMode=false }: { wedding: Wedding; template: Template; embedded?: boolean; guestForm?: ReactNode; wishbook?:ReactNode; published?:boolean;slug?:string;guestName?:string;simulateOpening?:boolean;demoMode?:boolean }) {
+  const wedding=weddingForGuest(sourceWedding);
   const date = formatDate(wedding.date),details=wedding.details??defaultDetails(),modern=isModern(template);
   const coverSrc=(details.coverPhoto&&slug?photoSrc(slug,details.coverPhoto):"")||templates.find(t=>t.id===template)!.cover;
   const [badCover,setBadCover]=useState(false);useEffect(()=>setBadCover(false),[coverSrc]);

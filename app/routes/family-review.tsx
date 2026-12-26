@@ -1,0 +1,20 @@
+import {useEffect,useState} from "react";
+import type {Route} from "./+types/family-review";
+import {pilotContext} from "../server/context.server";
+import {ready} from "../server/security.server";
+import {emptyNotes,familyName,parseReviewSubmission,reviewSections,validReviewToken,type ReviewNotes,type FamilySide,type ReviewView,type ReviewSubmission} from "../lib/family";
+import {formatDate,dayInVietnam} from "../lib/wedding";
+import {post} from "../lib/client-api";
+export async function loader({request,context}:Route.LoaderArgs){const {env}=context.get(pilotContext);if(!ready(request,env))throw new Response("Không tìm thấy",{status:404});return null}
+export function meta(){return [{title:"Duyệt thiệp riêng | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}
+type Review={side:FamilySide;revision:number;expiresAt:number;decision:ReviewSubmission["decision"]|null;content:ReviewView};
+export default function FamilyReview(){
+ const [token,setToken]=useState(""),[view,setView]=useState<Review|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[sent,setSent]=useState(false),[notes,setNotes]=useState<ReviewNotes>(emptyNotes);
+ useEffect(()=>{let live=true;const value=location.hash.slice(1);if(!validReviewToken(value)){setError("Link duyệt không hợp lệ. Hãy mở đúng link chủ thiệp gửi.");setLoading(false);return}setToken(value);post<Review>("/api/review/read",{token:value}).then(v=>{if(live){setView(v);setSent(!!v.decision)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:"Không đọc được thiệp.")}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[]);
+ async function send(decision:ReviewSubmission["decision"]){const submission=parseReviewSubmission({decision,notes});if(!submission){setError("Vui lòng ghi rõ góp ý (tối đa 300 ký tự mỗi mục).");return}if(busy||sent||!token)return;setBusy(true);setError("");try{await post("/api/review/submit",{token,...submission});setSent(true)}catch(e){setError(e instanceof Error?e.message:"Không thể gửi phản hồi.")}finally{setBusy(false)}}
+ const w=view?.content;
+ return <main className="family-review-page"><header><p className="label">HỶ STUDIO · DUYỆT RIÊNG</p><h1>Cùng chuẩn bị ngày vui</h1><p>Kính mời gia đình kiểm tra nội dung thiệp. Không cần tài khoản.</p></header>
+ {loading?<p role="status">Đang mở bản duyệt…</p>:w&&view?<><section className="management-panel"><p className="label">{familyName(view.side)} · Bản {view.revision}</p><h2>{w.groom} &amp; {w.bride}</h2><p>Ngày cưới: {formatDate(w.date)}</p><dl><dt>Gia đình nhà trai</dt><dd>{w.groomParents||"Chưa nhập"}</dd><dt>Gia đình nhà gái</dt><dd>{w.brideParents||"Chưa nhập"}</dd></dl><h3>Lời mời</h3><p className="family-greeting">{w.greeting}</p><h3>Ngày, giờ &amp; địa điểm</h3>{w.ceremonies.map(c=><article key={c.side} className="family-card"><strong>{c.side} · {c.time}</strong><p>{dayInVietnam(c.date)} · {formatDate(c.date)}</p><p>{c.venue}<br/>{c.address}</p></article>)}</section>
+ {sent?<section role="status" className="management-panel"><h2>Cảm ơn gia đình!</h2><p>Phản hồi cho bản này đã được ghi nhận. Chủ thiệp sẽ quyết định và chỉnh sửa nếu cần.</p></section>:<section className="management-panel"><h2>Góp ý nội dung</h2><p>Nếu cần sửa, ghi rõ mục nào. Không ghi tài khoản ngân hàng, mật khẩu hoặc thông tin khách mời.</p>{reviewSections.map(({key,label})=><label key={key}>{label}<textarea rows={3} maxLength={300} value={notes[key]} disabled={busy} onChange={e=>setNotes(old=>({...old,[key]:e.target.value}))} placeholder="Góp ý (không bắt buộc)"/></label>)}<div className="action-row"><button className="primary-button" type="button" disabled={busy} onClick={()=>send("approve")}>Đồng ý nội dung</button><button className="outline-button" type="button" disabled={busy} onClick={()=>send("changes")}>Gửi góp ý sửa</button></div><p className="help">Mỗi link chỉ gửi một lần, không thể sửa hay xuất bản thiệp từ đây.</p></section>}</>:null}
+ {error&&<p className="form-error" role="alert">{error}</p>}<footer>Hỷ Studio · Liên hệ chủ thiệp nếu cần link mới</footer></main>
+}

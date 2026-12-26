@@ -12,7 +12,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
  d1Databases:{DB:"thiepcuoi-integration"},r2Buckets:{PHOTOS:"thiepcuoi-r2-test"},
  // Integration fixture performs dozens of writes from one local IP in a single minute.
  // This larger fixture-only write limit preserves native login 429 test and does not alter deployment limits.
- ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(80,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
+ ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(100,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
 }));
 try{
  const db=await mf.getD1Database("DB");
@@ -29,6 +29,7 @@ try{
  const planSql=readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8");await db.batch(planSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const accessSql=readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8");await db.batch(accessSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const templateSql=readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8");await db.batch(templateSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const familySql=readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8");await db.batch(familySql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -188,6 +189,17 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,200);
  const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,4);
  await db.prepare("UPDATE media_daily SET attempts=20 WHERE owner_id=?").bind(owner).run();assert.equal((await upload(uploadPath,jpeg)).status,409);
+ // V17 family links and one-time reviews on native D1.
+ const familyBase="/api/studio/"+slug+"/";
+ const duplicate=await post(familyBase+"family-copy",{side:"bride",revision:15});assert.equal(duplicate.status,201,await duplicate.clone().text());const paired=(await duplicate.json()).slug;
+ assert.equal((await post(familyBase+"family-link",{groomSlug:slug,brideSlug:paired})).status,200);
+ assert.equal((await get("/studio/"+slug+"/family")).status,200);
+ const issuance=await post(familyBase+"review-issue",{side:"groom",revision:15});assert.equal(issuance.status,201,await issuance.clone().text());const token=(await issuance.json()).token;
+ const anonymousReview=(path,body)=>mf.dispatchFetch(origin+path,{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify(body)});
+ const reading=await anonymousReview("/api/review/read",{token});assert.equal(reading.status,200);assert.doesNotMatch(await reading.text(),/Chu TK kiem thu|Đặng Thị Huyền/);
+ assert.equal((await anonymousReview("/api/review/submit",{token,decision:"changes",notes:{names:"",greeting:"",schedule:"Góp ý lịch"}})).status,200);
+ assert.equal((await anonymousReview("/api/review/submit",{token,decision:"approve",notes:{names:"",greeting:"",schedule:""}})).status,409);
+ assert.equal((await post(familyBase+"review-revoke",{side:"groom"})).status,200);assert.equal((await anonymousReview("/api/review/read",{token})).status,404);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
  console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, and local login 429.");
