@@ -1,4 +1,5 @@
 import {useState,type ReactNode} from "react";
+import {ScheduleChangeNotice} from "./ScheduleChangeNotice";
 import {dayInVietnam,formatDate,visibleCeremonies,type Wedding} from "../lib/wedding";
 import {publicGuestContact} from "../lib/guest-contact";
 import {makeGuestSummaryPng,summaryText,safeGuestText} from "../lib/guest-lite";
@@ -6,7 +7,7 @@ import {makeGuestSummaryPng,summaryText,safeGuestText} from "../lib/guest-lite";
 export function LiteViewLink({href}:{href:string}){
  return <div className="guest-lite-toggle"><a href={href}>Xem thông tin tiệc <span>Chữ lớn, tải nhanh</span></a></div>;
 }
-export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=false,rsvpForm}:{wedding:Wedding;guestName?:string;fullHref:string;demo?:boolean;responded?:boolean;rsvpForm?:ReactNode}){
+export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=false,rsvpForm,changedAt}:{wedding:Wedding;guestName?:string;fullHref:string;demo?:boolean;responded?:boolean;rsvpForm?:ReactNode;changedAt?:number|null}){
  const [showRsvp,setShowRsvp]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const phone=publicGuestContact(wedding.details);
  const text=summaryText(wedding);
@@ -29,7 +30,7 @@ export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=
    {guestName&&<p>Trân trọng kính mời <strong>{guestName}</strong></p>}
    <p className="guest-lite-note">Thông tin tiệc, không ảnh lớn, không nhạc.</p>
   </header>
-  <div className="guest-lite-body">
+  <div className="guest-lite-body"><ScheduleChangeNotice changedAt={changedAt}/>
    <h2>Thời gian và địa điểm</h2>
    {visibleCeremonies(wedding).map((c,i)=><section className="guest-lite-ceremony" key={i} aria-label={c.side}>
     <h3>{c.side}</h3>

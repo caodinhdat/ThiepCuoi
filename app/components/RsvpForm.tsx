@@ -13,7 +13,7 @@ function getTurnstile():Promise<WidgetApi>{
  return loading;
 }
 export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestId,guestName,responded=false}:{slug:string;sitekey?:string;local?:boolean;demo?:boolean;active?:boolean;guestId?:string;guestName?:string;responded?:boolean}){
- const [name,setName]=useState(guestName??""),[attendance,setAttendance]=useState<"yes"|"no"|"">(""),[guests,setGuests]=useState(1),[wish,setWish]=useState(""),[wishConsent,setWishConsent]=useState(false),[website,setWebsite]=useState("");
+ const [name,setName]=useState(guestName??""),[attendance,setAttendance]=useState<"yes"|"no"|"">(""),[guests,setGuests]=useState(1),[children,setChildren]=useState<number|null>(null),[wish,setWish]=useState(""),[wishConsent,setWishConsent]=useState(false),[website,setWebsite]=useState("");
  const [token,setToken]=useState(""),[status,setStatus]=useState<"idle"|"busy"|"done">("idle"),[error,setError]=useState("");
  const box=useRef<HTMLDivElement>(null),widget=useRef<string|undefined>(undefined),requestId=useRef<string|undefined>(undefined);
  useEffect(()=>{
@@ -25,7 +25,7 @@ export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestI
   e.preventDefault();if(status!=="idle"||responded||!attendance)return;setError("");setStatus("busy");
   if(!demo)requestId.current??=crypto.randomUUID();
   try{
-   if(!demo)await post("/api/rsvp/"+slug,{name,guestId,attendance,guests:attendance==="yes"?guests:0,wish,wishConsent:wishConsent&&!!wish.trim(),website,requestId:requestId.current,turnstileToken:token});
+   if(!demo)await post("/api/rsvp/"+slug,{name,guestId,attendance,guests:attendance==="yes"?guests:0,children:attendance==="yes"?children:0,wish,wishConsent:wishConsent&&!!wish.trim(),website,requestId:requestId.current,turnstileToken:token});
    setStatus("done")
   }catch(e){setStatus("idle");setError(e instanceof Error?e.message:"Không thể gửi phản hồi.");setToken("");if(widget.current)window.turnstile?.reset(widget.current)}
  }
@@ -35,12 +35,12 @@ export function RsvpForm({slug,sitekey,local=false,demo=false,active=true,guestI
    <p>Cho chúng mình biết bạn có thể đến chung vui không nhé.</p>
    <label>Tên của bạn<input required maxLength={80} value={guestName??name} readOnly={!!guestId} onChange={e=>setName(e.target.value)} autoComplete="name"/></label>
    <fieldset><legend>Bạn sẽ tham dự?</legend><div className="rsvp-options"><label><input type="radio" name="attendance" checked={attendance==="yes"} onChange={()=>setAttendance("yes")}/> Có, tôi sẽ đến</label><label><input type="radio" name="attendance" checked={attendance==="no"} onChange={()=>setAttendance("no")}/> Rất tiếc, không thể đến</label></div></fieldset>
-   {attendance==="yes"&&<label>Số người (bao gồm bạn)<select value={guests} onChange={e=>setGuests(Number(e.target.value))}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} người</option>)}</select></label>}
+   {attendance==="yes"&&<><label>Số người (bao gồm bạn)<select value={guests} onChange={e=>{const n=Number(e.target.value);setGuests(n);setChildren(c=>c!==null&&c>n?null:c)}}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} người</option>)}</select></label><label>Trong đó, số trẻ em (không bắt buộc)<select value={children??""} onChange={e=>setChildren(e.target.value===""?null:Number(e.target.value))}><option value="">Chưa rõ / bỏ qua</option>{Array.from({length:guests+1},(_,n)=><option key={n} value={n}>{n} trẻ em</option>)}</select></label></>}
    <label>Lời chúc (không bắt buộc)<textarea rows={3} maxLength={240} value={wish} onChange={e=>{setWish(e.target.value);if(!e.target.value.trim())setWishConsent(false)}}/></label>
    <label className="toggle-setting"><input type="checkbox" checked={wishConsent} disabled={!wish.trim()} onChange={e=>setWishConsent(e.target.checked)}/> Tôi đồng ý công khai tên và lời chúc trên thiệp cưới sau khi chủ thiệp duyệt (không bắt buộc).</label>
    <div className="honeypot" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label></div>
    {!local&&!demo&&<div ref={box} className="turnstile-box"/>}
-   {!local&&!demo&&!token&&active&&!error&&<p role="status" className="rsvp-privacy">Đang tải bước xác minh an toàn…</p>}<p className="rsvp-privacy">Trạng thái tham dự và số người chỉ dành cho người quản lý thiệp. Tên và lời chúc mặc định riêng tư, chỉ được công khai khi bạn đồng ý và chủ thiệp duyệt. {guestId&&"Mỗi link cá nhân chỉ gửi một phản hồi; liên hệ cặp đôi nếu cần thay đổi."} {demo&&"Đây là bản xem thử."}</p>
+   {!local&&!demo&&!token&&active&&!error&&<p role="status" className="rsvp-privacy">Đang tải bước xác minh an toàn…</p>}<p className="rsvp-privacy">Trạng thái tham dự, số người và số trẻ em chỉ dành cho người quản lý thiệp. Tên và lời chúc mặc định riêng tư, chỉ được công khai khi bạn đồng ý và chủ thiệp duyệt. {guestId&&"Mỗi link cá nhân chỉ gửi một phản hồi; liên hệ cặp đôi nếu cần thay đổi."} {demo&&"Đây là bản xem thử."}</p>
    {error&&<p className="form-error" role="alert">{error}</p>}
    <button className="primary-button" disabled={!active||!attendance||status==="busy"||(!local&&!demo&&!token)} type="submit">{status==="busy"?"Đang gửi…":"Gửi phản hồi"}</button>
   </form>}

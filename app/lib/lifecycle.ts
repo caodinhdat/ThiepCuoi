@@ -1,11 +1,12 @@
 import {parseGuestContact} from "./guest-contact";
+import type {ScheduleChange} from "./meal-plan";
 import {parseGift} from "./invitation-media";
 import {isMusicId} from "./music";
 import { demoWedding, isTemplate, albumArt, defaultDetails, sectionKeys, dressPalette, type SectionKey, type OpeningStyle, type AlbumId, type WeddingDetails, type Wedding, type Template, type InvitedSide } from "./wedding";
 import {MEDIA_SELECTED_MAX} from "./media";
 export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
-export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; publishedDraft?:InvitationDraft|null };
-export type GuestResponse = { requestId:string; name:string; attendance:"yes"|"no"; guests:number; wish:string; createdAt:number; wishConsent:boolean; wishApproved:boolean; revision:number; correctedAt:number|null; originalAttendance:"yes"|"no"|null; originalGuests:number|null };
+export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; publishedDraft?:InvitationDraft|null; scheduleChange?:ScheduleChange|null };
+export type GuestResponse = { requestId:string; name:string; attendance:"yes"|"no"; guests:number; wish:string; createdAt:number; wishConsent:boolean; wishApproved:boolean; revision:number; correctedAt:number|null; originalAttendance:"yes"|"no"|null; originalGuests:number|null; source?:"online"|"phone"; children?:number|null };
 export type PublicWish=Pick<GuestResponse,"name"|"wish">;
 export type ResponsePage={responses:GuestResponse[];total:number;summary:{yes:number;no:number;headcount:number};page:number;hasMore:boolean};
 export const RESPONSE_PAGE_SIZE=25;
@@ -47,10 +48,11 @@ export function parseDraft(body: unknown): InvitationDraft | null {
 }
 export function parseRsvp(body: unknown) {
   if(!object(body)||(body.guestId!==undefined&&!validSlug(body.guestId))||!text(body.name,80,1)||!text(body.wish,240)||!["yes","no"].includes(String(body.attendance))||typeof body.attendance!=="string"||!Number.isInteger(body.guests)||typeof body.guests!=="number"||!Number.isSafeInteger(body.guests)||!text(body.requestId,36,36)||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId))return null;
-  if(!validAttendance(body)||(body.wishConsent!==undefined&&typeof body.wishConsent!=="boolean")||(body.wishConsent===true&&!body.wish.trim()))return null;
-  return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,requestId:body.requestId,wishConsent:body.wishConsent===true,...(validSlug(body.guestId)?{guestId:body.guestId}:{})};
+  if(!validAttendance(body)||!validChildren(body.children,body.guests)||(body.wishConsent!==undefined&&typeof body.wishConsent!=="boolean")||(body.wishConsent===true&&!body.wish.trim()))return null;
+  return {name:body.name.trim(),wish:body.wish.trim(),attendance:body.attendance as "yes"|"no",guests:body.guests,children:typeof body.children==="number"?body.children:null,requestId:body.requestId,wishConsent:body.wishConsent===true,...(validSlug(body.guestId)?{guestId:body.guestId}:{})};
 }
-export type PlannedGuest={id:string;name:string;group:string;invited:boolean;attendance?:"yes"|"no"|null;rsvpGuests?:number|null};
+export function validChildren(children:unknown,guests:number){return children===undefined||children===null||(typeof children==="number"&&Number.isInteger(children)&&children>=0&&children<=guests)}
+export type PlannedGuest={id:string;name:string;group:string;invited:boolean;attendance?:"yes"|"no"|null;rsvpGuests?:number|null;rsvpSource?:"online"|"phone"|null;rsvpChildren?:number|null};
 export function parsePlannedGuest(x:unknown){if(!object(x)||!text(x.name,80,1)||!text(x.group,60)||/[\r\n\t]/.test(x.name+x.group))return null;const name=x.name.trim().normalize("NFC"),group=x.group.trim().normalize("NFC");return text(name,80,1)&&text(group,60)?{name,group}:null}
 export function csvCell(value:unknown){const s=String(value??"");return '"'+(/^[\s]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s).replaceAll('"','""')+'"'}
 export function guestCsv(rows:(string|number)[][]){return "\ufeff"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")}

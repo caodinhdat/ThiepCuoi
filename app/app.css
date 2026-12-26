@@ -230,3 +230,27 @@ input,textarea,select{font-weight:400}.transfer-error{max-width:1200px;margin:12
 .share-card-preview .label{margin:0 0 10px}.share-card-shell{max-width:410px;border:1px solid #e6dcd2;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 3px 10px #55392c0c}.share-card-shell>img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover}.share-card-shell>div{padding:13px}.share-card-shell strong{display:block;color:#372c2b;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.share-card-shell p{margin:6px 0;font-size:14px;line-height:1.4}.share-card-shell small{color:#72645b;font-size:12px}.share-card-preview .help{margin:10px 0 0;font-size:13px;line-height:1.45}
 /* V17: two-family management and read-only review */
 .family-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}.family-panel label,.family-review-page label{display:grid;gap:5px;color:#55342e;font-weight:700;margin:14px 0}.family-panel input,.family-panel select,.family-review-page textarea{width:100%;max-width:100%;min-height:44px;padding:10px;border:1px solid #c9b7ab;border-radius:8px;background:#fff;color:#332520;font:400 1.05rem/1.35 var(--font-vietnamese)}.family-card{border:1px solid #dfd2c6;border-radius:13px;padding:16px;background:#fffaf3;margin:12px 0;min-width:0;overflow-wrap:anywhere}.family-card p{margin:8px 0}.family-note{background:#f8ead8;border-radius:8px;padding:12px;line-height:1.5}.family-copy{margin:14px 0;padding:12px;background:#f8f0e6;border-radius:8px}.family-copy summary{cursor:pointer;min-height:36px;font-weight:bold}.family-feedback p,.family-greeting{white-space:pre-wrap}.family-review-page{max-width:660px;padding:24px 16px 48px;margin:auto;font:400 1.12rem/1.55 var(--font-vietnamese);color:#392c26}.family-review-page>header{padding:20px 0}.family-review-page h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.15;color:#652d36;margin:10px 0}.family-review-page .management-panel{margin-bottom:18px}.family-review-page dt{font-weight:bold;color:#652d36}.family-review-page dd{margin:0 0 8px}.family-review-page footer{text-align:center;color:#67534a;padding:10px}.family-review-page .action-row button,.family-panel .action-row button,.family-panel .action-row a{min-height:44px;white-space:normal}.family-review-page textarea{resize:vertical}.family-panel .family-card h3{margin:5px 0}.family-panel p,.family-review-page p{overflow-wrap:anywhere}@media(max-width:850px){.family-workspace{grid-template-columns:1fr}.family-review-page .action-row{display:grid;grid-template-columns:1fr}.family-review-page .action-row button{width:100%;margin:5px 0}}
+/* V18: chốt mâm and schedule change controls, scoped to management and guest notice. */
+.meal-plan,.schedule-update{grid-column:1/-1;min-width:0}
+.meal-metrics,.meal-scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:16px 0}
+.meal-metrics>div,.meal-scenario{display:grid;align-content:start;gap:6px;background:#fbf3e8;border:1px solid #e1cfbd;padding:16px;border-radius:10px;overflow-wrap:anywhere}
+.meal-metrics strong,.meal-scenario>strong{font-size:1.7rem;color:#652d36;line-height:1.2}
+.meal-metrics span,.meal-scenario span{color:#624a42}
+.meal-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.meal-settings input{width:100%;min-width:0}
+.meal-scenario.preferred{border:2px solid #852a38;background:#fff6ed;padding:15px}
+.meal-scenario h3{font-size:1.1rem;margin:0}
+.phone-rsvp{margin:10px 0;padding:12px;border:1px solid #ceaa97;border-radius:9px;background:#fff7eb}
+.phone-rsvp .guest-check{white-space:normal}
+.phone-rsvp .primary-button,.phone-rsvp .outline-button{min-height:44px}
+.schedule-diffs{display:grid;gap:10px;margin:16px 0}
+.schedule-diffs>div{border:1px solid #decfc5;border-radius:10px;padding:12px;background:#fffbf5}
+.schedule-diffs dt{font-weight:bold;color:#713143}
+.schedule-diffs dd{display:grid;gap:6px;margin:8px 0 0;overflow-wrap:anywhere}
+.schedule-diffs dd span{color:#715e54}
+.schedule-recipients{list-style:none;padding:0;max-height:380px;overflow:auto}
+.schedule-recipients li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid #e6d9cb;padding:8px 0}
+.schedule-recipients li>div{min-width:0;overflow-wrap:anywhere}.schedule-recipients small{display:block;color:#67534a}
+.schedule-change-notice{font:1rem/1.55 var(--font-vietnamese);background:#fff2cf;border-bottom:1px solid #d1b985;color:#493326;display:grid;gap:5px;padding:14px 20px;text-align:center}
+.schedule-change-notice strong{font-size:1.15rem;color:#713143}
+@media(max-width:550px){.meal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.meal-metrics>div{padding:10px}.meal-settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.schedule-recipients li{align-items:flex-start;flex-direction:column}.meal-scenarios{grid-template-columns:1fr}}

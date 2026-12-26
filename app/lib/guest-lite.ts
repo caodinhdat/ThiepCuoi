@@ -9,7 +9,7 @@ export function wantsLite(params:URLSearchParams){return params.getAll("view").l
  */
 export function liteDraft(draft:InvitationDraft):InvitationDraft{
  const w=weddingForGuest(draft.wedding),phone=publicGuestContact(w.details);
- return {template:draft.template,rsvpEnabled:draft.rsvpEnabled,wedding:{bride:w.bride,groom:w.groom,date:w.date,greeting:w.greeting,story:"",ceremonies:w.ceremonies,details:{...defaultDetails(),showStory:false,showCountdown:false,showMaps:w.details?.showMaps===true,showAlbum:false,album:[],contactEnabled:!!phone,contactPhone:phone??"",invitedSide:w.details?.invitedSide??"both"}}};
+ return {scheduleChangedAt:draft.scheduleChangedAt,template:draft.template,rsvpEnabled:draft.rsvpEnabled,wedding:{bride:w.bride,groom:w.groom,date:w.date,greeting:w.greeting,story:"",ceremonies:w.ceremonies,details:{...defaultDetails(),showStory:false,showCountdown:false,showMaps:w.details?.showMaps===true,showAlbum:false,album:[],contactEnabled:!!phone,contactPhone:phone??"",invitedSide:w.details?.invitedSide??"both"}}};
 }
 
 export function guestViewPath(slug:string,guestId?:string,lite=false){

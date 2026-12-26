@@ -6,6 +6,7 @@ import {publicInvite,personalInvite,publicWishes} from "../server/repository.ser
 import {validSlug} from "../lib/lifecycle";
 import {Invitation} from "../components/Invitation";
 import {Wishbook} from "../components/Wishbook";
+import {ScheduleChangeNotice} from "../components/ScheduleChangeNotice";
 import {RsvpForm} from "../components/RsvpForm";
 import {publicShareCard} from "../lib/share-card";
 import {guestViewPath,liteDraft,wantsLite} from "../lib/guest-lite";
@@ -30,6 +31,6 @@ export function meta({loaderData:data}:Route.MetaArgs){
 export default function Guest(){
  const {slug,draft,sitekey,local,guestId,guestName,responded,wishes,lite}=useLoaderData<typeof loader>();
  const rsvp=draft.rsvpEnabled?<RsvpForm key={guestId??slug} slug={slug} sitekey={sitekey} local={local} guestId={guestId} guestName={guestName} responded={responded}/>:undefined;
- if(lite)return <LiteInvitation wedding={draft.wedding} guestName={guestName} fullHref={guestViewPath(slug,guestId)} responded={responded} rsvpForm={rsvp}/>;
- return <main className="public-invitation"><LiteViewLink href={guestViewPath(slug,guestId,true)}/><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} demoMode={local} published wishbook={<Wishbook wishes={wishes}/>} guestForm={rsvp}/></main>
+ if(lite)return <LiteInvitation wedding={draft.wedding} guestName={guestName} fullHref={guestViewPath(slug,guestId)} responded={responded} rsvpForm={rsvp} changedAt={draft.scheduleChangedAt}/>;
+ return <main className="public-invitation"><ScheduleChangeNotice changedAt={draft.scheduleChangedAt}/><LiteViewLink href={guestViewPath(slug,guestId,true)}/><Invitation wedding={draft.wedding} template={draft.template} slug={slug} guestName={guestName} demoMode={local} published wishbook={<Wishbook wishes={wishes}/>} guestForm={rsvp}/></main>
 }

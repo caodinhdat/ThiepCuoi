@@ -5,12 +5,12 @@ import {handleApi} from "../app/server/api.server";
 import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
 import {defaultPolicies} from "../app/lib/template-policy";
 import {initialDraft,parseDraft,parseRsvp,previewGuestImport} from "../app/lib/lifecycle";
-import {createInvite,mutateInvite,publicInvite,personalInvite,publicWishes} from "../app/server/repository.server";
+import {createInvite,mutateInvite,publicInvite,personalInvite,publicWishes,ownerInvite} from "../app/server/repository.server";
 
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8"))}
+ constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}
@@ -35,6 +35,66 @@ beforeEach(async()=>{
 });
 afterEach(()=>db.sql.close());
 describe("pilot lifecycle + real SQLite schema with D1-shaped adapter",()=>{
+ it("V18 counts phone and online RSVP atomically, excludes declined and distinguishes uninvited/unmatched",async()=>{
+  const slug=await create(),api="/api/studio/"+slug+"/";
+  const add=async(name:string)=>{const res=await call(api+"guest-add",{name,group:"Private group"},cookieA);expect(res.status).toBe(201);return (await res.json() as {id:string}).id};
+  const phone=await add("Phone guest"),online=await add("Online guest"),pending=await add("Pending guest"),uninvited=await add("Uninvited guest");
+  await call(api+"guest-update",{id:pending,invited:true},cookieA);
+  const body={id:phone,attendance:"yes",guests:3,children:1,confirmed:true};
+  expect((await call(api+"guest-phone-rsvp",body)).status).toBe(401);
+  expect((await call(api+"guest-phone-rsvp",body,cookieB)).status).toBe(404);
+  expect((await call(api+"meal-plan",{},cookieB)).status).toBe(404);
+  expect((await call(api+"guest-phone-rsvp",{...body,confirmed:false},cookieA)).status).toBe(400);
+  expect((await call(api+"guest-phone-rsvp",{...body,children:4},cookieA)).status).toBe(400);
+  expect((await call(api+"guest-phone-rsvp",body,cookieA,{Origin:"https://other.test"})).status).toBe(403);
+  env.WRITE_LIMIT=deny();const n=db.count;expect((await call(api+"guest-phone-rsvp",body,cookieA)).status).toBe(429);expect(db.count).toBe(n);env.WRITE_LIMIT=allow();
+  expect((await call(api+"guest-phone-rsvp",body,cookieA)).status).toBe(201);
+  expect((await call(api+"guest-phone-rsvp",body,cookieA)).status).toBe(409);
+  expect((await publish(slug)).status).toBe(200);
+  expect((await personalInvite(env.DB!,slug,phone))?.responded).toBe(true);
+  expect((await call("/api/rsvp/"+slug,rsvp({guestId:phone}))).status).toBe(409);
+  expect((await call("/api/rsvp/"+slug,rsvp({guestId:online,attendance:"no",guests:0,children:0}))).status).toBe(200);
+  expect((await call("/api/rsvp/"+slug,rsvp({guests:2,children:3}))).status).toBe(400);
+  expect((await call("/api/rsvp/"+slug,rsvp({guests:2}))).status).toBe(200);
+  const result=await call(api+"meal-plan",{},cookieA);expect(result.status).toBe(200);
+  expect(await result.json()).toEqual({stats:{yes:2,no:1,headcount:5,knownAdults:2,knownChildren:1,unknownAges:2,unanswered:1,notInvited:1,unmatchedYes:1,phone:1}});
+  const response=await (await call(api+"responses",{},cookieA)).json() as {responses:{source:string;children:number|null;requestId:string;revision:number}[]};
+  const row=response.responses.find(r=>r.source==="phone")!;expect(row.children).toBe(1);
+  expect((await call(api+"response-update",{requestId:row.requestId,revision:row.revision,attendance:"yes",guests:1,children:0},cookieA)).status).toBe(200);
+  expect((await call(api+"response-update",{requestId:row.requestId,revision:row.revision,attendance:"no",guests:0},cookieA)).status).toBe(409);
+  expect(await (await call(api+"meal-plan",{},cookieA)).json()).toMatchObject({stats:{headcount:3,knownAdults:1,knownChildren:0,unknownAges:2}});
+  const stmt=db.sql.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at) VALUES (?,?,?,?,?,?,?)");
+  for(let i=0;i<497;i++)stmt.run(slug,crypto.randomUUID(),"Fixture","no",0,"",i);
+  expect((await call(api+"guest-phone-rsvp",{...body,id:uninvited},cookieA)).status).toBe(409);
+  expect(db.sql.prepare("SELECT response_count FROM invitations WHERE slug=?").get(slug)?.response_count).toBe(500);
+ });
+ it("V18 ignores object key ordering when initial fixture is normalized on first save",async()=>{
+  const slug=await create(),api="/api/studio/"+slug+"/",draft=initialDraft();
+  expect((await publish(slug)).status).toBe(200);
+  draft.wedding.story="Only story changed";
+  expect((await call(api+"save",{revision:2,draft},cookieA)).status).toBe(200);
+  expect((await publish(slug,3)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.scheduleChangedAt).toBeNull();
+ });
+ it("V18 records only published schedule change atomically and never leaks prior address or owner schedule to guest",async()=>{
+  const slug=await create(),api="/api/studio/"+slug+"/",draft=initialDraft();
+  draft.wedding.ceremonies[0].address="Địa chỉ cũ";
+  expect((await call(api+"save",{revision:1,draft},cookieA)).status).toBe(200);
+  expect((await publish(slug,2)).status).toBe(200);expect((await publicInvite(env.DB!,slug))?.scheduleChangedAt).toBeNull();
+  draft.wedding.ceremonies[0].address="Địa chỉ mới";draft.wedding.ceremonies[0].time="10:30";
+  expect((await call(api+"save",{revision:3,draft},cookieA)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.wedding.ceremonies[0].address).toBe("Địa chỉ cũ");expect((await publicInvite(env.DB!,slug))?.scheduleChangedAt).toBeNull();
+  expect((await publish(slug,3)).status).toBe(409);
+  expect((await publish(slug,4)).status).toBe(200);
+  const current=await publicInvite(env.DB!,slug);expect(current?.scheduleChangedAt).toBeGreaterThan(0);expect(current?.wedding.ceremonies[0].address).toBe("Địa chỉ mới");expect(JSON.stringify(current)).not.toContain("Địa chỉ cũ");
+  const owner=await ownerInvite(env.DB!,idA,slug);expect(owner?.scheduleChange?.before.ceremonies[0].address).toBe("Địa chỉ cũ");
+  expect(await ownerInvite(env.DB!,idB,slug)).toBeNull();
+  draft.wedding.story="Câu chuyện mới";expect((await call(api+"save",{revision:5,draft},cookieA)).status).toBe(200);expect((await publish(slug,6)).status).toBe(200);
+  expect((await publicInvite(env.DB!,slug))?.scheduleChangedAt).toBe(current?.scheduleChangedAt);
+  expect((await call(api+"unpublish",{revision:7},cookieA)).status).toBe(200);expect(await publicInvite(env.DB!,slug)).toBeNull();expect((await ownerInvite(env.DB!,idA,slug))?.scheduleChange).toBeNull();
+  expect((await publish(slug,8)).status).toBe(200);expect((await publicInvite(env.DB!,slug))?.scheduleChangedAt).toBeNull();
+ });
+
  it("admin controls template catalog without leaking or breaking existing invitations",async()=>{
   const adminId="C".repeat(22);db.sql.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,'admin')").run(adminId,"fixture-admin");
   const admin=(await makeSession(request("/"),env,adminId)).split(";")[0],update="/api/admin/template-save",createPath="/api/studio/create";

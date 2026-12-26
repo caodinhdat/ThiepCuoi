@@ -12,7 +12,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({host:"127.0.0.1",port:0,name:"
  d1Databases:{DB:"thiepcuoi-integration"},r2Buckets:{PHOTOS:"thiepcuoi-r2-test"},
  // Integration fixture performs dozens of writes from one local IP in a single minute.
  // This larger fixture-only write limit preserves native login 429 test and does not alter deployment limits.
- ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(100,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
+ ratelimits:{READ_LIMIT:limits(120,732101),LOGIN_LIMIT:limits(6,732102),WRITE_LIMIT:limits(110,732103),RSVP_LIMIT:limits(8,732104),GLOBAL_WRITE_LIMIT:limits(180,732105),MEDIA_LIMIT:limits(20,732106),MEDIA_READ_LIMIT:limits(90,732107)}
 }));
 try{
  const db=await mf.getD1Database("DB");
@@ -30,6 +30,7 @@ try{
  const accessSql=readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8");await db.batch(accessSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const templateSql=readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8");await db.batch(templateSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const familySql=readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8");await db.batch(familySql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const mealSql=readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8");await db.batch(mealSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -200,7 +201,22 @@ try{
  assert.equal((await anonymousReview("/api/review/submit",{token,decision:"changes",notes:{names:"",greeting:"",schedule:"Góp ý lịch"}})).status,200);
  assert.equal((await anonymousReview("/api/review/submit",{token,decision:"approve",notes:{names:"",greeting:"",schedule:""}})).status,409);
  assert.equal((await post(familyBase+"review-revoke",{side:"groom"})).status,200);assert.equal((await anonymousReview("/api/review/read",{token})).status,404);
+ // V18 bounded direct RSVP + latest schedule update (native SSR has no old address or recipient).
+ const extra=await post("/api/studio/create",{});assert.equal(extra.status,201,await extra.clone().text());const extraSlug=(await extra.json()).slug,mealApi="/api/studio/"+extraSlug+"/";
+ const phoneResult=await post(mealApi+"guest-add",{name:"Khách điện thoại V18",group:"Nhóm riêng V18"});assert.equal(phoneResult.status,201);const phoneId=(await phoneResult.json()).id;
+ const phoneBody={id:phoneId,attendance:"yes",guests:4,children:2,confirmed:true};
+ assert.equal((await post(mealApi+"guest-phone-rsvp",phoneBody)).status,201);
+ assert.equal((await post(mealApi+"guest-phone-rsvp",phoneBody)).status,409);
+ assert.deepEqual((await (await post(mealApi+"meal-plan",{})).json()).stats,{yes:1,no:0,headcount:4,knownAdults:2,knownChildren:2,unknownAges:0,unanswered:0,notInvited:0,unmatchedYes:0,phone:1});
+ const oldDraft=JSON.parse((await db.prepare("SELECT draft_json FROM invitations WHERE slug=?").bind(extraSlug).first()).draft_json);
+ assert.equal((await post(mealApi+"publish",{revision:1})).status,200);
+ const updatedDraft=structuredClone(oldDraft);updatedDraft.wedding.ceremonies[0].address="Thôn cập nhật V18";
+ assert.equal((await post(mealApi+"save",{revision:2,draft:updatedDraft})).status,200);
+ assert.ok(!(await (await mf.dispatchFetch(origin+"/i/"+extraSlug)).text()).includes("Lịch cưới đã được cập nhật"));
+ assert.equal((await post(mealApi+"publish",{revision:3})).status,200);
+ const changedHtml=await (await mf.dispatchFetch(origin+"/i/"+extraSlug)).text();assert.match(changedHtml,/Lịch cưới đã được cập nhật/);assert.match(changedHtml,/Thôn cập nhật V18/);assert.ok(!changedHtml.includes(oldDraft.wedding.ceremonies[0].address));assert.ok(!changedHtml.includes("Khách điện thoại V18"));
+ const personalChanged=await (await mf.dispatchFetch(origin+"/i/"+extraSlug+"?guest="+phoneId)).text();assert.match(personalChanged,/Lịch cưới đã được cập nhật/);assert.match(personalChanged,/Đã ghi nhận phản hồi/);assert.ok(!personalChanged.includes("Nhóm riêng V18"));
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
- console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, and local login 429.");
+ console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, V18 direct RSVP + meal counts + public schedule change, and local login 429.");
 }finally{await mf.dispose()}

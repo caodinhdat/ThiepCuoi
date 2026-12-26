@@ -1,7 +1,8 @@
 import {copyFamilyDraft,validFamilySide,validReviewToken,parseReviewSubmission} from "../lib/family";
 import {familyPair,linkFamily,unlinkFamily,issueReview,revokeReview,readReview,submitReview,ownerReviews} from "./family.server";
+import {mealStats,recordPhoneResponse} from "./meal-plan.server";
 import {mediaReferences} from "../lib/invitation-media";
-import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance } from "../lib/lifecycle";
+import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance, validChildren } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
 import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
 import {parseTemplatePolicy} from "../lib/template-policy";
@@ -22,7 +23,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const ip=clientIp(req,env),db=env.DB!;
   const guest=/^\/api\/rsvp\/([A-Za-z0-9_-]{22})$/.exec(path);
   const review=/^\/api\/review\/(read|submit)$/.exec(path);
-  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
+  const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|guest-phone-rsvp|meal-plan|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
   if(!guest&&!review&&!edit&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
@@ -98,9 +99,14 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    if(!validResponseEdit(b)||typeof b.approved!=="boolean")return fail(400,"Dữ liệu kiểm duyệt chưa hợp lệ.");
    return await moderateResponse(db,owner,edit[1],b.requestId,b.revision,b.approved)?json({ok:true,revision:b.revision+1}):fail(409,"Lời chúc chưa đồng ý công khai hoặc đã thay đổi. Tải lại danh sách.");
   }
+  if(edit[2]==="meal-plan"){const stats=await mealStats(db,owner,edit[1]);return stats?json({stats}):fail(404,"Không tìm thấy thiệp.");}
+  if(edit[2]==="guest-phone-rsvp"){
+   if(!validSlug(b.id)||!validAttendance(b)||!validChildren(b.children,b.guests)||b.confirmed!==true)return fail(400,"Chỉ ghi nhận khi khách đã xác nhận trực tiếp. Kiểm tra số người.");
+   return await recordPhoneResponse(db,owner,edit[1],b.id,b.attendance,b.guests,typeof b.children==="number"?b.children:null)?json({ok:true},201):fail(409,"Khách không còn trong danh sách, đã phản hồi hoặc đã đạt giới hạn. Tải lại danh sách để kiểm tra.");
+  }
   if(edit[2]==="response-update"){
-   if(!validResponseEdit(b)||!validAttendance(b))return fail(400,"Phản hồi hoặc số người chưa hợp lệ.");
-   return await correctResponse(db,owner,edit[1],b.requestId,b.revision,b.attendance,b.guests)?json({ok:true,revision:b.revision+1}):fail(409,"Phản hồi đã thay đổi hoặc không còn tồn tại. Tải lại danh sách.");
+   if(!validResponseEdit(b)||!validAttendance(b)||!validChildren(b.children,b.guests))return fail(400,"Phản hồi hoặc số người chưa hợp lệ.");
+   return await correctResponse(db,owner,edit[1],b.requestId,b.revision,b.attendance,b.guests,b.children as number|null|undefined)?json({ok:true,revision:b.revision+1}):fail(409,"Phản hồi đã thay đổi hoặc không còn tồn tại. Tải lại danh sách.");
   }
   if(edit[2]==="guest-list")return json({guests:await plannedGuests(db,owner,edit[1])});
   if(edit[2]==="guest-import"){
