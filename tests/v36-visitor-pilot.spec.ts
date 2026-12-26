@@ -1,0 +1,22 @@
+import {test,expect} from "@playwright/test";
+test.setTimeout(90000);
+test("visitor catalog edits flow through sign-in into saved draft",async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto("/");
+ await expect(page.getByRole("link",{name:/Cấu hình/})).toHaveCount(0);
+ await page.getByRole("link",{name:"Kho mẫu",exact:true}).first().click();
+ await expect(page.getByRole("heading",{name:"Chọn phong cách của bạn"})).toBeVisible({timeout:20000});
+ await page.getByLabel("Tìm mẫu").fill("ban in");
+ const sample=page.locator(".template-product").filter({has:page.getByRole("heading",{name:/Bản In/})});
+ await expect(sample).toBeVisible({timeout:20000});await sample.getByRole("link",{name:"Chỉnh thử nhanh"}).click();
+ await expect(page.locator("[data-editor-ready=true]")).toBeVisible({timeout:20000});
+ await page.getByLabel("Chú rể",{exact:true}).fill("Tên Thử Từ Kho Mẫu");
+ await page.getByRole("button",{name:"Tạo thiệp để lưu"}).click();
+ await expect(page).toHaveURL(/\/studio\?template=ban-in&draft=1/);
+ await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible({timeout:20000});
+ await page.getByRole("button",{name:/Tạo thiệp/}).click();
+ await expect(page.locator("[data-editor-ready=true]")).toBeVisible({timeout:20000});
+ await expect(page.getByLabel("Chú rể",{exact:true})).toHaveValue("Tên Thử Từ Kho Mẫu");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
