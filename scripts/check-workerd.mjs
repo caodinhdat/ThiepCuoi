@@ -245,6 +245,7 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:15})).status,200);
  assert.equal((await post(credit,{revision:1,publicBrand})).status,200);
  const credited=await mf.dispatchFetch(origin+"/i/"+slug);assert.equal(credited.status,200);const creditHtml=await credited.text();assert.ok(creditHtml.includes(publicBrand));assert.ok(!creditHtml.includes(privateNote));
+ const liteCredit=await (await mf.dispatchFetch(origin+"/i/"+slug+"?view=lite")).text();assert.ok(liteCredit.includes(publicBrand));assert.ok(!liteCredit.includes(privateNote));
  assert.equal((await post(wf,{revision:1,status:"delivered",privateNote})).status,409);
  const ownPortfolio=await get("/studio/portfolio");assert.ok((await ownPortfolio.text()).includes(privateNote));
  await db.prepare("UPDATE creators SET paid_until=0 WHERE id=?").bind(owner).run();

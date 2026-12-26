@@ -43,6 +43,13 @@ try{
  assert.equal((await post("/api/review/read",{token:b.token})).status,404);const c=await issue("bride");await result(await post(base+"review-revoke",{side:"bride"},cookie),200);assert.equal((await post("/api/review/read",{token:c.token})).status,404);
  const d=await issue("groom");assert.equal((await post("/api/review/read",{token:a.token})).status,404);await result(await post(base+"publish",{revision:2},cookie),200);assert.equal((await post("/api/review/read",{token:d.token})).status,404);
  const published=await get("/i/"+slug);assert.equal(published.status,200);assert.doesNotMatch(await published.text(),/Private hidden side address/);
+ // Combined V16–18: lite and OG share the guest-visible ceremony only; changing hidden side alone cannot trigger an update.
+ const lite=await get("/i/"+slug+"?view=lite");assert.equal(lite.status,200);const liteHtml=await lite.text();assert.match(liteHtml,/Nhà trai/);assert.doesNotMatch(liteHtml,/Private hidden side address|1234567890|Secret Name/);
+ assert.match(liteHtml,/og:image/);assert.match(liteHtml,new RegExp("og:url[^>]+"+slug));
+ source.wedding.ceremonies[0].address="Private hidden side updated";
+ await result(await post(base+"save",{draft:source,revision:3},cookie),200);await result(await post(base+"publish",{revision:4},cookie),200);
+ const hiddenUpdate=await (await get("/i/"+slug+"?view=lite")).text();assert.doesNotMatch(hiddenUpdate,/Lịch cưới đã được cập nhật|Private hidden side updated/);assert.equal(sqlite.prepare("SELECT schedule_changed_at FROM invitations WHERE slug=?").get(slug).schedule_changed_at,null);
+
  await result(await post("/api/studio/"+copied+"/publish",{revision:1},cookie),200);await result(await post("/api/rsvp/"+slug,{name:"Khách A",attendance:"yes",guests:1,wish:"",requestId:crypto.randomUUID()}),200);assert.equal(sqlite.prepare("SELECT response_count FROM invitations WHERE slug=?").get(copied).response_count,0);
  await result(await post(base+"family-unlink",pair,cookie),200);assert.equal((await get("/i/"+slug)).status,200);assert.equal((await get("/i/"+copied)).status,200);
  const limited={...env,GLOBAL_WRITE_LIMIT:{limit:async()=>({success:false})}};assert.equal((await post("/api/review/read",{token:d.token},undefined,{},limited)).status,429);

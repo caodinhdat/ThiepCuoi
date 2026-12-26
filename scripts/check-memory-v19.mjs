@@ -28,7 +28,7 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:1},ownerCookie)).status,200);
  assert.equal((await post(api+"settings",settings(true,true,0,2),ownerCookie)).status,409);
  const row=sqlite.prepare("SELECT draft_json FROM invitations WHERE slug=?").get(slug),draft=JSON.parse(row.draft_json);
- draft.wedding.date="2020-01-02";draft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
+ draft.wedding.date="2020-01-02";draft.wedding.details.invitedSide="groom";draft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
  draft.wedding.details.gift={enabled:true,bank:"Ngân hàng kiểm thử",accountName:"Tài khoản riêng ảo",accountNumber:"123456789",qrPhoto:null};
  assert.equal((await post("/api/studio/"+slug+"/save",{revision:2,draft},ownerCookie)).status,200);
  assert.equal((await post("/api/studio/"+slug+"/publish",{revision:3},ownerCookie)).status,200);
@@ -39,7 +39,7 @@ try{
  assert.equal(setting.status,200,await setting.clone().text());assert.equal((await setting.json()).settings.revision,1);
  assert.equal((await post(api+"settings",settings(true,true,0,4),ownerCookie)).status,409);
  assert.equal((await post(api+"settings",settings(false,false,1,3),ownerCookie)).status,409);
- const html=await (await get(publicUrl+"?guest="+guestId)).text();
+ const html=await (await get(publicUrl+"?guest="+guestId+"&view=lite")).text();
  assert.match(html,/Một ngày để nhớ/i);assert.match(html,/Gửi ảnh kỷ niệm/);assert.ok(!html.includes("Khách riêng bí mật V19"));assert.ok(!html.includes("Tài khoản riêng ảo"));assert.ok(!html.includes("123456789"));assert.ok(!html.includes("Xác nhận tham dự"));assert.ok(!html.includes("Mừng cưới"));
  assert.equal((await post("/api/rsvp/"+slug,rsvp)).status,409);
  assert.equal((await post("/api/rsvp/"+slug,{...rsvp,guestId})).status,409);
