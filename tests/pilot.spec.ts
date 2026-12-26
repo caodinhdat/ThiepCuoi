@@ -113,7 +113,7 @@ test("V16 anonymous lite invitation preserves personal RSVP and offline summary"
  await page.getByRole("button",{name:"Lịch cưới",exact:true}).click();
  await page.getByLabel("Hiện nút chỉ đường trên bản đồ").check();
  await page.getByLabel(/Tôi đồng ý công khai số điện thoại liên hệ/).check();
- await page.getByLabel("Số điện thoại liên hệ").fill("0912 345 678");
+ await page.getByLabel("Số điện thoại liên hệ",{exact:true}).fill("0912 345 678");
  await page.getByRole("button",{name:"Lưu bản nháp"}).click();await expect(page.getByRole("status").filter({hasText:"Đã lưu bản nháp"})).toBeVisible();
  await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
  const publicHref=(await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href"))!;
