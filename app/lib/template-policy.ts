@@ -2,9 +2,9 @@ import {templates,isTemplate,type Template} from "./wedding";
 import type {Viewer} from "./access";
 export const templateCategories=[
  {id:"traditional",label:"Truyền thống",templates:["do-son"]},
- {id:"romantic",label:"Lãng mạn",templates:["giay-hoa","vuon-hoa","dong-co"]},
- {id:"minimal",label:"Tối giản",templates:["trang-moc","ban-in","suong-mai"]},
- {id:"modern",label:"Hiện đại",templates:["lua-son","da-tiec","suong-mai"]},
+ {id:"romantic",label:"Lãng mạn",templates:["giay-hoa","vuon-hoa","dong-co","buu-thiep","chuyen-minh"]},
+ {id:"minimal",label:"Tối giản",templates:["trang-moc","ban-in","suong-mai","bao-hy"]},
+ {id:"modern",label:"Hiện đại",templates:["lua-son","da-tiec","suong-mai","bao-hy"]},
 ] as const;
 export type TemplateCategory=""|typeof templateCategories[number]["id"];
 // Optional values keep V14 clients and old fixtures compatible. Empty string restores the original label(s).

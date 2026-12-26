@@ -255,7 +255,7 @@ input,textarea,select{font-weight:400}.transfer-error{max-width:1200px;margin:12
 .schedule-change-notice strong{font-size:1.15rem;color:#713143}
 @media(max-width:550px){.meal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.meal-metrics>div{padding:10px}.meal-settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.schedule-recipients li{align-items:flex-start;flex-direction:column}.meal-scenarios{grid-template-columns:1fr}}
 /* V19 — same guest link, opt-in post-wedding edition */
-.memory-page{max-width:760px;margin:0 auto;background:var(--memory-bg,#faf3e9);color:#3d302b;overflow:hidden;font-family:"Times New Roman",serif}
+.memory-page{max-width:760px;margin:0 auto;background:var(--memory-bg,#faf3e9);color:#3d302b;overflow:hidden;font-family:var(--font-vietnamese)}
 .memory-hero{text-align:center;padding:3.5rem 1.25rem 2.5rem;display:grid;justify-items:center;gap:1rem;background:var(--memory-bg,#faf3e9);border-bottom:1px solid #b6a69a}
 .memory-hero h1{display:grid;gap:.15rem;line-height:1.1;font-size:clamp(2.2rem,8vw,4rem);margin:0;color:var(--memory-accent,#783c49);overflow-wrap:anywhere;font-weight:normal}
 .memory-hero h1 em{font-size:.7em;font-weight:normal}.memory-monogram{font-size:2.3rem;color:var(--memory-accent,#783c49);border:1px solid currentColor;border-radius:50%;padding:.6rem 1rem}.memory-date{font-size:1.25rem;letter-spacing:.12em}.memory-hero>p:last-of-type{max-width:32rem;font-size:1.2rem;line-height:1.45}.memory-hero>img{width:min(100%,360px);aspect-ratio:3/4;object-fit:cover;border:6px solid #fff;box-shadow:0 3px 20px #0002}

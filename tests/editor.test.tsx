@@ -19,11 +19,11 @@ describe("editor components",()=>{
    fireEvent.click(screen.getByRole("button",{name:"Đặt lại dữ liệu demo"}));
    expect(container.querySelector(".couple-names")?.textContent).toContain("Minh Quân");
  });
- it("renders nine visual covers and keeps edited names for each selection",()=>{
+ it("renders twelve visual covers and keeps edited names for each selection",()=>{
    const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
    fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"Đức Anh"}});
    fireEvent.click(screen.getByRole("button",{name:"Mẫu thiệp",exact:true}));
-   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(9);
+   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(12);
    for(const t of templates){
      fireEvent.click(screen.getByRole("button",{name:new RegExp(t.name)}));
      expect(container.querySelector(".invitation")?.classList.contains(t.id)).toBe(true);

@@ -3,8 +3,8 @@ import {defaultPolicies,parseTemplatePolicy,visiblePolicies,heroPolicies,canSele
 import {guestViewer,type Viewer} from "../app/lib/access";
 const free:Viewer={kind:"free",plan:"free",until:0},paid:Viewer={kind:"paid",plan:"couple",until:123};
 describe("template catalog policy",()=>{
- it("matches nine known default templates and preserves pilot eligibility",()=>{
-  const p=defaultPolicies();expect(p).toHaveLength(9);expect(p.every(x=>parseTemplatePolicy(x)!==null)).toBe(true);
+ it("matches twelve known default templates and preserves pilot eligibility",()=>{
+  const p=defaultPolicies();expect(p).toHaveLength(12);expect(p.every(x=>parseTemplatePolicy(x)!==null)).toBe(true);
   expect(p.every(x=>canSelectTemplate(x,free))).toBe(true);
   expect(heroPolicies(p).map(x=>x.id)).toEqual(["lua-son","suong-mai","da-tiec"]);
  });
