@@ -10,6 +10,7 @@ export async function workspaceLoader({request,context}:LoaderFunctionArgs,kind:
  const {env}=(context as RouterContextProvider).get(pilotContext);if(!ready(request,env))return redirect("/studio");
  const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return redirect("/studio");
  const params=new URL(request.url).searchParams;
+ const records=kind==="account"?[]:await listInvitations(env.DB!,owner);
  const suggested=kind==="billing"?parsePlanChoice({plan:params.get("plan"),quantity:Number(params.get("quantity"))})??undefined:undefined;
- return {kind,suggested,settings:kind==="billing"?await productSettings(env.DB!):undefined,profile:await profile(env.DB!,owner),records:kind==="account"?[]:await listInvitations(env.DB!,owner),usage:kind==="billing"?await mediaUsage(env.DB!,owner):undefined,plan:kind==="billing"?await readPlan(env.DB!,owner):undefined};
+ return {kind,suggested,settings:kind==="billing"?await productSettings(env.DB!):undefined,profile:await profile(env.DB!,owner),records:kind==="albums"?records.filter(r=>!r.archivedAt):records,usage:kind==="billing"?await mediaUsage(env.DB!,owner):undefined,plan:kind==="billing"?await readPlan(env.DB!,owner):undefined};
 }

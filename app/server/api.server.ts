@@ -95,6 +95,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   }
   if(!edit||!validSlug(edit[1]))return fail(404,"Không tìm thấy.");
   const current=await ownerInvite(db,owner,edit[1]);if(!current)return fail(404,"Không tìm thấy.");
+  if(current.archivedAt)return fail(409,"Thiệp đã lưu trữ. Khôi phục trước khi quản lý.");
   if(edit[2]==="family-get")return json({pair:await familyPair(db,owner,edit[1]),reviews:await ownerReviews(db,owner,edit[1])});
   if(edit[2]==="family-link"||edit[2]==="family-unlink"){
    if(!validSlug(b.groomSlug)||!validSlug(b.brideSlug)||b.groomSlug===b.brideSlug||![b.groomSlug,b.brideSlug].includes(edit[1]))return fail(400,"Chọn hai thiệp khác nhau.");

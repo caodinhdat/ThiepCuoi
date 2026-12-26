@@ -5,7 +5,7 @@ import {isMusicId} from "./music";
 import { demoWedding, isTemplate, albumArt, defaultDetails, sectionKeys, dressPalette, type SectionKey, type OpeningStyle, type AlbumId, type WeddingDetails, type Wedding, type Template, type InvitedSide } from "./wedding";
 import {MEDIA_SELECTED_MAX} from "./media";
 export type InvitationDraft = { wedding: Wedding; template: Template; rsvpEnabled: boolean };
-export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; publishedDraft?:InvitationDraft|null; scheduleChange?:ScheduleChange|null };
+export type StudioRecord = { slug: string; draft: InvitationDraft; published: boolean; revision: number; responseCount: number; updatedAt: number; archivedAt?: number|null; publishedDraft?:InvitationDraft|null; scheduleChange?:ScheduleChange|null };
 export type GuestResponse = { requestId:string; name:string; attendance:"yes"|"no"; guests:number; wish:string; createdAt:number; wishConsent:boolean; wishApproved:boolean; revision:number; correctedAt:number|null; originalAttendance:"yes"|"no"|null; originalGuests:number|null; source?:"online"|"phone"; children?:number|null };
 export type PublicWish=Pick<GuestResponse,"name"|"wish">;
 export type ResponsePage={responses:GuestResponse[];total:number;summary:{yes:number;no:number;headcount:number};page:number;hasMore:boolean};

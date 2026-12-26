@@ -5,7 +5,7 @@ export async function familyPair(db:D1Database,owner:string,slug:string){return 
 export async function linkFamily(db:D1Database,owner:string,groom:string,bride:string){
  if(groom===bride)return false;
  // Atomic duplicate guard covers opposite columns too. Both invitations must belong to this enabled owner.
- const result=await db.prepare("INSERT INTO family_weddings(groom_slug,bride_slug,owner_id,created_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1) AND (SELECT COUNT(*) FROM invitations WHERE owner_id=? AND slug IN (?,?))=2 AND NOT EXISTS(SELECT 1 FROM family_weddings WHERE groom_slug IN (?,?) OR bride_slug IN (?,?))").bind(groom,bride,owner,Date.now(),owner,owner,groom,bride,groom,bride,groom,bride).run();
+ const result=await db.prepare("INSERT INTO family_weddings(groom_slug,bride_slug,owner_id,created_at) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1) AND (SELECT COUNT(*) FROM invitations WHERE owner_id=? AND archived_at IS NULL AND slug IN (?,?))=2 AND NOT EXISTS(SELECT 1 FROM family_weddings WHERE groom_slug IN (?,?) OR bride_slug IN (?,?))").bind(groom,bride,owner,Date.now(),owner,owner,groom,bride,groom,bride,groom,bride).run();
  return result.meta.changes===1;
 }
 export async function unlinkFamily(db:D1Database,owner:string,slug:string,groom:string,bride:string){const result=await db.prepare("DELETE FROM family_weddings WHERE owner_id=? AND groom_slug=? AND bride_slug=? AND (groom_slug=? OR bride_slug=?) AND EXISTS(SELECT 1 FROM creators WHERE id=? AND enabled=1)").bind(owner,groom,bride,slug,slug,owner).run();return result.meta.changes===1}
@@ -17,7 +17,7 @@ export async function ownerReviews(db:D1Database,owner:string,slug:string):Promi
 export async function issueReview(db:D1Database,owner:string,slug:string,side:FamilySide,revision:number){
  const token=randomToken(),hash=await digest(token),expiresAt=Date.now()+REVIEW_LIFETIME_MS;
  // Only two rows per invitation; rotation atomically invalidates the old link and old feedback.
- const result=await db.prepare("INSERT INTO invitation_reviews(slug,family_side,token_hash,revision,expires_at) SELECT i.slug,?,?,i.revision,? FROM invitations i JOIN creators c ON c.id=i.owner_id WHERE i.slug=? AND i.owner_id=? AND i.revision=? AND c.enabled=1 ON CONFLICT(slug,family_side) DO UPDATE SET token_hash=excluded.token_hash,revision=excluded.revision,expires_at=excluded.expires_at,revoked=0,decision=NULL,notes_json='{}',replied_at=NULL").bind(side,hash,expiresAt,slug,owner,revision).run();
+ const result=await db.prepare("INSERT INTO invitation_reviews(slug,family_side,token_hash,revision,expires_at) SELECT i.slug,?,?,i.revision,? FROM invitations i JOIN creators c ON c.id=i.owner_id WHERE i.slug=? AND i.owner_id=? AND i.revision=? AND i.archived_at IS NULL AND c.enabled=1 ON CONFLICT(slug,family_side) DO UPDATE SET token_hash=excluded.token_hash,revision=excluded.revision,expires_at=excluded.expires_at,revoked=0,decision=NULL,notes_json='{}',replied_at=NULL").bind(side,hash,expiresAt,slug,owner,revision).run();
  return result.meta.changes===1?{token,expiresAt}:null;
 }
 export async function revokeReview(db:D1Database,owner:string,slug:string,side:FamilySide){const result=await db.prepare("UPDATE invitation_reviews SET revoked=1 WHERE slug=? AND family_side=? AND revoked=0 AND EXISTS(SELECT 1 FROM invitations i JOIN creators c ON c.id=i.owner_id WHERE i.slug=invitation_reviews.slug AND i.owner_id=? AND c.enabled=1)").bind(slug,side,owner).run();return result.meta.changes===1}

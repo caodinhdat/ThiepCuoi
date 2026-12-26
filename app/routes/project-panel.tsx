@@ -18,6 +18,7 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);if(!ready(request,env))return redirect("/studio");
  const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return redirect("/studio");
  const record=await ownerInvite(env.DB!,owner,slug);if(!record)throw new Response("Không tìm thấy",{status:404});
+ if(record.archivedAt)return redirect("/studio/data");
  const available=mediaReady(request,env);
  return {record,section,available,memory:section==="album"?await ownerMemory(env.DB!,owner,slug,available):null,assets:section==="album"&&available?await listMedia(env.DB!,owner,slug):[]};
 }

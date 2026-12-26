@@ -56,7 +56,8 @@ export async function handleMemoryApi(req:Request,env:PilotEnv,slug:string,actio
   await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập.");
   const b=object(await readJson(req));
-  if(!await ownerInvite(db,owner,slug))return fail(404,"Không tìm thấy thiệp.");
+  const invitation=await ownerInvite(db,owner,slug);if(!invitation)return fail(404,"Không tìm thấy thiệp.");
+  if(invitation.archivedAt)return fail(409,"Thiệp đã lưu trữ. Khôi phục trước khi quản lý.");
   const available=mediaReady(req,env);
   if(action==="settings"){
    const s=parseMemorySettings(b);if(!s||s.allowUpload&&!available)return fail(400,"Cài đặt không hợp lệ hoặc kho ảnh chưa bật.");

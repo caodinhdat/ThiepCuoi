@@ -1,0 +1,95 @@
+import {beforeEach,afterEach,it,expect,describe} from "vitest";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync,readdirSync} from "node:fs";
+import {adminDeletionRequests,handleOwnerDataApi} from "../app/server/owner-data.server";
+import {handleApi} from "../app/server/api.server";
+import {makeSession,type PilotEnv,type Limiter} from "../app/server/security.server";
+import {initialDraft} from "../app/lib/lifecycle";
+import {publicInvite,personalInvite,ownerInvite} from "../app/server/repository.server";
+import {parseArchiveChange,parseDeletionChange} from "../app/lib/owner-data";
+const owner="A".repeat(22),other="B".repeat(22),admin="C".repeat(22),origin="http://localhost:5173";
+const allow=():Limiter=>({limit:async()=>({success:true})});
+let sql:DatabaseSync,env:PilotEnv,db:D1Database,ownerCookie:string,otherCookie:string,adminCookie:string,queries:number;
+const req=(path:string,body:unknown={},cookie?:string,headers:Record<string,string>={})=>new Request(origin+path,{method:"POST",headers:{Origin:origin,"Content-Type":"application/json",...(cookie?{Cookie:cookie}:{}),...headers},body:typeof body==="string"?body:JSON.stringify(body)});
+const call=(path:string,body:unknown={},cookie?:string,headers:Record<string,string>={})=>path.startsWith("/api/data/")?handleOwnerDataApi(req(path,body,cookie,headers),env):handleApi(req(path,body,cookie,headers),env);
+async function create(cookie=ownerCookie){const draft=initialDraft();draft.wedding.details!.gift={enabled:true,bank:"Tài khoản không xuất",accountName:"Người Test",accountNumber:"1234567890",qrPhoto:null};const response=await call("/api/studio/create",{draft},cookie);expect(response.status).toBe(201);return (await response.json() as {slug:string}).slug}
+const dataPath=(slug:string,action:string)=>"/api/data/"+slug+"/"+action;
+const edit=(slug:string,action:string)=>"/api/studio/"+slug+"/"+action;
+beforeEach(async()=>{
+ sql=new DatabaseSync(":memory:");sql.exec("PRAGMA foreign_keys=ON");
+ for(const file of readdirSync(new URL("../migrations/",import.meta.url)).filter(f=>f.endsWith(".sql")).sort())sql.exec(readFileSync(new URL("../migrations/"+file,import.meta.url),"utf8"));
+ queries=0;
+ db={prepare(query:string){queries++;const statement=sql.prepare(query);const bind=(...args:unknown[])=>({first:async()=>statement.get(...args as never[])??null,all:async()=>({results:statement.all(...args as never[])}),run:async()=>({meta:{changes:Number(statement.run(...args as never[]).changes)}})});return {bind,...bind()}}} as unknown as D1Database;
+ for(const [id,role] of [[owner,"user"],[other,"user"],[admin,"admin"]])sql.prepare("INSERT INTO creators(id,access_hash,role) VALUES (?,?,?)").run(id,"fixture-"+id,role);
+ env={DB:db,SESSION_SECRET:"synthetic-fixture-secret-".repeat(3),PILOT_ENABLED:"1",LOCAL_PILOT:"1",READ_LIMIT:allow(),LOGIN_LIMIT:allow(),WRITE_LIMIT:allow(),RSVP_LIMIT:allow(),GLOBAL_WRITE_LIMIT:allow()};
+ const cookie=async(id:string)=>(await makeSession(req("/"),env,id)).split(";")[0];ownerCookie=await cookie(owner);otherCookie=await cookie(other);adminCookie=await cookie(admin);
+});
+afterEach(()=>sql.close());
+describe("V24 owner data lifecycle",()=>{
+ it("requires explicit confirmed revision and rejects unknown keys",()=>{
+  expect(parseArchiveChange({confirmed:true,revision:1})).toEqual({confirmed:true,revision:1});
+  for(const body of [{confirmed:false,revision:1},{confirmed:true,revision:0},{confirmed:true,revision:-1},{confirmed:true,revision:1,owner},{confirmed:true,revision:1.5}])expect(parseArchiveChange(body)).toBeNull();
+  expect(parseDeletionChange({confirmed:true,revision:0})).toEqual({confirmed:true,revision:0});
+ });
+ it("archives atomically and restores as draft only, preserving private rows and invalidating public and review paths",async()=>{
+  const slug=await create();
+  const add=await call(edit(slug,"guest-add"),{name:"Khách Test",group:"Gia đình"},ownerCookie);
+  const id=(await add.json() as {id:string}).id;
+  expect((await call(edit(slug,"publish"),{revision:1},ownerCookie)).status).toBe(200);
+  const issuance=await call(edit(slug,"review-issue"),{revision:2,side:"groom"},ownerCookie);expect(issuance.status).toBe(201);
+  const token=(await issuance.json() as {token:string}).token;
+  expect(await publicInvite(db,slug)).not.toBeNull();expect(await personalInvite(db,slug,id)).not.toBeNull();
+  expect((await call("/api/review/read",{token})).status).toBe(200);
+  expect((await call(dataPath(slug,"archive"),{revision:1,confirmed:true},ownerCookie)).status).toBe(409);
+  expect((await call(dataPath(slug,"archive"),{revision:2,confirmed:true},ownerCookie)).status).toBe(200);
+  const archived=await ownerInvite(db,owner,slug);expect(archived).toMatchObject({revision:3,published:false});expect(archived?.archivedAt).toBeGreaterThan(0);
+  expect(await publicInvite(db,slug)).toBeNull();expect(await personalInvite(db,slug,id)).toBeNull();expect((await call("/api/review/read",{token})).status).toBe(404);
+  expect((await call(edit(slug,"publish"),{revision:3},ownerCookie)).status).toBe(409);
+  expect((await call(edit(slug,"guest-add"),{name:"Không thêm",group:""},ownerCookie)).status).toBe(409);
+  expect(()=>sql.prepare("UPDATE invitations SET published_json=draft_json WHERE slug=?").run(slug)).toThrow();
+  expect(sql.prepare("SELECT COUNT(*) AS n FROM invitation_guests WHERE slug=?").get(slug)?.n).toBe(1);
+  expect((await call(dataPath(slug,"restore"),{revision:3,confirmed:true},ownerCookie)).status).toBe(200);
+  expect(await ownerInvite(db,owner,slug)).toMatchObject({revision:4,archivedAt:null,published:false});
+  expect(await publicInvite(db,slug)).toBeNull();expect((await call("/api/review/read",{token})).status).toBe(404);
+  expect((await call(edit(slug,"publish"),{revision:4},ownerCookie)).status).toBe(200);expect(await personalInvite(db,slug,id)).not.toBeNull();
+ });
+ it("rejects foreign and anonymous actions, CSRF, oversize and early per-IP rate limits",async()=>{
+  const slug=await create(),path=dataPath(slug,"archive"),body={revision:1,confirmed:true};
+  expect((await call(path,body)).status).toBe(401);
+  for(const cookie of [otherCookie,adminCookie])expect((await call(path,body,cookie)).status).toBe(404);
+  const before=queries;expect((await call(path,body,ownerCookie,{Origin:"https://bad.example"})).status).toBe(403);
+  env.WRITE_LIMIT={limit:async()=>({success:false})};expect((await call(path,body,ownerCookie)).status).toBe(429);env.WRITE_LIMIT=allow();
+  expect((await call(path,"x".repeat(17000),ownerCookie)).status).toBe(413);expect(queries).toBe(before);
+ });
+ it("owner-only export is bounded, works even archived, strips bank and technical IDs",async()=>{
+  const slug=await create(),add=await call(edit(slug,"guest-add"),{name:"Khách văn bản",group:"Nhóm riêng"},ownerCookie);
+  const {id}=await add.json() as {id:string};
+  const responseId="00000000-0000-4000-8000-000000000000";
+  sql.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,guest_id) VALUES(?,?,?,?,?,?,?,?)").run(slug,responseId,"Khách văn bản","yes",1,"Chúc mừng",1,id);
+  expect((await call(dataPath(slug,"archive"),{revision:1,confirmed:true},ownerCookie)).status).toBe(200);
+  const path=dataPath(slug,"export");
+  expect((await call(path,{confirmed:true},otherCookie)).status).toBe(404);
+  expect((await call(path,{confirmed:true},adminCookie)).status).toBe(404);
+  expect((await call(path,{},ownerCookie)).status).toBe(400);
+  const response=await call(path,{confirmed:true},ownerCookie);expect(response.status).toBe(200);expect(response.headers.get("cache-control")).toContain("no-store");
+  const text=await response.text(),data=JSON.parse(text).data;
+  expect(data).toMatchObject({archived:true,guests:[{name:"Khách văn bản",group:"Nhóm riêng"}],responses:[{name:"Khách văn bản",wish:"Chúc mừng"}]});
+  for(const sensitive of [id,slug,responseId,"Tài khoản không xuất","1234567890","requestId","token_hash","access_hash","owner_id"])expect(text).not.toContain(sensitive);
+  expect(data.draft.wedding.details.photos).toEqual([]);
+ });
+ it("deletion request is one bounded row, cancellable with version and never disables or deletes account",async()=>{
+  const slug=await create(),path="/api/data/account/";
+  expect((await call(path+"request",{confirmed:true,revision:0})).status).toBe(401);
+  let result=await call(path+"request",{confirmed:true,revision:0},ownerCookie);expect(result.status).toBe(200);
+  expect(await result.json()).toMatchObject({deletion:{state:"requested",revision:1}});
+  expect(await adminDeletionRequests(db,owner)).toEqual([]);expect(await adminDeletionRequests(db,admin)).toMatchObject([{ownerId:owner,revision:1}]);
+  expect((await call(path+"request",{confirmed:true,revision:0},ownerCookie)).status).toBe(409);
+  expect((await call(path+"cancel",{confirmed:true,revision:1},otherCookie)).status).toBe(409);
+  expect((await call(path+"cancel",{confirmed:true,revision:1},ownerCookie)).status).toBe(200);
+  expect(await adminDeletionRequests(db,admin)).toEqual([]);
+  expect((await call(path+"request",{confirmed:true,revision:2},ownerCookie)).status).toBe(200);
+  expect(sql.prepare("SELECT COUNT(*) AS n FROM account_deletion_requests").get()?.n).toBe(1);
+  expect(sql.prepare("SELECT enabled FROM creators WHERE id=?").get(owner)?.enabled).toBe(1);
+  expect(await ownerInvite(db,owner,slug)).not.toBeNull();
+ });
+});

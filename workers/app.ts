@@ -2,6 +2,7 @@ import {handleMemoryApi,handleMemoryPhoto} from "../app/server/memory.server";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { pilotContext } from "../app/server/context.server";
 import {handleGoogleOAuth} from "../app/server/oauth.server";
+import {handleOwnerDataApi} from "../app/server/owner-data.server";
 import { handleApi } from "../app/server/api.server";
 import { checkLimit, clientIp, fail, HttpError, randomToken, secured, type PilotEnv, ready } from "../app/server/security.server";
 
@@ -24,10 +25,11 @@ export default {
    if(memoryApi)return protect(await handleMemoryApi(request,env,memoryApi[1],memoryApi[2]));
    const memoryPhoto=/^\/memory-photo\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
    if(memoryPhoto)return protect(await handleMemoryPhoto(request,env,memoryPhoto[1],memoryPhoto[2]));
+   if(url.pathname.startsWith("/api/data/"))return protect(await handleOwnerDataApi(request,env));
    if(api)return protect(await handleApi(request,env));
    if(!["GET","HEAD"].includes(request.method))return protect(fail(405,"Phương thức không hỗ trợ."));
    if(env.READ_LIMIT)await checkLimit(env.READ_LIMIT,clientIp(request,env));
-   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing|review)(?:\.data)?|\/admin\/(?:config|operations|orders)(?:\.data)?|\/studio(?:\.data)?|\/studio\/(?:account|billing|albums|portfolio|orders)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}\/(?:album|guests|share|family)(?:\.data)?|\/(?:studio|i)\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname))return protect(fail(404,"Không tìm thấy."));
+   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing|review)(?:\.data)?|\/admin\/(?:config|operations|orders)(?:\.data)?|\/studio(?:\.data)?|\/studio\/(?:account|billing|albums|portfolio|orders|data)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}\/(?:album|guests|share|family)(?:\.data)?|\/(?:studio|i)\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname))return protect(fail(404,"Không tìm thấy."));
    if(url.pathname.startsWith("/i/") && !ready(request,env))return protect(fail(503,"Thiệp chưa sẵn sàng."));
    const context=new RouterContextProvider();context.set(pilotContext,{env,nonce});
    return protect(await requestHandler(request,context));

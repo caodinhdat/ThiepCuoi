@@ -15,6 +15,7 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return redirect("/studio");
  if(!validSlug(params.slug))throw new Response("Không tìm thấy",{status:404});
  const record=await ownerInvite(env.DB!,owner,params.slug);if(!record)throw new Response("Không tìm thấy",{status:404});
+ if(record.archivedAt)return redirect("/studio/data");
  return {record,policies:await templatePolicies(env.DB!)};
 }
 export function meta(){return [{title:"Chỉnh sửa thiệp | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}

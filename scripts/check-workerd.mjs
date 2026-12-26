@@ -38,6 +38,7 @@ try{
  await db.batch([...securitySql.replace(/^CREATE TRIGGER[\s\S]*?^END;/gm,"").split(";"),...securityTriggers].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const orderSql=readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const orderTrigger=orderSql.indexOf("CREATE TRIGGER");await db.batch([...orderSql.slice(0,orderTrigger).split(";"),orderSql.slice(orderTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const metadataSql=readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(metadataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const ownerDataSql=readFileSync(new URL("../migrations/0016_owner_data.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(ownerDataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -264,6 +265,35 @@ try{
  await db.prepare("UPDATE creators SET paid_until=0 WHERE id=?").bind(owner).run();
  assert.equal((await get("/studio/portfolio")).status,403);assert.equal((await post(wf,{revision:2,status:"delivered",privateNote})).status,403);
  const expired=await mf.dispatchFetch(origin+"/i/"+slug);assert.equal(expired.status,200);assert.ok(!(await expired.text()).includes(publicBrand));
+ // V24: native archival closes every public path, retains private text/photos and requires an explicit restore.
+ const data="/api/data/"+slug+"/",arch=await post(data+"archive",{revision:16,confirmed:true});
+ assert.equal(arch.status,200,await arch.clone().text());
+ const archived=await db.prepare("SELECT archived_at,published_json,revision FROM invitations WHERE slug=?").bind(slug).first();
+ assert.ok(archived.archived_at);assert.equal(archived.published_json,null);assert.equal(archived.revision,17);
+ assert.equal((await mf.dispatchFetch(origin+"/i/"+slug)).status,404);
+ assert.equal((await post("/api/studio/"+slug+"/publish",{revision:17})).status,409);
+ assert.equal((await get("/studio/data")).status,200);
+ const privateExport=await post(data+"export",{confirmed:true});assert.equal(privateExport.status,200);const exportText=await privateExport.text();assert.ok(!exportText.includes(asset.id));assert.ok(!exportText.includes(slug));assert.ok(!exportText.includes(privateNote));
+ assert.equal((await post(data+"restore",{revision:17,confirmed:true})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+"/i/"+slug)).status,404);
+ assert.equal((await post("/api/studio/"+slug+"/publish",{revision:18})).status,200);
+ assert.equal((await post(memoryApi+"settings",{enabled:true,allowUpload:true,revision:2,inviteRevision:2})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,200);
+ const memoryData="/api/data/"+memorySlug+"/";
+ assert.equal((await post(memoryData+"archive",{revision:2,confirmed:true})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,404);assert.equal((await get(memoryPath)).status,200);
+ assert.equal((await mf.dispatchFetch(origin+"/i/"+memorySlug)).status,404);
+ assert.equal((await post(memoryData+"restore",{revision:3,confirmed:true})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,404);
+ assert.equal((await post("/api/studio/"+memorySlug+"/publish",{revision:4})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,200);
+ assert.equal((await post("/api/data/account/request",{revision:0,confirmed:true})).status,200);
+ cookie=adminLogin.headers.get("set-cookie").split(";")[0];
+ const queueHtml=await (await get("/admin/config")).text();assert.match(queueHtml,/Yêu cầu xóa tài khoản \(1\)/);assert.match(queueHtml,/Chờ xác minh/);
+ cookie=userCookie;assert.equal((await get("/admin/config")).status,403);
+ assert.equal((await post("/api/data/account/cancel",{revision:1,confirmed:true})).status,200);
+ assert.equal((await get("/studio/data")).status,200);
+ console.log("PASS V24 Workerd: archived guest and R2 revocation, private export, explicit restore and cancellation.");
  // V21 session revocation and admin audit, all in local native D1.
  cookie=adminLogin.headers.get("set-cookie").split(";")[0];
  const auditResult=await db.prepare("SELECT actor_id,target_id,new_plan FROM privilege_audit WHERE target_id=? ORDER BY id DESC LIMIT 1").bind(owner).first();
