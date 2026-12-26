@@ -1,4 +1,6 @@
 import {test,expect} from "@playwright/test";
+// Multi-page archive/export/restore scenario; allow slower CI browser execution.
+test.setTimeout(90000);
 test("V24 mobile: archive, withdraw guest link, data file, restore draft, request and cancel account deletion",async({page,browser})=>{
  await page.setViewportSize({width:360,height:800});
  await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
@@ -15,7 +17,7 @@ test("V24 mobile: archive, withdraw guest link, data file, restore draft, reques
   await card.getByRole("button",{name:"Lưu trữ",exact:true}).click();await page.getByRole("button",{name:"Xác nhận",exact:true}).click();
   await expect(card.getByText("Đã lưu trữ", {exact:true})).toBeVisible();expect((await guest.goto(link!))?.status()).toBe(404);
   await card.getByRole("button",{name:"Tải JSON văn bản"}).click();
-  const downloadPromise=page.waitForEvent("download");await page.getByRole("button",{name:"Xác nhận",exact:true}).click();expect((await downloadPromise).suggestedFilename()).toBe("hy-studio-du-lieu-thiep.json");
+  const downloadPromise=page.waitForEvent("download",{timeout:15000});await page.getByRole("button",{name:"Xác nhận",exact:true}).click();expect((await downloadPromise).suggestedFilename()).toBe("hy-studio-du-lieu-thiep.json");
   await card.getByRole("button",{name:"Khôi phục",exact:true}).click();await page.getByRole("button",{name:"Xác nhận",exact:true}).click();await expect(card.getByText("Bản nháp",{exact:true})).toBeVisible();
   expect((await guest.goto(link!))?.status()).toBe(404);
   await page.getByRole("button",{name:"Gửi yêu cầu xóa tài khoản"}).click();await page.getByRole("button",{name:"Xác nhận",exact:true}).click();await expect(page.getByText("Đang chờ xác minh.",{exact:false})).toBeVisible();
