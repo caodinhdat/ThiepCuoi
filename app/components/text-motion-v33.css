@@ -1,0 +1,27 @@
+.motion-editor{margin:16px 0 20px;border:1px solid #dbcbbd;border-radius:14px;background:#fffaf5;color:#55373a;overflow:hidden}
+.motion-editor>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:15px}
+.motion-editor>summary::-webkit-details-marker{display:none}
+.motion-editor>summary::after{content:"＋";font-size:1.1rem}
+.motion-editor[open]>summary::after{content:"−"}
+.motion-editor>summary>span:first-child{flex:1;min-width:0}
+.motion-editor summary strong,.motion-editor summary small{display:block}
+.motion-editor summary small{color:#755f57;margin-top:3px}
+.motion-count{border:1px solid #dac6b2;border-radius:99px;padding:4px 9px;font-size:.83rem;white-space:nowrap}
+.motion-editor-body{border-top:1px solid #e9dbcc;padding:14px}
+.motion-presets,.motion-group{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.motion-presets button{font-size:.9rem;min-height:42px}
+.motion-group button{border:1px solid #ddd0c2;border-radius:8px;color:#59363d;background:white;padding:10px;min-height:44px;flex:1}
+.motion-group button[aria-pressed=true]{background:#76343e;color:white;border-color:#76343e}
+.motion-timing label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.motion-timing input[type=range]{width:100%;min-height:36px;padding:0;accent-color:#76343e}
+.motion-track{height:12px;border-radius:99px;background:#eae2da;display:flex;overflow:hidden;margin-top:8px}
+.motion-delay{background:repeating-linear-gradient(45deg,#e3cfc0,#e3cfc0 3px,#f4e8de 3px,#f4e8de 6px)}
+.motion-duration{background:#76343e;border-radius:3px}
+.motion-scale{display:flex;justify-content:space-between;font-size:.8rem;color:#705e54;margin:5px 0 12px}
+.motion-sample{min-height:126px;margin:12px 0;background:#f5efe6;border:1px solid #e5d8ca;border-radius:10px;padding:14px;display:grid;align-content:center;gap:12px;text-align:center;overflow:hidden}
+.motion-sample small{font-size:.75rem;letter-spacing:.09em;color:#756358}
+.motion-sample-title{font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.motion-sample-body{font-size:1.05rem;line-height:1.5;overflow-wrap:anywhere}
+.motion-play{width:100%;min-height:44px}
+.motion-notice{font-size:.86rem;color:#72574e;min-height:1.2em;margin:5px 0}
+.text-motion-toggle{display:block;margin:6px auto;padding:8px 14px;border:1px solid #baa99b;border-radius:99px;background:#fffaf4;color:#5e3c40;min-height:40px;font:inherit;font-size:.9rem;cursor:pointer}

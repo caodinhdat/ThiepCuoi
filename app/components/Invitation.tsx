@@ -1,3 +1,5 @@
+import {useInvitationTextMotion} from "./text-motion-runtime";
+import "./text-motion-v33.css";
 import {openingArt} from "../lib/opening-art";
 import "./opening-v32.css";
 import {CoupleNotesSection} from "./CoupleNotes";
@@ -45,7 +47,8 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   const [badCover,setBadCover]=useState(false);useEffect(()=>setBadCover(false),[coverSrc]);
   const player=useMusicPlayer(details.music??"none");
   const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&(modern||openingArt(details.openingArt)!=="template"))));
-  const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null);
+  const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null),shell=useRef<HTMLDivElement>(null);
+  const [motionDisabled,setMotionDisabled]=useState(false);
   useEffect(()=>setOpened(!gate),[gate,template]);
   useEffect(()=>{if(gate&&!opened&&!embedded)player.pause()},[gate,opened,embedded]);
   const open=(withMusic:boolean)=>{if(withMusic)player.play();setOpened(true);requestAnimationFrame(()=>{body.current?.scrollIntoView?.({block:"start",behavior:"auto"});body.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true})})};
@@ -62,10 +65,13 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   };
   const sectionOrder=details.sectionOrder??defaultDetails().sectionOrder;
   const quickNav=sectionOrder.filter(s=>visible[s]&&["events","story","album","rsvp","countdown"].includes(s));
-  return <div className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}`}>
-    {player.media}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded}/>}
+  const motionStructure=JSON.stringify([template,gate,opened,sectionOrder,visible,!!guestName,!!details.groomParents,!!details.brideParents,!!details.coupleNotes?.groom,!!details.coupleNotes?.bride,details.loveStory?.length,details.timeline.length,details.gift?.enabled,!!wishbook,details.openingArt,details.showCalendar,details.showCountdown]);
+  useInvitationTextMotion(shell,details.textMotion,!motionDisabled,motionStructure);
+  const hasMotion=!!Object.keys(details.textMotion??{}).length;
+  return <div ref={shell} className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}`}>
+    {player.media}{hasMotion&&<button type="button" className="text-motion-toggle" aria-pressed={motionDisabled} onClick={()=>setMotionDisabled(v=>!v)}>{motionDisabled?"Bật lại hiệu ứng chữ":"Tắt hiệu ứng chữ"}</button>}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded}/>}
     {(!gate||opened)&&<MusicButton player={player}/>}
-    <noscript><style>{".opening-stage{display:none!important}.invitation-content[hidden]{display:block!important}"}</style></noscript>
+    <noscript><style>{".opening-stage,.text-motion-toggle{display:none!important}.invitation-content[hidden]{display:block!important}"}</style></noscript>
     <div ref={body} className="invitation-content" hidden={gate&&!opened}>
     <article className={`invitation ${template}${embedded?" embedded":""}${modern?" modern-invitation":""}`} aria-label="Thiệp cưới" data-paper-palette={paperPalette(details.paperPalette)}>
       {!modern&&guestName&&<div className="legacy-personal-tag">Trân trọng kính mời <strong>{guestName}</strong></div>}{isCollectionTemplate(template)?<CollectionCover wedding={wedding} template={template} slug={slug} guest={guestName} opened={opened}/>:modern?<ModernCover wedding={wedding} template={template} slug={slug} guest={guestName} opened={opened}/>:<header className={"art-cover"+(details.coverPhoto&&!badCover?" personal-cover":"")}><img className="cover-art" src={badCover?templates.find(t=>t.id===template)!.cover:coverSrc} onError={()=>setBadCover(true)} alt={details.coverPhoto?"Ảnh bìa cặp đôi":""} width="1024" height="1536" fetchPriority="high"/><div className="art-heading"><p className="art-kicker">{template==="ban-in"?"THE WEDDING EDITION":template==="dong-co"?"SAVE THE DATE":"TRÂN TRỌNG KÍNH MỜI"}</p><h1 className="couple-names" tabIndex={-1}><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="cover-date">{date}</p></div></header>}

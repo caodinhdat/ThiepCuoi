@@ -102,3 +102,6 @@ Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồn
 ## V32 — Bìa mở và link cá nhân hóa
 - [Bìa Lụa Ngà và Nhánh Ô-liu](tasks/032-opening-art.md): chọn riêng, hiển thị tên khách và ngày của phía nhà trai/nhà gái, xem thử tên khách không lưu.
 - [Link đẹp theo tên cặp đôi](tasks/032-readable-links.md): đường dẫn tùy chọn, mã ngẫu nhiên đầy đủ, không đưa tên khách vào URL; link cũ vẫn hoạt động.
+
+## V33 — Animation chữ
+Chọn nhóm chữ theo từng phần thiệp, 6 hiệu ứng xuất hiện, tốc độ và độ trễ, xem thử trực tiếp, preset và tắt hiệu ứng. Khi cuộn tới chữ, hiệu ứng chạy một lần; hỗ trợ giảm chuyển động và bản lite không hiệu ứng. Không thay đổi schema hoặc cấu hình cloud. [Chi tiết](tasks/033-text-motion.md).
