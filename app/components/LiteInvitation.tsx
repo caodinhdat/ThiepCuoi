@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from "react";
+import {useState,isValidElement,cloneElement,type ReactElement,type ReactNode} from "react";
 import {ScheduleChangeNotice} from "./ScheduleChangeNotice";
 import {dayInVietnam,formatDate,visibleCeremonies,type Wedding} from "../lib/wedding";
 import {publicGuestContact} from "../lib/guest-contact";
@@ -8,7 +8,7 @@ export function LiteViewLink({href}:{href:string}){
  return <div className="guest-lite-toggle"><a href={href}>Xem thông tin tiệc <span>Chữ lớn, tải nhanh</span></a></div>;
 }
 export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=false,rsvpForm,changedAt,studioBrand}:{wedding:Wedding;guestName?:string;fullHref:string;demo?:boolean;responded?:boolean;rsvpForm?:ReactNode;changedAt?:number|null;studioBrand?:string|null}){
- const [showRsvp,setShowRsvp]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ const [showRsvp,setShowRsvp]=useState(false),[openedRsvp,setOpenedRsvp]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  const phone=publicGuestContact(wedding.details);
  const text=summaryText(wedding);
  async function download(){
@@ -48,8 +48,8 @@ export function LiteInvitation({wedding,guestName,fullHref,demo=false,responded=
    </section>
    {responded&&<p role="status" className="guest-lite-note">Đã ghi nhận phản hồi của bạn.</p>}
    {!responded&&rsvpForm&&<section className="guest-lite-response">
-    <button type="button" className="guest-lite-action" aria-expanded={showRsvp} aria-controls="guest-lite-rsvp" onClick={()=>setShowRsvp(!showRsvp)}>{showRsvp?"Ẩn xác nhận tham dự":"Xác nhận tham dự"}</button>
-    <div id="guest-lite-rsvp" hidden={!showRsvp}>{showRsvp&&rsvpForm}</div>
+    <button type="button" className="guest-lite-action" aria-expanded={showRsvp} aria-controls="guest-lite-rsvp" onClick={()=>{setOpenedRsvp(true);setShowRsvp(v=>!v)}}>{showRsvp?"Ẩn xác nhận tham dự":"Xác nhận tham dự"}</button>
+    <div id="guest-lite-rsvp" hidden={!showRsvp}>{openedRsvp&&(isValidElement(rsvpForm)?cloneElement(rsvpForm as ReactElement<{active?:boolean}>,{active:showRsvp}):rsvpForm)}</div>
    </section>}
    <a href={fullHref} className="guest-lite-action">Xem thiệp đầy đủ</a>
   </div>

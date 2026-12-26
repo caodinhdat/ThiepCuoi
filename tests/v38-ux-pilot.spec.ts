@@ -1,0 +1,65 @@
+import {test,expect} from "@playwright/test";
+test.setTimeout(90000);
+test("V38 locked visitor: primary use-template, protect edits, continue explicitly into local review",async({page,context})=>{
+ await page.setViewportSize({width:320,height:760});
+ const api:string[]=[];context.on("request",r=>{const u=new URL(r.url());if(u.pathname.startsWith("/api/")||u.pathname.startsWith("/auth/"))api.push(u.pathname)});
+ await page.goto("http://127.0.0.1:8174/templates");
+ await page.locator(".template-product").filter({has:page.getByRole("heading",{name:/Chuyện Mình/})}).getByRole("link",{name:"Dùng mẫu này"}).click();
+ await expect(page.locator("[data-editor-ready=true]")).toBeVisible();await expect(page).toHaveURL(/\/editor\?template=chuyen-minh/);
+ await page.getByLabel("Chú rể",{exact:true}).fill("Chủ Thiệp Minh Hoạ V38");
+ await expect(page.getByText("Chỉnh thử · chưa lưu",{exact:true})).toBeVisible();
+ let prompts=0;const dismiss=async(d:import("@playwright/test").Dialog)=>{prompts++;await d.dismiss()};page.on("dialog",dismiss);
+ await page.evaluate(()=>history.back());await expect.poll(()=>prompts).toBe(1);
+ await expect(page.getByLabel("Chú rể",{exact:true})).toHaveValue("Chủ Thiệp Minh Hoạ V38");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole("button",{name:"Tạo thiệp để lưu"}).click();
+ await expect(page.getByRole("button",{name:"Tiếp tục bản thiệp vừa chỉnh trong review"})).toBeVisible();
+ await page.getByRole("button",{name:"Tiếp tục bản thiệp vừa chỉnh trong review"}).click();
+ await expect(page.getByRole("heading",{name:"Chào mừng đến Hỷ Studio"})).toBeVisible();
+ await page.getByRole("button",{name:"Vào với chủ thiệp dùng thử"}).click();
+ await page.getByRole("button",{name:/Tạo thiệp mới/}).click();
+ await expect(page.getByLabel("Chú rể",{exact:true})).toHaveValue("Chủ Thiệp Minh Hoạ V38");
+ expect(prompts).toBe(1);expect(api).toEqual([]);page.off("dialog",dismiss);
+});
+test("V38 mobile guest dock, lightbox swipe, and lite form survives collapse",async({browser})=>{
+ const ctx=await browser.newContext({baseURL:"http://127.0.0.1:8173",viewport:{width:320,height:760},hasTouch:true,isMobile:true});
+ const page=await ctx.newPage();
+ try{
+  await page.goto("/demo?template=do-son",{waitUntil:"domcontentloaded"});
+  const dock=page.getByRole("navigation",{name:"Đi nhanh trong thiệp"});
+  await expect(dock).toBeVisible();
+  await dock.getByRole("button",{name:"Tham dự",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Hẹn gặp trong ngày vui",exact:true})).toBeFocused();
+  await expect(page.locator("#rsvp")).toBeInViewport();
+  await dock.getByRole("button",{name:"Địa điểm",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Hẹn gặp bạn"})).toBeFocused();
+  await dock.getByRole("button",{name:"Album",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Ngày mình chung đôi"})).toBeFocused();
+  await page.getByRole("button",{name:/Phóng to/}).first().click();
+  const dialog=page.getByRole("dialog",{name:"Xem ảnh cưới"});await expect(dialog.getByText("1 / 2")).toBeVisible();
+  const image=dialog.locator(".lightbox-swipe");await image.evaluate(el=>{
+   const touch=(x:number)=>new Touch({identifier:1,target:el,clientX:x,clientY:90});
+   el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[touch(220)]}));
+   el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,touches:[],changedTouches:[touch(65)]}));
+  });
+  await expect(dialog.getByText("2 / 2")).toBeVisible();
+  await dialog.getByRole("button",{name:"Đóng ảnh"}).click();
+  await dock.getByRole("button",{name:"Đầu thiệp"}).click();await expect(page.locator(".couple-names")).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.goto("/demo?template=do-son&view=lite");
+  await page.getByRole("button",{name:"Xác nhận tham dự",exact:true}).click();
+  await page.getByLabel("Tên của bạn",{exact:true}).fill("Khách thử V38");
+  await page.getByRole("radio",{name:"Có, tôi sẽ đến"}).check();
+  await page.getByLabel("Số người (bao gồm bạn)").selectOption("2");
+  await page.getByRole("button",{name:"Ẩn xác nhận tham dự"}).click();
+  await page.getByRole("button",{name:"Xác nhận tham dự",exact:true}).click();
+  await expect(page.getByLabel("Tên của bạn",{exact:true})).toHaveValue("Khách thử V38");
+  await expect(page.getByLabel("Số người (bao gồm bạn)")).toHaveValue("2");
+  await page.getByLabel("Tên của bạn",{exact:true}).fill("   ");
+  await page.getByRole("button",{name:"Gửi phản hồi"}).click();
+  await expect(page.getByRole("alert")).toHaveText("Vui lòng nhập tên của bạn.");
+  await page.getByLabel("Tên của bạn",{exact:true}).fill("Khách thử V38");await page.getByRole("button",{name:"Gửi phản hồi"}).click();await expect(page.getByText("Phản hồi minh họa, chưa được lưu.")).toBeVisible();
+  await page.getByRole("button",{name:"Ẩn xác nhận tham dự"}).click();await page.getByRole("button",{name:"Xác nhận tham dự",exact:true}).click();await expect(page.getByText("Phản hồi minh họa, chưa được lưu.")).toBeVisible();
+  await expect(page.locator(".guest-dock")).toHaveCount(0);
+ }finally{await ctx.close()}
+});

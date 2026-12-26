@@ -117,3 +117,6 @@ Bản demo có /review-v36.html: khách xem dịch vụ, chủ thiệp dùng th�
 
 ## V37
 Nhạc nền phát khi mở thiệp: chọn thư viện Hỷ Studio hoặc URL tệp âm thanh có quyền sử dụng; bản review: /review-v37. [Chi tiết](tasks/037-direct-soundtrack.md).
+
+## V38
+Luồng chọn mẫu → chỉnh thử → lưu, điều hướng khách mời mobile, album vuốt, giữ RSVP bản dễ đọc, review lưu trữ và studio portfolio. [Review V38](https://thiepcuoi.caodat2210.workers.dev/review-v38) · [Chi tiết](tasks/038-guest-ux-review-completion.md).

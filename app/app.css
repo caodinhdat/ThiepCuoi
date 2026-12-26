@@ -408,3 +408,34 @@ input,textarea,select{font-weight:400}.transfer-error{max-width:1200px;margin:12
 
 /* V36: surface the frequently requested animation and song-link tools. */
 .editor-quick-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.editor-quick-tools button{flex:1 1 130px;min-height:44px;font-size:.9rem;padding:8px 10px}.motion-editor,.music-link-panel{scroll-margin-top:20px}
+
+/* V38 – Guest quick actions stay reachable on phones without covering forms. */
+.guest-dock{display:none}
+@media(max-width:760px){
+ .invitation-shell.has-guest-dock{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ .guest-dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:20;display:flex;gap:5px;width:min(100%,600px);box-sizing:border-box;padding:7px max(9px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(9px,env(safe-area-inset-left,0px));background:#fffaf3f7;border-top:1px solid #ddcfc1;box-shadow:0 -5px 20px #36251b16;backdrop-filter:blur(10px)}
+ .guest-dock button{min-width:0;flex:1;min-height:52px;display:grid;place-items:center;align-content:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:10px;color:#66343b;font:700 .86rem/1.2 var(--font-vietnamese);padding:4px;text-align:center;cursor:pointer}
+ .guest-dock button>span{font-size:1.2rem;line-height:1}
+ .guest-dock .dock-rsvp{background:#852a38;color:#fff}
+ .guest-dock button:focus-visible{outline:2px solid #852a38;outline-offset:1px}
+ .invitation-shell:has(.rsvp-form :is(input:not([type=radio]):not([type=checkbox]),textarea,select):focus) .guest-dock{visibility:hidden}
+ .invitation-shell.has-guest-dock :is(article.invitation > header,.couple-names,.invitation-module,#ceremonies,#rsvp,#gift){scroll-margin-top:70px}
+ .full-preview-body .invitation-shell.has-guest-dock :is(article.invitation > header,.couple-names,.invitation-module,#ceremonies,#rsvp,#gift){scroll-margin-top:138px}
+}
+.lightbox-swipe{touch-action:pan-y pinch-zoom;min-width:0}
+.wish-count{display:block;text-align:right;color:#6f5b52;font-size:.83rem;margin-top:4px}
+/* Compact first screen on 320–400px devices; no mini touch targets. */
+.editor-step-status progress{appearance:none;-webkit-appearance:none;border:none;border-radius:999px;background:#eadbd0;overflow:hidden;color:#852a38}
+.editor-step-status progress::-webkit-progress-bar{background:#eadbd0;border-radius:999px}
+.editor-step-status progress::-webkit-progress-value{background:#852a38;border-radius:999px}
+.editor-step-status progress::-moz-progress-bar{background:#852a38;border-radius:999px}
+@media(max-width:420px){
+ .editor-workspace .side-panel>h1{font-size:1.7rem;line-height:1.17;margin:7px 0 10px}
+ .editor-workspace .intro{margin-bottom:10px}
+ .editor-step-status{padding:9px 10px;gap:6px;margin-bottom:8px}
+ .editor-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}
+ .editor-tabs button{font-size:.87rem;line-height:1.1;padding:6px 3px;min-height:44px;white-space:normal;overflow-wrap:normal}
+ .editor-quick-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0 10px}
+ .editor-quick-tools button{min-height:44px;font-size:.86rem;line-height:1.15;padding:5px 4px;white-space:normal}
+ .current-template{margin:5px 0}
+}

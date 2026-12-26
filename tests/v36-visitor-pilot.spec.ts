@@ -8,7 +8,7 @@ test("visitor catalog edits flow through sign-in into saved draft",async({page})
  await expect(page.getByRole("heading",{name:"Chọn phong cách của bạn"})).toBeVisible({timeout:20000});
  await page.getByLabel("Tìm mẫu").fill("ban in");
  const sample=page.locator(".template-product").filter({has:page.getByRole("heading",{name:/Bản In/})});
- await expect(sample).toBeVisible({timeout:20000});await sample.getByRole("link",{name:"Chỉnh thử nhanh"}).click();
+ await expect(sample).toBeVisible({timeout:20000});await sample.getByRole("link",{name:"Dùng mẫu này"}).click();
  await expect(page.locator("[data-editor-ready=true]")).toBeVisible({timeout:20000});
  await page.getByLabel("Chú rể",{exact:true}).fill("Tên Thử Từ Kho Mẫu");
  await page.getByRole("button",{name:"Tạo thiệp để lưu"}).click();

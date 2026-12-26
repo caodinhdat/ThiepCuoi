@@ -23,7 +23,7 @@ export function catalogDetails(id:Template,policy?:TemplatePolicy){
 export function categoryMatches(policy:TemplatePolicy,category:TemplateCategory){
  return !category||(policy.category?policy.category===category:templateCategories.some(group=>group.id===category&&(group.templates as readonly Template[]).includes(policy.id)));
 }
-const normalizeSearch=(text:string)=>text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d").trim().replace(/\s+/g," ");
+export const normalizeSearch=(text:string)=>text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{M}/gu,"").replace(/đ/g,"d").trim().replace(/\s+/g," ");
 export function catalogMatches(policy:TemplatePolicy,query:string){
  const t=catalogDetails(policy.id,policy);
  const categories=templateCategories.filter(c=>categoryMatches(policy,c.id)).map(c=>c.label);

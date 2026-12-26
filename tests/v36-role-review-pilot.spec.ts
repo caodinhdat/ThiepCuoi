@@ -13,7 +13,7 @@ test("V36 online static review: visitor → simulated owner → create/edit/anim
  await page.getByRole("link",{name:"Chọn mẫu thiệp",exact:true}).click();
  await expect(page.locator(".template-product").filter({hasText:"Báo Hỷ"}).getByRole("link",{name:"Xem gói nâng cao",exact:true})).toBeVisible();
  const card=page.locator(".template-product").filter({hasText:"Chuyện Mình"});await expect(card).toHaveCount(1);
- await card.getByRole("link",{name:/Chỉnh thử nhanh/}).click();
+ await card.getByRole("link",{name:"Dùng mẫu này"}).click();
  await expect(page.locator("[data-editor-ready]")).toHaveAttribute("data-editor-ready","true");
  await page.getByLabel("Chú rể",{exact:true}).fill("Minh Anh Review");
  await page.getByLabel("Cô dâu",{exact:true}).fill("Hạ Vy Review");

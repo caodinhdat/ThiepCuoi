@@ -5,6 +5,8 @@ import {defaultProfile,type Profile,type MediaAsset} from "../lib/media";
 import {emptyPlan,type SavedPlan} from "../lib/plans";
 import type {AdminPilotOrder} from "../lib/orders";
 import {publicDetails,publicMediaReferences} from "../lib/invitation-media";
+import type {OwnerDataRecord,DeletionRequest} from "../lib/owner-data";
+import {canManagePortfolio,type PortfolioProject} from "../lib/studio-portfolio";
 import {weddingForGuest} from "../lib/wedding";
 export const STORE_KEY="hy-studio-review-v36-fictional";
 export const ROLE_KEY=STORE_KEY+":role";
@@ -19,8 +21,8 @@ export const roles: {id:Role;label:string;hint:string}[]=[
 ];
 export const ids={free:"F".repeat(22),paid:"P".repeat(22),admin:"A".repeat(22)};
 type StoredResponse=GuestResponse&{guestId?:string};
-type RecordEntry={owner:OwnerRole;record:StudioRecord;guests:PlannedGuest[];responses:StoredResponse[];assets:MediaAsset[]};
-export type ReviewStore={version:36;entries:Record<string,RecordEntry>;accounts:Record<OwnerRole,AdminAccount>;profiles:Record<OwnerRole,Profile>;choices:Record<OwnerRole,SavedPlan>;policies:TemplatePolicy[];settings:ProductSettings;orders:AdminPilotOrder[];lastPublished:string|null};
+type RecordEntry={owner:OwnerRole;record:StudioRecord;guests:PlannedGuest[];responses:StoredResponse[];assets:MediaAsset[];portfolio?:Pick<PortfolioProject,"status"|"privateNote"|"publicBrand"|"revision">};
+export type ReviewStore={version:36;entries:Record<string,RecordEntry>;accounts:Record<OwnerRole,AdminAccount>;profiles:Record<OwnerRole,Profile>;choices:Record<OwnerRole,SavedPlan>;policies:TemplatePolicy[];settings:ProductSettings;orders:AdminPilotOrder[];lastPublished:string|null;deletions?:Partial<Record<OwnerRole,NonNullable<DeletionRequest>>>};
 let memory:ReviewStore|undefined;let persistent=true;
 export const clone=<T,>(v:T):T=>structuredClone(v);
 const days=(n:number)=>Date.now()+n*86400000;
@@ -37,7 +39,7 @@ function seedEntry(slug:string,owner:OwnerRole,published:boolean):RecordEntry{
 }
 export function seedStore():ReviewStore{
  const freeSlug="D".repeat(22),paidSlug="E".repeat(22);
- return {version:36,entries:{[freeSlug]:seedEntry(freeSlug,"free",true),[paidSlug]:seedEntry(paidSlug,"paid",false)},accounts:{free:account("free","Cặp đôi minh hoạ","Chủ thiệp A"),paid:account("paid","Studio minh hoạ","Chủ thiệp B","studio"),admin:account("admin","Hỷ Studio · Quản trị demo","Quản trị minh hoạ")},profiles:{free:{...defaultProfile(),workspaceName:"Cặp đôi minh hoạ",displayName:"Chủ thiệp A"},paid:{displayName:"Chủ thiệp B",workspaceName:"Studio minh hoạ",workspaceType:"studio"},admin:{...defaultProfile(),workspaceName:"Hỷ Studio · Quản trị demo",displayName:"Quản trị minh hoạ"}},choices:{free:emptyPlan(),paid:emptyPlan(),admin:emptyPlan()},policies:defaultPolicies().map(p=>({...p,tier:["lua-son","da-tiec","bao-hy"].includes(p.id)?"paid":"free"})),settings:{...defaultSettings},orders:[],lastPublished:freeSlug};
+ return {version:36,entries:{[freeSlug]:seedEntry(freeSlug,"free",true),[paidSlug]:seedEntry(paidSlug,"paid",false)},accounts:{free:account("free","Cặp đôi minh hoạ","Chủ thiệp A"),paid:account("paid","Studio minh hoạ","Chủ thiệp B","studio"),admin:account("admin","Hỷ Studio · Quản trị demo","Quản trị minh hoạ")},profiles:{free:{...defaultProfile(),workspaceName:"Cặp đôi minh hoạ",displayName:"Chủ thiệp A"},paid:{displayName:"Chủ thiệp B",workspaceName:"Studio minh hoạ",workspaceType:"studio"},admin:{...defaultProfile(),workspaceName:"Hỷ Studio · Quản trị demo",displayName:"Quản trị minh hoạ"}},choices:{free:emptyPlan(),paid:emptyPlan(),admin:emptyPlan()},policies:defaultPolicies().map(p=>({...p,tier:["lua-son","da-tiec","bao-hy"].includes(p.id)?"paid":"free"})),settings:{...defaultSettings},orders:[],lastPublished:freeSlug,deletions:{}};
 }
 function storage(){try{if(typeof localStorage==="undefined")return null;return localStorage}catch{return null}}
 export function readStore():ReviewStore{
@@ -65,6 +67,10 @@ export function guestData(slug:string,guestId?:string,store=readStore()){
  const entry=store.entries[slug];if(!entry?.record.published||!entry.record.publishedDraft||entry.record.archivedAt)return null;
  const guest=guestId?entry.guests.find(g=>g.id===guestId):undefined;if(guestId&&!guest)return null;
  const source=clone(entry.record.publishedDraft),draft={...source,wedding:weddingForGuest({...source.wedding,details:publicDetails(source.wedding.details)}),scheduleChangedAt:entry.record.scheduleChange?.changedAt??null};
- return {draft,guest,responded:!!guestId&&entry.responses.some(r=>r.guestId===guestId),wishes:entry.responses.filter(r=>r.wishConsent&&r.wishApproved&&r.wish.trim()).slice(0,20).map(r=>({name:r.name,wish:r.wish}))};
+ return {draft,guest,studioBrand:canManagePortfolio(viewerFor(store.accounts[entry.owner]))?entry.portfolio?.publicBrand??null:null,responded:!!guestId&&entry.responses.some(r=>r.guestId===guestId),wishes:entry.responses.filter(r=>r.wishConsent&&r.wishApproved&&r.wish.trim()).slice(0,20).map(r=>({name:r.name,wish:r.wish}))};
 }
 export function photoVisible(entry:RecordEntry,id:string){return entry.owner===ownerRole()||!!entry.record.publishedDraft&&entry.record.published&&publicMediaReferences(entry.record.publishedDraft.wedding.details).includes(id)}
+
+export function reviewDataRecords(store=readStore()):OwnerDataRecord[]{return ownedRecords(store).map(r=>({slug:r.slug,groom:r.draft.wedding.groom,bride:r.draft.wedding.bride,date:r.draft.wedding.date,published:r.published,revision:r.revision,archivedAt:r.archivedAt??null,responseCount:r.responseCount})).sort((a,b)=>Number(!!a.archivedAt)-Number(!!b.archivedAt))}
+export function reviewPortfolioProject(entry:RecordEntry):PortfolioProject{const r=entry.record;return {slug:r.slug,groom:r.draft.wedding.groom,bride:r.draft.wedding.bride,date:r.draft.wedding.date,published:r.published,...(entry.portfolio??{status:"new",privateNote:"",publicBrand:"",revision:0})}}
+export function reviewPortfolio(store=readStore()){return ownedRecords(store).filter(r=>!r.archivedAt).map(r=>reviewPortfolioProject(store.entries[r.slug]))}

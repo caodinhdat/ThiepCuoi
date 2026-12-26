@@ -7,7 +7,9 @@ import {parsePlanSave,estimatePlan} from "../lib/plans";
 import {parseOrderRequest,parseOrderCancel,parseOrderResolve,ORDER_CAP} from "../lib/orders";
 import {mediaReferences} from "../lib/invitation-media";
 import {parseProfile,jpegDimensions,MEDIA_MAX_BYTES,MEDIA_PER_OWNER} from "../lib/media";
-import {readStore,writeStore,getViewer,requireOwner,requireEntry,newId,setRole,ownerRole,ids,photoVisible,type ReviewStore} from "./review-store";
+import {readStore,writeStore,getViewer,requireOwner,requireEntry,newId,setRole,ownerRole,ids,photoVisible,ownerEntry,reviewDataRecords,reviewPortfolioProject,type ReviewStore} from "./review-store";
+import {parseArchiveChange,parseDeletionChange,cleanTextExportDraft} from "../lib/owner-data";
+import {canManagePortfolio,parsePortfolioBrand,parsePortfolioWorkflow} from "../lib/studio-portfolio";
 import {scheduleDifference,weddingSchedule} from "../lib/meal-plan";
 const fail=(message:string):never=>{throw Error(message)};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
@@ -37,6 +39,32 @@ export async function post<T>(path:string,input:unknown):Promise<T>{
   if(path.endsWith("access-save")){const x=parseAccessChange(b),account=Object.values(d.accounts).find(a=>a.id===x?.id);if(!x||!account||account.role!=="user"||account.revision!==x.revision)return fail("Không thể đổi quyền thử nghiệm.");Object.assign(account,{paidPlan:x.plan,paidUntil:x.days?Date.now()+x.days*86400000:0,revision:account.revision+1,accessUpdatedAt:Date.now()});return save({ok:true})}
   if(path.endsWith("order-resolve")){const x=parseOrderResolve(b),o=d.orders.find(o=>o.id===x?.id&&o.ownerId===x.ownerId&&o.status==="pending");if(!x||!o)return fail("Yêu cầu thử nghiệm đã thay đổi.");Object.assign(o,{status:x.status,resolvedAt:Date.now(),resolvedBy:ids.admin});return save({ok:true})}
   return fail("Tác vụ quản trị này chưa có trong review. Không gửi yêu cầu lên máy chủ.");
+ }
+ if(path.startsWith("/api/data/")){
+  const invite=/^\/api\/data\/([A-Za-z0-9_-]{22})\/(archive|restore|export)$/.exec(path),account=/^\/api\/data\/account\/(request|cancel)$/.exec(path);
+  if(invite){const [,slug,action]=invite,entry=ownerEntry(d,slug);if(!entry)return fail("Không tìm thấy thiệp của vai trò hiện tại.");const rec=entry.record;
+   if(action==="export"){
+    if(Object.keys(b).join(",")!=="confirmed"||b.confirmed!==true)return fail("Cần xác nhận tải dữ liệu riêng tư.");
+    return returnData({data:{format:"hy-studio-invitation-text-v1",exportedAt:Date.now(),archived:!!rec.archivedAt,draft:cleanTextExportDraft(rec.draft),guests:entry.guests.map(({name,group,invited})=>({name,group,invited})),responses:entry.responses.map(({name,attendance,guests,children,wish,createdAt,wishConsent,wishApproved,source})=>({name,attendance,guests,children,wish,createdAt,wishConsent,wishApproved,source}))}});
+   }
+   const x=parseArchiveChange(b);if(!x||x.revision!==rec.revision||!!rec.archivedAt===(action==="archive"))return fail("Trạng thái thiệp đã thay đổi. Tải lại.");
+   rec.archivedAt=action==="archive"?Date.now():null;rec.published=false;rec.publishedDraft=null;rec.scheduleChange=null;rec.revision++;rec.updatedAt=Date.now();if(d.lastPublished===slug)d.lastPublished=null;
+   return save({records:reviewDataRecords(d)});
+  }
+  if(account){const x=parseDeletionChange(b),prev=d.deletions?.[owner],request=account[1]==="request";
+   if(!x||x.revision!==(prev?.revision??0)||request===(prev?.state==="requested"))return fail("Yêu cầu đã thay đổi. Tải lại.");
+   const now=Date.now(),deletion={state:request?"requested" as const:"cancelled" as const,revision:(prev?.revision??0)+1,updatedAt:now,requestedAt:request?now:prev!.requestedAt};
+   d.deletions??={};d.deletions[owner]=deletion;return save({deletion});
+  }
+  return fail("Tác vụ dữ liệu thử không hợp lệ.");
+ }
+ if(path.startsWith("/api/portfolio/")){
+  if(!canManagePortfolio(getViewer(d)))return fail("Cần quyền Studio nâng cao.");
+  const m=/^\/api\/portfolio\/([A-Za-z0-9_-]{22})\/(workflow|brand)$/.exec(path);if(!m)return fail("Tác vụ dự án không hợp lệ.");
+  const entry=requireEntry(d,m[1]),cur=reviewPortfolioProject(entry);
+  if(m[2]==="workflow"){const x=parsePortfolioWorkflow(b);if(!x||x.revision!==cur.revision||x.status==="delivered"&&!cur.published&&cur.status!=="delivered")return fail("Tiến độ hoặc phiên bản chưa hợp lệ.");entry.portfolio={status:x.status,privateNote:x.privateNote,publicBrand:cur.publicBrand,revision:cur.revision+1}}
+  else {const x=parsePortfolioBrand(b);if(!x||x.revision!==cur.revision||x.publicBrand&&!cur.published)return fail("Thương hiệu hoặc phiên bản chưa hợp lệ.");entry.portfolio={status:cur.status,privateNote:cur.privateNote,publicBrand:x.publicBrand,revision:cur.revision+1}}
+  return save({project:reviewPortfolioProject(entry)});
  }
  if(path==="/api/studio/create"){
   const draft=parseDraft(b.draft);if(!draft||mediaReferences(draft.wedding.details).length||!canSelectTemplate(d.policies.find(p=>p.id===draft.template),getViewer(d)))return fail("Mẫu hoặc nội dung thiệp chưa hợp lệ cho vai trò hiện tại.");

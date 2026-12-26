@@ -6,7 +6,7 @@ import {copyShareText,invitationUrl} from "../lib/invitation-share";
 import {formatDate} from "../lib/wedding";
 import "./studio-portfolio.css";
 
-function PortfolioCard({project:p,onSaved}:{project:PortfolioProject;onSaved:(p:PortfolioProject)=>void}){
+function PortfolioCard({project:p,onSaved,isDemo=false}:{project:PortfolioProject;onSaved:(p:PortfolioProject)=>void;isDemo?:boolean}){
  const [status,setStatus]=useState(p.status),[note,setNote]=useState(p.privateNote),[brand,setBrand]=useState(p.publicBrand);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState(""),[fallback,setFallback]=useState("");
  const path="/studio/"+p.slug;
@@ -22,7 +22,7 @@ function PortfolioCard({project:p,onSaved}:{project:PortfolioProject;onSaved:(p:
  }
  async function copy(){
   setFallback("");setError("");setNotice("");
-  try{const value=invitationUrl(location.href,p.slug);if(await copyShareText(value))setNotice("Đã sao chép link công khai. Bạn tự gửi cho khách.");else setFallback(value)}
+  try{const value=invitationUrl(location.href,p.slug,undefined,isDemo);if(await copyShareText(value))setNotice("Đã sao chép link công khai. Bạn tự gửi cho khách.");else setFallback(value)}
   catch{setError("Không tạo được link bàn giao.")}
  }
  const validBrand=parsePortfolioBrand({revision:p.revision,publicBrand:brand})!==null;
@@ -44,7 +44,7 @@ function PortfolioCard({project:p,onSaved}:{project:PortfolioProject;onSaved:(p:
    </details>
  </article>
 }
-export function StudioPortfolio({initial}:{initial:PortfolioProject[]}){
+export function StudioPortfolio({initial,isDemo=false}:{initial:PortfolioProject[];isDemo?:boolean}){
  const [projects,setProjects]=useState(initial),[query,setQuery]=useState(""),[filter,setFilter]=useState<PortfolioStatus|"all">("all");
  const matched=projects.filter(p=>(filter==="all"||p.status===filter)&&portfolioSearch(p.groom+" "+p.bride).includes(portfolioSearch(query)));
  const update=(next:PortfolioProject)=>setProjects(prev=>prev.map(p=>p.slug===next.slug?next:p));
@@ -54,7 +54,7 @@ export function StudioPortfolio({initial}:{initial:PortfolioProject[]}){
    <div className="portfolio-summary" aria-label="Tiến độ dự án">{(Object.entries(portfolioStatuses) as [PortfolioStatus,string][]).map(([key,label])=><button type="button" aria-pressed={filter===key} key={key} onClick={()=>setFilter(filter===key?"all":key)}><strong>{projects.filter(p=>p.status===key).length}</strong><span>{label}</span></button>)}</div>
    <div className="portfolio-filters"><label>Tìm cặp đôi<input value={query} maxLength={100} onChange={e=>setQuery(e.target.value)} placeholder="Tên cô dâu hoặc chú rể"/></label><label>Tiến độ<select value={filter} onChange={e=>setFilter(e.target.value as PortfolioStatus|"all")}><option value="all">Tất cả</option>{Object.entries(portfolioStatuses).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button type="button" className="outline-button" onClick={reload}>Tải lại dữ liệu</button></div>
    <p className="help">{matched.length} / {projects.length} dự án</p>
-   <div className="portfolio-list">{matched.map(project=><PortfolioCard key={project.slug} project={project} onSaved={update}/>)}</div>
+   <div className="portfolio-list">{matched.map(project=><PortfolioCard key={project.slug} project={project} onSaved={update} isDemo={isDemo}/>)}</div>
    {!matched.length&&<section className="empty-state"><h2>{projects.length?"Không tìm thấy dự án phù hợp":"Chưa có dự án khách hàng"}</h2><p>{projects.length?"Thử tên khác hoặc chọn tất cả trạng thái.":"Tạo thiệp đầu tiên từ trang tổng quan. Khi đã tạo, dự án sẽ xuất hiện tại đây."}</p>{!projects.length&&<Link className="primary-button" to="/studio">Về tổng quan</Link>}</section>}
  </section>
 }
