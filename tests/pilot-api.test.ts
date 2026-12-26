@@ -1,6 +1,6 @@
 import { beforeEach,afterEach,describe,it,expect,vi } from "vitest";
 import {DatabaseSync} from "node:sqlite";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {handleApi} from "../app/server/api.server";
 import {digest,makeSession,sessionOwner,ready,secured,verifyTurnstile,type PilotEnv,type Limiter} from "../app/server/security.server";
 import {defaultPolicies} from "../app/lib/template-policy";
@@ -10,7 +10,7 @@ import {createInvite,mutateInvite,publicInvite,personalInvite,publicWishes,owner
 class TestDatabase {
  sql=new DatabaseSync(":memory:");
  count=0;
- constructor(){this.sql.exec(readFileSync(new URL("../migrations/0001_pilot.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0002_guest_planner.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0003_media_profile.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0004_personal_guest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0005_google_oidc.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0006_wishbook.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0007_plan_interest.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0008_admin_access.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8"));this.sql.exec(readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8"))}
+ constructor(){for(const f of readdirSync(new URL("../migrations/",import.meta.url)).filter(f=>f.endsWith(".sql")).sort())this.sql.exec(readFileSync(new URL("../migrations/"+f,import.meta.url),"utf8"))}
  prepare(sql:string){this.count++;const st=this.sql.prepare(sql);
   const wrapped=(args:unknown[])=>({first:async()=>st.get(...args as never[])??null,all:async()=>({results:st.all(...args as never[])}),run:async()=>({meta:{changes:Number(st.run(...args as never[]).changes)}})});
   return {bind:(...args:unknown[])=>wrapped(args),...wrapped([])}

@@ -43,19 +43,43 @@ export async function checkLimit(limiter:Limiter|undefined,key:string){if(!limit
 function cookieName(req:Request,env:PilotEnv){return localPilot(req,env)?"hy_local":"__Host-hy"}
 const maxAge=8*3600;
 async function key(secret:string){return crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"])}
+// Domain separation and the server-side registry deliberately invalidate legacy self-contained cookies.
+const signedSessionText=(req:Request,env:PilotEnv,msg:string)=>"hy-session-v2:"+cookieName(req,env)+":"+new URL(req.url).origin+":"+msg;
 export async function makeSession(req:Request,env:PilotEnv,owner:string){
- const msg=owner+"."+Math.floor(Date.now()/1000+maxAge)+"."+randomToken(16);
- const sig=b64(new Uint8Array(await crypto.subtle.sign("HMAC",await key(env.SESSION_SECRET!),enc.encode(msg))));
+ if(!env.DB||!env.SESSION_SECRET||env.SESSION_SECRET.length<43)throw new HttpError(503,"Đăng nhập chưa khả dụng.");
+ const created=Math.floor(Date.now()/1000),expires=created+maxAge,nonce=randomToken(16);
+ const msg=owner+"."+expires+"."+nonce;
+ const sig=b64(new Uint8Array(await crypto.subtle.sign("HMAC",await key(env.SESSION_SECRET),enc.encode(signedSessionText(req,env,msg)))));
+ // Cap/expiry maintenance occurs in the same SQL statement via trigger; never return a cookie for an unregistered session.
+ const r=await env.DB.prepare("INSERT INTO creator_sessions(nonce_hash,owner_id,created_at,expires_at) SELECT ?,id,?,? FROM creators WHERE id=? AND enabled=1 RETURNING owner_id").bind(await digest(nonce),created,expires,owner).first<{owner_id:string}>();
+ if(r?.owner_id!==owner)throw new HttpError(401,"Tài khoản không khả dụng.");
  return cookieName(req,env)+"="+msg+"."+sig+"; Path=/; HttpOnly; SameSite=Strict; Max-Age="+maxAge+(localPilot(req,env)?"":"; Secure");
 }
 export function clearSession(req:Request,env:PilotEnv){return cookieName(req,env)+"=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"+(localPilot(req,env)?"":"; Secure")}
-export async function sessionOwner(req:Request,env:PilotEnv):Promise<string|null>{
- if(!env.SESSION_SECRET || env.SESSION_SECRET.length<43)return null;
+async function signedSession(req:Request,env:PilotEnv):Promise<{owner:string;nonceHash:string;expires:number}|null>{
+ if(!env.SESSION_SECRET||env.SESSION_SECRET.length<43)return null;
  const cookie=(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).filter(s=>s.startsWith(cookieName(req,env)+"="));if(cookie.length!==1)return null;
  const parts=cookie[0].slice(cookieName(req,env).length+1).split(".");
- if(parts.length!==4||! /^[A-Za-z0-9_-]{22}$/.test(parts[0])||!/^\d{10}$/.test(parts[1])||! /^[A-Za-z0-9_-]{22}$/.test(parts[2])||! /^[A-Za-z0-9_-]{43}$/.test(parts[3]))return null;
- const now=Math.floor(Date.now()/1000),exp=Number(parts[1]);if(exp<=now||exp>now+maxAge+5)return null;
- try{const ok=await crypto.subtle.verify("HMAC",await key(env.SESSION_SECRET),unb64(parts[3]),enc.encode(parts.slice(0,3).join(".")));return ok?parts[0]:null}catch{return null}
+ if(parts.length!==4||!/^[A-Za-z0-9_-]{22}$/.test(parts[0])||!/^\d{10}$/.test(parts[1])||!/^[A-Za-z0-9_-]{22}$/.test(parts[2])||!/^[A-Za-z0-9_-]{43}$/.test(parts[3]))return null;
+ const now=Math.floor(Date.now()/1000),expires=Number(parts[1]);if(expires<=now||expires>now+maxAge+5)return null;
+ try{
+  const ok=await crypto.subtle.verify("HMAC",await key(env.SESSION_SECRET),unb64(parts[3]),enc.encode(signedSessionText(req,env,parts.slice(0,3).join("."))));
+  return ok?{owner:parts[0],nonceHash:await digest(parts[2]),expires}:null;
+ }catch{return null}
+}
+export async function sessionOwner(req:Request,env:PilotEnv,beforeLookup?:(owner:string)=>Promise<void>):Promise<string|null>{
+ if(!env.DB)return null;
+ const session=await signedSession(req,env);if(!session)return null; // Invalid, forged or legacy cookies do not hit D1.
+ if(beforeLookup)await beforeLookup(session.owner); // Rate-limit trusted owner claims before D1.
+ const row=await env.DB.prepare("SELECT s.owner_id AS id FROM creator_sessions s JOIN creators c ON c.id=s.owner_id WHERE s.nonce_hash=? AND s.owner_id=? AND s.expires_at=? AND s.expires_at>? AND c.enabled=1").bind(session.nonceHash,session.owner,session.expires,Math.floor(Date.now()/1000)).first<{id:string}>();
+ return row?.id??null;
+}
+export async function revokeCurrentSession(req:Request,env:PilotEnv){
+ const session=await signedSession(req,env);
+ if(session&&env.DB)await env.DB.prepare("DELETE FROM creator_sessions WHERE nonce_hash=? AND owner_id=?").bind(session.nonceHash,session.owner).run();
+}
+export async function revokeAllSessions(db:D1Database,owner:string){
+ await db.prepare("DELETE FROM creator_sessions WHERE owner_id=?").bind(owner).run();
 }
 export async function verifyTurnstile(req:Request,env:PilotEnv,token:unknown,slug:string,fetcher=fetch,action="rsvp"){
  if(localPilot(req,env))return true;

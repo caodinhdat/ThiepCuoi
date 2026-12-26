@@ -37,8 +37,8 @@ try{
  const stubWorker=await mf.getWorker("provider-stub");const providerRequests=async()=> (await (await stubWorker.fetch("http://stub/__count")).json()).count;
  for(const name of readdirSync("migrations").filter(n=>n.endsWith(".sql")).sort()){
   const sql=readFileSync("migrations/"+name,"utf8").replace(/^--.*$/gm,"");
-  const i=sql.indexOf("CREATE TRIGGER");
-  const statements=i<0?sql.split(";"): [...sql.slice(0,i).split(";"),sql.slice(i)];
+  const triggers=sql.match(/^CREATE TRIGGER[\s\S]*?^END;/gm)??[];
+  const statements=[...sql.replace(/^CREATE TRIGGER[\s\S]*?^END;/gm,"").split(";"),...triggers];
   await db.batch(statements.map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  }
  const get=(p,cookie)=>mf.dispatchFetch(origin+p,{redirect:"manual",headers:cookie?{cookie}:{}});
@@ -69,5 +69,10 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/unpublish",{revision:2},loggedAgain)).status,200);assert.equal((await get("/i/"+slug)).status,404);
  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM creators").first("n"),2);
  const logout=await post("/api/auth/logout",{},loggedAgain);assert.match(logout.headers.get("set-cookie"),/Max-Age=0/);
+ assert.equal((await post("/api/studio/profile-get",{},loggedAgain)).status,401);
+ assert.equal((await post("/api/studio/profile-get",{},a)).status,200);
+ assert.equal((await post("/api/auth/logout-all",{confirmed:true},a)).status,200);
+ assert.equal((await post("/api/studio/profile-get",{},a)).status,401);
+ assert.equal((await post("/api/studio/profile-get",{},b)).status,200);
  console.log("PASS V10 compiled Workerd + local D1 + isolated Google/Turnstile stubs: two independent owners, provider callback and replay, data persists on re-login, cross-owner denial, anonymous guest RSVP and owner readback, unpublish and logout.");
 }finally{await mf.dispose()}

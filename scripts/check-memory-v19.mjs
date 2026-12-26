@@ -14,7 +14,7 @@ const upload=(slug,headers={},bytes=jpeg,bindings=env)=>fetchWorker("/api/memory
 const rsvp={name:"Khách cũ",attendance:"yes",guests:1,wish:"",requestId:crypto.randomUUID()};
 const cookie=async(code)=>(await post("/api/auth/login",{code})).headers.get("set-cookie").split(";")[0];
 try{
- const ownerCookie=await cookie(code),otherCode=randomBytes(32).toString("base64url"),otherOwner=randomBytes(16).toString("base64url");
+ let ownerCookie=await cookie(code);const otherCode=randomBytes(32).toString("base64url"),otherOwner=randomBytes(16).toString("base64url");
  sqlite.prepare("INSERT INTO creators(id,access_hash) VALUES(?,?)").run(otherOwner,createHash("sha256").update(otherCode).digest("hex"));
  const otherCookie=await cookie(otherCode);
  const create=async()=>{const res=await post("/api/studio/create",{},ownerCookie);assert.equal(res.status,201);return (await res.json()).slug};
@@ -42,7 +42,7 @@ try{
  assert.equal((await post(api+"settings",settings(false,false,1,3),ownerCookie)).status,409);
  const html=await (await get(publicUrl+"?guest="+guestId+"&view=lite")).text();
  assert.match(html,/Một ngày để nhớ/i);assert.match(html,/Gửi ảnh kỷ niệm/);assert.ok(!html.includes("Khách riêng bí mật V19"));assert.ok(!html.includes("Tài khoản riêng ảo"));assert.ok(!html.includes("123456789"));assert.ok(!html.includes("Xác nhận tham dự"));assert.ok(!html.includes("Mừng cưới"));assert.doesNotMatch(html,/Private dress note V19|Private timeline V19/);
- const memoryOwner=sqlite.prepare("SELECT owner_id FROM invitations WHERE slug=?").get(slug).owner_id;sqlite.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(memoryOwner);const disabledHtml=await (await get(publicUrl)).text();assert.match(disabledHtml,/Một ngày để nhớ/i);assert.doesNotMatch(disabledHtml,/Tài khoản riêng ảo|123456789|Gửi ảnh kỷ niệm/);sqlite.prepare("UPDATE creators SET enabled=1 WHERE id=?").run(memoryOwner);
+ const memoryOwner=sqlite.prepare("SELECT owner_id FROM invitations WHERE slug=?").get(slug).owner_id;sqlite.prepare("UPDATE creators SET enabled=0 WHERE id=?").run(memoryOwner);const disabledHtml=await (await get(publicUrl)).text();assert.match(disabledHtml,/Một ngày để nhớ/i);assert.doesNotMatch(disabledHtml,/Tài khoản riêng ảo|123456789|Gửi ảnh kỷ niệm/);sqlite.prepare("UPDATE creators SET enabled=1 WHERE id=?").run(memoryOwner);assert.equal((await post("/api/studio/profile-get",{},ownerCookie)).status,401);ownerCookie=await cookie(code);
  assert.equal((await post("/api/rsvp/"+slug,rsvp)).status,409);
  assert.equal((await post("/api/rsvp/"+slug,{...rsvp,guestId})).status,409);
  assert.equal((await upload(slug,{},jpeg,{...env,MEDIA_ENABLED:"0"})).status,503);

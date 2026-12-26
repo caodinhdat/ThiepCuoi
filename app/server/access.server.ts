@@ -26,12 +26,19 @@ export async function saveProductSettings(db:D1Database,actor:string,v:Omit<Prod
 export async function updateAccess(db:D1Database,actor:string,v:AccessChange){
  const until=v.days===0?0:Date.now()+v.days*86400000;
  // Admin rights are operator-provisioned. No HTTP action grants admin or modifies admins.
- const r=await db.prepare("UPDATE creators SET paid_plan=?,paid_until=?,access_revision=access_revision+1,access_updated_at=?,access_updated_by=? WHERE id=? AND enabled=1 AND role='user' AND access_revision=? AND "+adminGuard).bind(v.plan,until,Date.now(),actor,v.id,v.revision,actor).run();
- return r.meta.changes===1;
+ const r=await db.prepare("UPDATE creators SET paid_plan=?,paid_until=?,access_revision=access_revision+1,access_updated_at=?,access_updated_by=? WHERE id=? AND enabled=1 AND role='user' AND access_revision=? AND "+adminGuard+" RETURNING id").bind(v.plan,until,Date.now(),actor,v.id,v.revision,actor).first<{id:string}>();
+ // RETURNING counts the updated creator rather than trigger side-effects in D1 metadata.
+ return r?.id===v.id;
 }
 export type ExportRow={name:string;attendance:"yes"|"no";guests:number;wish:string;wishApproved:number};
 export async function exportResponses(db:D1Database,owner:string,slug:string){
  // Recheck active entitlement within the same bounded query; admin is only an owner of their own invitations.
  const r=await db.prepare("SELECT r.name,r.attendance,r.guests,r.wish,r.wish_approved AS wishApproved FROM responses r JOIN invitations i ON i.slug=r.slug JOIN creators c ON c.id=i.owner_id WHERE i.slug=? AND i.owner_id=? AND c.enabled=1 AND (c.role='admin' OR (c.paid_plan IN ('couple','studio') AND c.paid_until>?)) ORDER BY r.created_at DESC,r.request_id LIMIT 500").bind(slug,owner,Date.now()).all<ExportRow>();
  return r.results;
+}
+
+export type PrivilegeAuditRow={actorId:string;targetId:string;revision:number;oldPlan:"free"|"couple"|"studio";newPlan:"free"|"couple"|"studio";oldUntil:number;newUntil:number;changedAt:number;total:number};
+export async function privilegeAudit(db:D1Database,actor:string){
+ const r=await db.prepare("SELECT actor_id AS actorId,target_id AS targetId,revision,old_plan AS oldPlan,new_plan AS newPlan,old_until AS oldUntil,new_until AS newUntil,changed_at AS changedAt,COUNT(*) OVER() AS total FROM privilege_audit WHERE "+adminGuard+" ORDER BY id DESC LIMIT 25").bind(actor).all<PrivilegeAuditRow>();
+ return {total:r.results[0]?.total??0,rows:r.results.map(({total,...row})=>row)};
 }

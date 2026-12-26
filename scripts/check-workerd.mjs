@@ -33,6 +33,9 @@ try{
  const mealSql=readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8");await db.batch(mealSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const memorySql=readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8");const memoryTrigger=memorySql.indexOf("CREATE TRIGGER");await db.batch([...memorySql.slice(0,memoryTrigger).split(";"),memorySql.slice(memoryTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const portfolioSql=readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8");await db.batch(portfolioSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const securitySql=readFileSync(new URL("../migrations/0014_revocable_sessions_audit.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");
+ const securityTriggers=securitySql.match(/^CREATE TRIGGER[\s\S]*?^END;/gm)??[];
+ await db.batch([...securitySql.replace(/^CREATE TRIGGER[\s\S]*?^END;/gm,"").split(";"),...securityTriggers].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const orderSql=readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const orderTrigger=orderSql.indexOf("CREATE TRIGGER");await db.batch([...orderSql.slice(0,orderTrigger).split(";"),orderSql.slice(orderTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const metadataSql=readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(metadataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
@@ -261,6 +264,18 @@ try{
  await db.prepare("UPDATE creators SET paid_until=0 WHERE id=?").bind(owner).run();
  assert.equal((await get("/studio/portfolio")).status,403);assert.equal((await post(wf,{revision:2,status:"delivered",privateNote})).status,403);
  const expired=await mf.dispatchFetch(origin+"/i/"+slug);assert.equal(expired.status,200);assert.ok(!(await expired.text()).includes(publicBrand));
+ // V21 session revocation and admin audit, all in local native D1.
+ cookie=adminLogin.headers.get("set-cookie").split(";")[0];
+ const auditResult=await db.prepare("SELECT actor_id,target_id,new_plan FROM privilege_audit WHERE target_id=? ORDER BY id DESC LIMIT 1").bind(owner).first();
+ assert.equal(auditResult.actor_id,adminId);assert.equal(auditResult.new_plan,"couple");
+ cookie=userCookie;const secondLogin=await post("/api/auth/login",{code});assert.equal(secondLogin.status,200);const secondCookie=secondLogin.headers.get("set-cookie").split(";")[0];
+ assert.match((await post("/api/auth/logout",{})).headers.get("set-cookie"),/Max-Age=0/);
+ assert.equal((await post("/api/studio/profile-get",{})).status,401);
+ cookie=secondCookie;assert.equal((await post("/api/studio/profile-get",{})).status,200);
+ const thirdLogin=await post("/api/auth/login",{code});assert.equal(thirdLogin.status,200);const thirdCookie=thirdLogin.headers.get("set-cookie").split(";")[0];
+ assert.equal((await post("/api/auth/logout-all",{confirmed:true})).status,200);
+ cookie=thirdCookie;assert.equal((await post("/api/studio/profile-get",{})).status,401);
+ cookie=adminLogin.headers.get("set-cookie").split(";")[0];assert.equal((await post("/api/studio/profile-get",{})).status,200);
  const attempts=[];for(let i=0;i<6;i++)attempts.push((await post("/api/auth/login",{code:"z".repeat(43)})).status);
  assert.ok(attempts.includes(429),"local native rate limit must reject repeated login");
  console.log("PASS Workerd + local D1 + rate binding emulation: catalog/routes, profile, local R2 upload, cross-owner denial, snapshot replace/share/revoke/delete and daily cap, private guest planner, atomic import, personal guest RSVP/revocation, lifecycle, SSR, unique RSVP, moderated wishbook, corrected RSVP totals, private cover and gift role visibility, unpublish, admin access/settings, template visibility and entitlement, paid export, Studio portfolio and public credit, and local login 429.");

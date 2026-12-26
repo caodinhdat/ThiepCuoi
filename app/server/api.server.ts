@@ -6,7 +6,7 @@ import {studioPortfolioProject,savePortfolioWorkflow,publishPortfolioBrand} from
 import {mediaReferences} from "../lib/invitation-media";
 import { initialDraft, parseDraft, parseRsvp, parsePlannedGuest, parseGuestImport, validSlug, validResponseEdit, validAttendance, validChildren } from "../lib/lifecycle";
 import { activeOwner, addResponse, createInvite, getCreator, mutateInvite, ownerInvite, responses, plannedGuests, addPlannedGuest, setPlannedGuest, importPlannedGuests, moderateResponse, correctResponse } from "./repository.server";
-import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, fail, json, verifyTurnstile } from "./security.server";
+import { type PilotEnv, ready, clientIp, checkLimit, sameOrigin, HttpError, readJson, digest, makeSession, clearSession, sessionOwner, revokeCurrentSession, revokeAllSessions, fail, json, verifyTurnstile } from "./security.server";
 import {parseTemplatePolicy} from "../lib/template-policy";
 import {canOwnerSelectTemplate,saveTemplatePolicy} from "./template-policy.server";
 import {parseAccessChange,parseSettingsSave,canExportAll} from "../lib/access";
@@ -29,12 +29,16 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const review=/^\/api\/review\/(read|submit)$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|guest-phone-rsvp|meal-plan|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
   const portfolio=/^\/api\/portfolio\/([A-Za-z0-9_-]{22})\/(workflow|brand)$/.exec(path);
-  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save","/api/studio/order-request","/api/studio/order-cancel","/api/admin/order-resolve"].includes(path))return fail(404,"Không tìm thấy.");
+  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/auth/logout-all","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save","/api/studio/order-request","/api/studio/order-cancel","/api/admin/order-resolve"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
   if(guest){await checkLimit(env.WRITE_LIMIT,"invite:"+guest[1]);}
-  if(path==="/api/auth/logout")return json({ok:true},200,{"Set-Cookie":clearSession(req,env)});
+  if(path==="/api/auth/logout"){
+   const b=await readJson(req);if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).length!==0)return fail(400,"Yêu cầu đăng xuất không hợp lệ.");
+   await revokeCurrentSession(req,env);
+   return json({ok:true},200,{"Set-Cookie":clearSession(req,env)});
+  }
   if(path==="/api/auth/login"){
    const b=asObject(await readJson(req));if(typeof b.code!=="string"||! /^[A-Za-z0-9_-]{43}$/.test(b.code))return fail(401,"Mã truy cập không hợp lệ.");
    const owner=await getCreator(db,await digest(b.code));if(!owner)return fail(401,"Mã truy cập không hợp lệ.");
@@ -54,10 +58,15 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    const input=parseReviewSubmission(b);if(!input)return fail(400,"Kiểm tra góp ý (tối đa 300 ký tự mỗi mục).");
    return await submitReview(db,hash,input)?json({ok:true}):fail(409,"Link đã hết hiệu lực hoặc đã gửi phản hồi. Liên hệ chủ thiệp.");
   }
-  const owner=await sessionOwner(req,env);if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
-  await checkLimit(env.WRITE_LIMIT,"owner:"+owner);
+  // Reject oversized/unsupported payloads before the indexed session lookup.
   const b=asObject(await readJson(req));
+  const owner=await sessionOwner(req,env,id=>checkLimit(env.WRITE_LIMIT,"owner:"+id));if(!owner)return fail(401,"Vui lòng đăng nhập lại.");
   if(!await activeOwner(db,owner))return fail(401,"Vui lòng đăng nhập lại.");
+  if(path==="/api/auth/logout-all"){
+   if(b.confirmed!==true||Object.keys(b).length!==1)return fail(400,"Hãy xác nhận đăng xuất tất cả thiết bị.");
+   await revokeAllSessions(db,owner);
+   return json({ok:true},200,{"Set-Cookie":clearSession(req,env)});
+  }
   if(portfolio){
    if(!canManagePortfolio(await readViewer(db,owner)))return fail(403,"Cần quyền gói Studio đang hoạt động.");
    const current=await studioPortfolioProject(db,owner,portfolio[1]);if(!current)return fail(404,"Không tìm thấy dự án.");

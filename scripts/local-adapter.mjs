@@ -17,6 +17,7 @@ export function localBindings({code=randomBytes(32).toString("base64url"),secret
  sqlite.exec(readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8"));
  sqlite.exec(readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8"));
  sqlite.exec(readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8"));
+ sqlite.exec(readFileSync(new URL("../migrations/0014_revocable_sessions_audit.sql",import.meta.url),"utf8"));
  sqlite.exec(readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8"));
  sqlite.exec(readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8"));
  const owner=randomBytes(16).toString("base64url");
