@@ -405,3 +405,6 @@ input,textarea,select{font-weight:400}.transfer-error{max-width:1200px;margin:12
 }
 @media(max-width:360px){.product-nav nav a{flex-basis:45%}.studio .product-nav .primary-button{font-size:.88rem}.dashboard-card>img{width:68px}.catalog-filter{padding:10px}}
 @media(prefers-reduced-motion:reduce){.studio :is(.primary-button,.outline-button,.template-product,.feature-templates>a,.v6-hero-art>a,.filter-chips button,.editor-tabs button,.product-nav nav a,input,select,textarea){transition:none}}
+
+/* V36: surface the frequently requested animation and song-link tools. */
+.editor-quick-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}.editor-quick-tools button{flex:1 1 130px;min-height:44px;font-size:.9rem;padding:8px 10px}.motion-editor,.music-link-panel{scroll-margin-top:20px}

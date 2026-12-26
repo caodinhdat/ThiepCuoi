@@ -111,3 +111,6 @@ Chọn nhóm chữ theo từng phần thiệp, 6 hiệu ứng xuất hiện, t�
 
 ## V35 — Album kể chuyện
 Ảnh và khung ảnh theo từng mốc, chú thích riêng, lựa chọn từ ảnh minh hoạ hoặc thư viện đã tải của chính thiệp. Lưu nháp/xuất bản độc lập; ảnh khi ẩn câu chuyện không được công khai, không tăng quota media. [Chi tiết](tasks/035-story-photo-frames.md).
+
+## V36 — Review trực tuyến năm góc nhìn
+Bản demo có /review-v36.html: khách xem dịch vụ, chủ thiệp dùng thử, chủ thiệp nâng cao, khách mời và admin. Các luồng tạo/lưu/xuất bản, link, RSVP, gói thử và cấu hình dùng dữ liệu giả lập trong trình duyệt; không đăng nhập, xuất bản hoặc thu tiền thật. Bản demo production vẫn khóa backend. [Chi tiết](tasks/036-role-review.md).

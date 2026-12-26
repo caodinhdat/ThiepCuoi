@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "react-router build",
+    "build": "react-router build && node scripts/export-review.mjs",
     "dev": "react-router dev",
     "typecheck": "wrangler types && react-router typegen && tsc -b",
     "deploy": "npm run build && wrangler deploy",
@@ -23,7 +23,8 @@
     "test:staging": "node --test scripts/test-staging-config.mjs",
     "test:staging-oauth": "node scripts/check-staging-oauth.mjs",
     "test:migrations": "node --test scripts/test-migrations.mjs",
-    "verify:local": "npm run typecheck && npm test && npm run test:migrations && npm run test:staging && npm run build && npm run test:worker && node scripts/check-family.mjs && npm run test:workerd && npm run test:staging-oauth"
+    "verify:local": "npm run typecheck && npm test && npm run test:migrations && npm run test:staging && npm run build && npm run test:worker && node scripts/check-family.mjs && npm run test:workerd && npm run test:staging-oauth",
+    "export:review": "node scripts/export-review.mjs"
   },
   "dependencies": {
     "isbot": "^5.1.36",
