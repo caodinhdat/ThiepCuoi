@@ -21,3 +21,12 @@ it("lets eligible accounts select premium and landing excludes hidden templates"
  const card=Array.from(container.querySelectorAll("article")).find(x=>x.textContent?.includes("Lụa Son"))!;expect(within(card).getByRole("link",{name:"Dùng mẫu này"})).toBeTruthy();unmount();
  const landing=render(<MemoryRouter><LandingScreen policies={policies}/></MemoryRouter>);expect(landing.container.querySelectorAll('a[href="/demo?template=da-tiec"]')).toHaveLength(0);
 });
+it("V26 catalog search ignores Vietnamese marks and honors category override",()=>{
+ const custom=policies.map(p=>p.id==="trang-moc"?{...p,displayName:"Đồi Mây",displayDescription:"Phong cách ngà dịu dàng",category:"romantic" as const}:p);
+ const {container}=render(<MemoryRouter><CatalogScreen policies={custom}/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText("Tìm mẫu"),{target:{value:"doi may"}});
+ expect(container.querySelectorAll("article")).toHaveLength(1);expect(screen.getByRole("heading",{name:"Đồi Mây"})).toBeTruthy();
+ fireEvent.click(screen.getByRole("button",{name:"Tối giản"}));expect(container.querySelectorAll("article")).toHaveLength(0);
+ fireEvent.click(screen.getByRole("button",{name:"Lãng mạn"}));expect(container.querySelectorAll("article")).toHaveLength(1);
+ fireEvent.click(screen.getByRole("button",{name:"Xoá bộ lọc"}));expect(container.querySelectorAll("article")).toHaveLength(8);
+});

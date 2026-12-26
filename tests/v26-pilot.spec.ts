@@ -1,0 +1,25 @@
+import {test,expect} from "@playwright/test";
+test("V26 admin changes catalog introduction and restores original on mobile",async({page,browser})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("b".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await page.getByRole("link",{name:"⚙ Cấu hình"}).click();await page.getByRole("button",{name:"Kho mẫu",exact:true}).click();
+ const row=page.locator(".admin-template").filter({has:page.getByRole("heading",{name:"Giấy Hoa",exact:true})});
+ await row.getByLabel("Tên hiển thị (tối đa 40 ký tự)").fill("Giấy Ngà");
+ await row.getByLabel("Mô tả (tối đa 120 ký tự)").fill("Một sắc thái thanh lịch");
+ await row.getByLabel("Nhóm phong cách").selectOption("minimal");
+ await expect(row.locator(".template-metadata-preview")).toContainText("Giấy Ngà");
+ await row.getByRole("button",{name:"Lưu mẫu",exact:true}).click();
+ await expect(row.getByRole("button",{name:"Lưu mẫu",exact:true})).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ const guestContext=await browser.newContext({viewport:{width:360,height:800},baseURL:"http://127.0.0.1:8173"});
+ const guest=await guestContext.newPage();
+ await guest.goto("/templates");await guest.getByLabel("Tìm mẫu").fill("giay nga");
+ await expect(guest.getByRole("heading",{name:"Giấy Ngà",exact:true})).toBeVisible();
+ await guest.getByRole("button",{name:"Lãng mạn",exact:true}).click();await expect(guest.getByText("0 mẫu phù hợp",{exact:true})).toBeVisible();
+ await guest.getByRole("button",{name:"Tối giản",exact:true}).click();await expect(guest.getByRole("heading",{name:"Giấy Ngà",exact:true})).toBeVisible();
+ expect(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await row.getByRole("button",{name:"Khôi phục giới thiệu gốc"}).click();await row.getByRole("button",{name:"Lưu mẫu",exact:true}).click();
+ await expect(row.getByRole("button",{name:"Lưu mẫu",exact:true})).toBeDisabled();
+ await guest.reload();await expect(guest.getByRole("heading",{name:"Giấy Hoa",exact:true})).toBeVisible();
+ await guestContext.close();
+});

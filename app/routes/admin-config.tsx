@@ -14,7 +14,7 @@ export async function loader({request,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);if(!ready(request,env))throw new Response("Không khả dụng",{status:404});
  const id=await sessionOwner(request,env);if(!id)return redirect("/studio");
  if((await readViewer(env.DB!,id)).kind!=="admin")throw new Response("Không có quyền",{status:403});
- return {policies:await templatePolicies(env.DB!),accounts:await adminAccounts(env.DB!,id),settings:await productSettings(env.DB!),media:env.MEDIA_ENABLED==="1"&&!!env.PHOTOS,google:env.GOOGLE_OAUTH_ENABLED==="1",now:Date.now()};
+ return {policies:await templatePolicies(env.DB!,true),accounts:await adminAccounts(env.DB!,id),settings:await productSettings(env.DB!),media:env.MEDIA_ENABLED==="1"&&!!env.PHOTOS,google:env.GOOGLE_OAUTH_ENABLED==="1",now:Date.now()};
 }
 export function meta(){return [{title:"Cấu hình hệ thống | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}
 const labelFor=(a:AdminAccount,now:number)=>!a.enabled?"Đã khóa":a.role==="admin"?"Admin":viewerFor(a,now).kind==="paid"?"Nâng cao · quyền thử nghiệm":"Dùng thử";

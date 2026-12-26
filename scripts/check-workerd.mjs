@@ -34,6 +34,7 @@ try{
  const memorySql=readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8");const memoryTrigger=memorySql.indexOf("CREATE TRIGGER");await db.batch([...memorySql.slice(0,memoryTrigger).split(";"),memorySql.slice(memoryTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const portfolioSql=readFileSync(new URL("../migrations/0013_studio_portfolio.sql",import.meta.url),"utf8");await db.batch(portfolioSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const orderSql=readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const orderTrigger=orderSql.indexOf("CREATE TRIGGER");await db.batch([...orderSql.slice(0,orderTrigger).split(";"),orderSql.slice(orderTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const metadataSql=readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(metadataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -58,10 +59,10 @@ try{
  assert.equal((await db.prepare("SELECT paid_plan FROM creators WHERE id=?").bind(owner).first()).paid_plan,"free");
  cookie=userCookie;assert.match(await (await get("/studio/orders")).text(),/Đã duyệt thử nghiệm/);
  cookie=adminLogin.headers.get("set-cookie").split(";")[0];
- const hero={id:"lua-son",visible:true,tier:"paid",featured:true,sortOrder:0,revision:1};
+ const hero={id:"lua-son",visible:true,tier:"paid",featured:true,sortOrder:0,revision:1,displayName:"Lụa Ngà",displayDescription:"Thanh lịch nhẹ nhàng",category:"minimal"};
  assert.equal((await post("/api/admin/template-save",hero)).status,200);
  assert.equal((await post("/api/admin/template-save",{id:"da-tiec",visible:false,tier:"free",featured:false,sortOrder:2,revision:1})).status,200);
- cookie=userCookie;const freeCatalog=await (await get("/templates")).text();assert.match(freeCatalog,/Xem gói nâng cao/);assert.ok(!freeCatalog.includes("Dạ Tiệc"));assert.equal((await get("/demo?template=da-tiec")).status,404);
+ cookie=userCookie;const freeCatalog=await (await get("/templates")).text();assert.match(freeCatalog,/Xem gói nâng cao/);assert.match(freeCatalog,/Lụa Ngà/);assert.match(freeCatalog,/Thanh lịch nhẹ nhàng/);assert.match(await (await get("/editor?template=lua-son")).text(),/Lụa Ngà/);assert.ok(!freeCatalog.includes("Dạ Tiệc"));assert.equal((await get("/demo?template=da-tiec")).status,404);
  const {draft_json:source}=await db.prepare("SELECT draft_json FROM invitations WHERE slug=?").bind(slug).first();const premiumDraft={...JSON.parse(source),template:"lua-son"};
  assert.equal((await post("/api/studio/create",{draft:premiumDraft})).status,403);
  cookie=adminLogin.headers.get("set-cookie").split(";")[0];

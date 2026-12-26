@@ -20,3 +20,9 @@ describe("template catalog policy",()=>{
   const p=defaultPolicies()[0];for(const bad of [{...p,id:"unknown"},{...p,tier:"admin"},{...p,visible:1},{...p,sortOrder:-1},{...p,sortOrder:101},{...p,revision:0},{...p,role:"admin"},{...p,sortOrder:NaN}])expect(parseTemplatePolicy(bad)).toBeNull();
  });
 });
+it("V26 validates bounded catalog display metadata and restores original text",()=>{
+ const p=defaultPolicies()[0];
+ expect(parseTemplatePolicy({...p,displayName:" Lụa Ngà ",displayDescription:"Dịu dàng & thanh lịch",category:"minimal"})).toMatchObject({displayName:"Lụa Ngà",displayDescription:"Dịu dàng & thanh lịch",category:"minimal"});
+ for(const extra of [{displayName:"x".repeat(41)},{displayDescription:"x".repeat(121)},{displayName:"<script>"},{displayName:"x\u202ey"},{displayName:"x\ny"},{displayDescription:"https://example.test"},{displayName:null},{category:[]},{category:"arbitrary"},{cover:"/evil.svg"}])expect(parseTemplatePolicy({...p,...extra})).toBeNull();
+ expect(parseTemplatePolicy({...p,displayName:"",displayDescription:"",category:""})).toMatchObject({displayName:"",displayDescription:"",category:""});
+});
