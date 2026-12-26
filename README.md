@@ -108,3 +108,6 @@ Chọn nhóm chữ theo từng phần thiệp, 6 hiệu ứng xuất hiện, t�
 
 ## V34 — Kho nhạc & bài hát yêu thích
 6 bản nhạc nền nguyên bản, lọc phong cách/tìm không dấu, nghe thử. Thêm bài hát qua link trực tiếp của nền tảng chính thức, khách chủ động mở tab mới; không phát nhạc thương mại trong thiệp hay gọi API bên ngoài. [Chi tiết](tasks/034-music-library-links.md).
+
+## V35 — Album kể chuyện
+Ảnh và khung ảnh theo từng mốc, chú thích riêng, lựa chọn từ ảnh minh hoạ hoặc thư viện đã tải của chính thiệp. Lưu nháp/xuất bản độc lập; ảnh khi ẩn câu chuyện không được công khai, không tăng quota media. [Chi tiết](tasks/035-story-photo-frames.md).

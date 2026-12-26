@@ -19,6 +19,7 @@ export function preflightIssues(draft:InvitationDraft):PreflightIssue[]{
   else if(c.address.trim().length>0&&c.address.trim().length<12)warn(2,"ceremony-address-"+i,c.side+": địa chỉ khá ngắn, nên thêm thôn/xã hoặc mốc dễ tìm.");
  }
  if(d.showStory&&(d.loveStory??[]).some(m=>demoLoveStory.some(sample=>sample.title===m.title&&sample.description===m.description)))warn(1,"love-story-add","Chuyện tình còn mốc minh hoạ; hãy thay nội dung của hai bạn hoặc bỏ mốc.");
+ if(d.showStory&&d.loveStory?.some(m=>m.photo?.kind==="sample"))warn(1,"love-story-add","Một số mốc đang dùng ảnh minh hoạ; đổi sang ảnh của hai bạn hoặc bỏ ảnh trước khi gửi.");
  if(d.showTimeline){
   for(let i=1;i<d.timeline.length;i++)if(d.timeline[i].time<d.timeline[i-1].time)warn(2,"timeline-time-"+i,"Lịch trình có mốc giờ đứng sau nhưng sớm hơn mốc trước (nếu qua nửa đêm, kiểm tra lại).");
  }

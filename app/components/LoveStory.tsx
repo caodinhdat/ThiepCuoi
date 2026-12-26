@@ -1,3 +1,4 @@
+import {StoryPhoto} from "./StoryPhoto";
 import {storySymbols, type StorySymbol, type StoryMilestone} from "../lib/love-story";
 import "./love-story.css";
 
@@ -12,7 +13,7 @@ export function StoryMark({symbol}:{symbol:StorySymbol}) {
  </svg>;
 }
 
-export function LoveStory({story,milestones=[]}:{story:string;milestones?:StoryMilestone[]}) {
+export function LoveStory({story,milestones=[],slug}:{story:string;milestones?:StoryMilestone[];slug?:string}) {
  return <section className="invite-section story-section love-story-section">
   <p className="invite-overline">CHUYỆN CHÚNG MÌNH</p>
   <h2>Một đời thương nhau</h2>
@@ -21,7 +22,7 @@ export function LoveStory({story,milestones=[]}:{story:string;milestones?:StoryM
   {!!milestones.length&&<ol className="love-story-journey" aria-label="Hành trình yêu của hai bạn">
    {milestones.map((m,i)=><li key={i} className="love-story-chapter">
     <div className="love-story-medallion"><StoryMark symbol={m.symbol}/></div>
-    <div className="love-story-copy"><p className="love-story-period">{m.period}</p><h3>{m.title}</h3>{m.description&&<p className="love-story-description">{m.description}</p>}</div>
+    <div className="love-story-copy"><p className="love-story-period">{m.period}</p><h3>{m.title}</h3>{m.description&&<p className="love-story-description">{m.description}</p>}{m.photo&&<StoryPhoto photo={m.photo} slug={slug}/>}</div>
    </li>)}
   </ol>}
   <div className="love-story-closing" aria-hidden="true"><i/><span>♥</span><i/></div>

@@ -1,3 +1,4 @@
+import {parseStoryPhoto,storyPhotoRefs} from "./story-photo";
 import {parseSongLink} from "./music-link";
 import {validCoupleNote} from "./couple-notes";
 import {STORY_MAX,validStoryField,isStorySymbol} from "./love-story";
@@ -25,6 +26,7 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
   add(validStoryField("title",m.title),1,"love-story-title-"+i,"Mốc "+(i+1)+": nhập tiêu đề (1–60 ký tự).");
   add(validStoryField("description",m.description),1,"love-story-description-"+i,"Mốc "+(i+1)+": nội dung tối đa 160 ký tự, trên một dòng.");
   add(isStorySymbol(m.symbol),1,"love-story-symbol-"+i,"Mốc "+(i+1)+": chọn biểu tượng.");
+  add(parseStoryPhoto(m.photo)!==null,1,"love-story-photo-"+i,"Mốc "+(i+1)+": ảnh hoặc khung chưa hợp lệ.");
  }
 
  add(goodText(d.groomParents,0,120),1,"groomParents","Tên gia đình nhà trai tối đa 120 ký tự.");
@@ -40,6 +42,7 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
  add(parseSongLink(d.musicLink)!==null,4,"music-link","Kiểm tra liên kết bài hát công khai.");
  add(goodText(d.dressNote,0,160),5,"dressNote","Gợi ý trang phục tối đa 160 ký tự.");
  const g=d.gift??defaultGift();
+ add(!g.qrPhoto||!storyPhotoRefs(d.loveStory).includes(g.qrPhoto),1,"love-story-add","Ảnh QR mừng cưới không dùng làm ảnh kỷ niệm.");
  add(!g.enabled||goodText(g.bank,1,60),6,"gift-bank","Nhập ngân hàng nhận mừng cưới.");
  add(!g.enabled||goodText(g.accountName,1,80),6,"gift-owner","Nhập chủ tài khoản nhận mừng cưới.");
  add(!g.enabled&&!g.accountNumber||/^\d{4,30}$/.test(g.accountNumber),6,"gift-account","Nhập số tài khoản hợp lệ (4–30 chữ số).");

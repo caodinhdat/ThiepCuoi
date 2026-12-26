@@ -10,7 +10,7 @@ const targets:Record<MotionSection,{root:string;title:string;body:string}>={
  song:{root:".song-dedication",title:"h2",body:".invite-overline,.song-dedication-title"},
  couple:{root:".couple-notes-section",title:"h2,h3",body:".invite-overline,.couple-note-label,.couple-note-quote"},
  countdown:{root:".date-section",title:"h2",body:".invite-overline"},
- story:{root:".love-story-section",title:"h2,h3",body:".invite-overline,.love-story-intro,.love-story-period,.love-story-description"},
+ story:{root:".love-story-section",title:"h2,h3",body:".invite-overline,.love-story-intro,.love-story-period,.love-story-description,.story-photo figcaption"},
  events:{root:".events-section",title:"h2,h3",body:".invite-overline,.ceremony-title,.ceremony-date,.ceremony-card > p"},
  album:{root:".gallery-section",title:"h2",body:".invite-overline,.gallery-caption"},
  timeline:{root:".timeline-section",title:"h2",body:".invite-overline,.timeline-time,.wedding-timeline strong"},

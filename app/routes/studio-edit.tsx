@@ -1,3 +1,4 @@
+import {mediaReady,listMedia} from "../server/media.server";
 import { useState } from "react";
 import { redirect,useLoaderData,Link } from "react-router";
 import type {Route} from "./+types/studio-edit";
@@ -16,11 +17,11 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  if(!validSlug(params.slug))throw new Response("Không tìm thấy",{status:404});
  const record=await ownerInvite(env.DB!,owner,params.slug);if(!record)throw new Response("Không tìm thấy",{status:404});
  if(record.archivedAt)return redirect("/studio/data");
- return {record,policies:await templatePolicies(env.DB!)};
+ return {record,policies:await templatePolicies(env.DB!),storyAssets:mediaReady(request,env)?(await listMedia(env.DB!,owner,params.slug)).filter(a=>a.id!==record.draft.wedding.details?.gift.qrPhoto&&a.id!==record.publishedDraft?.wedding.details?.gift.qrPhoto):[]};
 }
 export function meta(){return [{title:"Chỉnh sửa thiệp | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}
 export default function StudioEdit(){
- const {record,policies}=useLoaderData<typeof loader>();
+ const {record,policies,storyAssets}=useLoaderData<typeof loader>();
  const [saved,setSaved]=useState(record.draft),[rev,setRev]=useState(record.revision),[published,setPublished]=useState(record.published);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const pathname="/i/"+record.slug;
@@ -34,7 +35,7 @@ export default function StudioEdit(){
   }catch(e){setError(e instanceof Error?e.message:"Không thể kết nối.")}
   finally{setBusy(false)}
  }
- return <WeddingEditor policies={policies} projectSlug={record.slug} initial={record.draft} savedDraft={saved} publicPath={published?pathname:undefined} renderControls={draft=>{
+ return <WeddingEditor policies={policies} storyAssets={storyAssets} projectSlug={record.slug} initial={record.draft} savedDraft={saved} publicPath={published?pathname:undefined} renderControls={draft=>{
   const canonical=parseDraft(draft);const dirty=!canonical||JSON.stringify(canonical)!==JSON.stringify(parseDraft(saved));
   return <div className="lifecycle-controls">
    <div className="lifecycle-heading"><p className="label">LƯU & XUẤT BẢN</p><span className={published?"status published":"status"}>{published?"Đang hiển thị":"Bản nháp"}</span></div>

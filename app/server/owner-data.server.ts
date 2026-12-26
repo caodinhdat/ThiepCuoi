@@ -38,7 +38,7 @@ export async function invitationTextExport(db:D1Database,owner:string,slug:strin
  const available=await db.prepare("SELECT draft_json AS draftJson,archived_at AS archivedAt FROM invitations WHERE slug=? AND owner_id=? AND "+activeGuard).bind(slug,owner,owner).first<{draftJson:string;archivedAt:number|null}>();
  if(!available)return null;
  const draft=parseDraft(JSON.parse(available.draftJson));if(!draft)return null;
- if(draft.wedding.details){draft.wedding.details={...draft.wedding.details,photos:[],coverPhoto:null,gift:defaultGift()};}
+ if(draft.wedding.details){draft.wedding.details={...draft.wedding.details,photos:[],coverPhoto:null,gift:defaultGift(),...(draft.wedding.details.loveStory?{loveStory:draft.wedding.details.loveStory.map(({photo,...text})=>({...text,...(photo?.caption?{photoCaption:photo.caption}:{})}))}:{})};}
  const guests=await db.prepare("SELECT g.name,g.group_name AS 'group',g.invited FROM invitation_guests g JOIN invitations i ON i.slug=g.slug WHERE i.slug=? AND i.owner_id=? AND "+activeGuard+" ORDER BY g.created_at,g.id LIMIT 200").bind(slug,owner,owner).all<{name:string;group:string;invited:number}>();
  const responses=await db.prepare("SELECT r.name,r.attendance,r.guests,r.children,r.wish,r.created_at AS createdAt,r.wish_consent AS wishConsent,r.wish_approved AS wishApproved,r.source FROM responses r JOIN invitations i ON i.slug=r.slug WHERE i.slug=? AND i.owner_id=? AND "+activeGuard+" ORDER BY r.created_at,r.request_id LIMIT 500").bind(slug,owner,owner).all<{name:string;attendance:"yes"|"no";guests:number;children:number|null;wish:string;createdAt:number;wishConsent:number;wishApproved:number;source:"online"|"phone"}>();
  if(!await activeOwner(db,owner))return null;

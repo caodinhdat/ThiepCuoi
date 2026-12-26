@@ -191,6 +191,41 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:coverAsset.id})).status,200);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,200);
  const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,4);
+ // V35: story-only image references are scoped to the invitation and its
+ // published, enabled story. Deletion guard also covers hidden/old snapshots.
+ const storyDraft=structuredClone(draft);
+ storyDraft.wedding.details.showStory=true;storyDraft.wedding.details.showAlbum=false;
+ storyDraft.wedding.date="2020-01-04";storyDraft.wedding.ceremonies.forEach(c=>c.date="2020-01-04");
+ storyDraft.wedding.details.loveStory=[{period:"2026",title:"Mốc kiểm thử V35",description:"Kỷ niệm minh hoạ",symbol:"heart"}];
+ const storyCreated=await post("/api/studio/create",{draft:storyDraft});assert.equal(storyCreated.status,201,await storyCreated.clone().text());const storySlug=(await storyCreated.json()).slug;
+ const storyApi="/api/studio/"+storySlug+"/",storyGuest="/i/"+storySlug;
+ const storyUploaded=await upload(storyApi+"media-upload",jpeg);assert.equal(storyUploaded.status,201,await storyUploaded.clone().text());const storyAsset=(await storyUploaded.json()).asset;
+ const storyPath="/m/"+storySlug+"/"+storyAsset.id,storyAnon=()=>mf.dispatchFetch(origin+storyPath),storyHtml=async()=>await (await mf.dispatchFetch(origin+storyGuest)).text();
+ storyDraft.wedding.details.loveStory[0].photo={kind:"uploaded",id:storyAsset.id,frame:"arch",caption:"Chú thích riêng V35"};
+ assert.equal((await post(storyApi+"save",{revision:1,draft:storyDraft})).status,200);
+ assert.equal((await storyAnon()).status,404);assert.equal((await get(storyPath)).status,200);
+ // Other authenticated owner cannot read draft photo or save its ID into their invite.
+ cookie=other.headers.get("set-cookie").split(";")[0];assert.equal((await get(storyPath)).status,404);
+ const wrong=await post("/api/studio/create",{});assert.equal(wrong.status,201);const wrongSlug=(await wrong.json()).slug;
+ assert.equal((await post("/api/studio/"+wrongSlug+"/save",{revision:1,draft:storyDraft})).status,409);cookie=originalCookie;
+ assert.equal((await post(storyApi+"media-remove",{id:storyAsset.id})).status,409);
+ assert.equal((await post(storyApi+"publish",{revision:2})).status,200);
+ assert.equal((await storyAnon()).status,200);assert.match(await storyHtml(),/Chú thích riêng V35/);assert.ok((await storyHtml()).includes(storyAsset.id));
+ const textExport=await post("/api/data/"+storySlug+"/export",{confirmed:true});assert.equal(textExport.status,200,await textExport.clone().text());const textExportRaw=await textExport.text();assert.ok(!textExportRaw.includes(storyAsset.id));assert.ok(textExportRaw.includes("Chú thích riêng V35"));
+ const storyLite=await (await mf.dispatchFetch(origin+storyGuest+"?view=lite")).text();assert.ok(!storyLite.includes(storyAsset.id));assert.ok(!storyLite.includes("Chú thích riêng V35"));
+ const storyMemory="/api/memory/"+storySlug+"/settings";
+ assert.equal((await post(storyMemory,{enabled:true,allowUpload:false,revision:0,inviteRevision:3})).status,200);assert.equal((await storyAnon()).status,404);assert.ok(!(await storyHtml()).includes(storyAsset.id));
+ assert.equal((await post(storyMemory,{enabled:false,allowUpload:false,revision:1,inviteRevision:3})).status,200);assert.equal((await storyAnon()).status,200);
+ storyDraft.wedding.details.showStory=false;assert.equal((await post(storyApi+"save",{revision:3,draft:storyDraft})).status,200);assert.equal((await storyAnon()).status,200);
+ assert.equal((await post(storyApi+"publish",{revision:4})).status,200);
+ assert.equal((await storyAnon()).status,404);assert.ok(!(await storyHtml()).includes(storyAsset.id));assert.ok(!(await storyHtml()).includes("Chú thích riêng V35"));assert.equal((await get(storyPath)).status,200);
+ assert.equal((await post(storyApi+"media-remove",{id:storyAsset.id})).status,409);
+ delete storyDraft.wedding.details.loveStory[0].photo;
+ assert.equal((await post(storyApi+"save",{revision:5,draft:storyDraft})).status,200);
+ assert.equal((await post(storyApi+"media-remove",{id:storyAsset.id})).status,409);
+ assert.equal((await post(storyApi+"publish",{revision:6})).status,200);
+ assert.equal((await post(storyApi+"media-remove",{id:storyAsset.id})).status,200);assert.equal((await get(storyPath)).status,404);
+ console.log("PASS V35 Workerd: story-only R2 photo ownership, draft/publish/hide, lite and export privacy, deletion guards.");
  // V19: past-date owner opt-in, actual R2 object and private-before-approval.
  const keepsakeDraft=structuredClone(draft);keepsakeDraft.wedding.date="2020-01-02";keepsakeDraft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
  const keepsake=await post("/api/studio/create",{draft:keepsakeDraft});assert.equal(keepsake.status,201,await keepsake.clone().text());const memorySlug=(await keepsake.json()).slug;

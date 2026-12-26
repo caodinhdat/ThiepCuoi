@@ -1,7 +1,8 @@
-/** Editorial story cards, user-entered period labels (e.g. "Tháng 7 · 2020"), no URLs or private media references. */
+/** Editorial story cards with bounded text and optional scoped photos. */
+import {parseStoryPhoto,type StoryPhoto} from "./story-photo";
 export const storySymbols = [{id:"spark",label:"Lần đầu gặp"},{id:"heart",label:"Yêu nhau"},{id:"journey",label:"Hành trình"},{id:"rings",label:"Cầu hôn"},{id:"flower",label:"Ngày chung đôi"}] as const;
 export type StorySymbol=typeof storySymbols[number]["id"];
-export type StoryMilestone={period:string;title:string;description:string;symbol:StorySymbol};
+export type StoryMilestone={period:string;title:string;description:string;symbol:StorySymbol;photo?:StoryPhoto};
 export const STORY_MAX=5;
 export const STORY_LIMITS={period:30,title:60,description:160} as const;
 const safeText=(value:unknown,max:number,min=1):value is string=>typeof value==="string"&&value.length<=max&&value.trim().length>=min&&!/[\u0000-\u001f\u007f]/.test(value);
@@ -13,9 +14,10 @@ export function parseLoveStory(raw:unknown):StoryMilestone[]|null {
  const result:StoryMilestone[]=[];
  for(const item of raw){
   if(!item||typeof item!=="object"||Array.isArray(item))return null;
-  const {period,title,description,symbol}=item as Record<string,unknown>;
+  const {period,title,description,symbol,photo}=item as Record<string,unknown>;
+  const parsedPhoto=parseStoryPhoto(photo);if(parsedPhoto===null)return null;
   if(!safeText(period,STORY_LIMITS.period)||!safeText(title,STORY_LIMITS.title)||!safeText(description,STORY_LIMITS.description,0)||!isStorySymbol(symbol))return null;
-  result.push({period:period.trim(),title:title.trim(),description:description.trim(),symbol});
+  result.push({period:period.trim(),title:title.trim(),description:description.trim(),symbol,...(parsedPhoto?{photo:parsedPhoto}:{})});
  }
  return result;
 }

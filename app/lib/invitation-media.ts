@@ -1,3 +1,4 @@
+import {storyPhotoRefs} from "./story-photo";
 import {publicGuestContact} from "./guest-contact";
 import type {WeddingDetails} from "./wedding";
 export type GiftDetails={enabled:boolean;bank:string;accountName:string;accountNumber:string;qrPhoto:string|null};
@@ -13,6 +14,6 @@ export function parseGift(v:unknown):GiftDetails|null{
  if(g.enabled&&(!g.bank.trim()||!g.accountName.trim()||!accountNumber))return null;
  return {enabled:g.enabled,bank:g.bank.trim(),accountName:g.accountName.trim(),accountNumber,qrPhoto:g.qrPhoto};
 }
-export function mediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.photos??[]),...(d?.coverPhoto?[d.coverPhoto]:[]),...(d?.gift?.qrPhoto?[d.gift.qrPhoto]:[])])]}
-export function publicMediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.showAlbum?d.photos:[]),...(d?.coverPhoto?[d.coverPhoto]:(d?.showAlbum&&d.photos.length?[d.photos[0]]:[])),...(d?.gift?.enabled&&d.gift.qrPhoto?[d.gift.qrPhoto]:[])])]}
-export function publicDetails(d:WeddingDetails|undefined){if(!d)return undefined;const phone=publicGuestContact(d);return {...d,gift:d.gift?.enabled?d.gift:defaultGift(),photos:d.showAlbum?d.photos:[],contactEnabled:!!phone,contactPhone:phone??""}}
+export function mediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.photos??[]),...storyPhotoRefs(d?.loveStory),...(d?.coverPhoto?[d.coverPhoto]:[]),...(d?.gift?.qrPhoto?[d.gift.qrPhoto]:[])])]}
+export function publicMediaReferences(d:WeddingDetails|undefined|null){return [...new Set([...(d?.showAlbum?d.photos:[]),...(d?.showStory?storyPhotoRefs(d.loveStory):[]),...(d?.coverPhoto?[d.coverPhoto]:(d?.showAlbum&&d.photos.length?[d.photos[0]]:[])),...(d?.gift?.enabled&&d.gift.qrPhoto?[d.gift.qrPhoto]:[])])]}
+export function publicDetails(d:WeddingDetails|undefined){if(!d)return undefined;const phone=publicGuestContact(d);return {...d,...(!d.showStory?{loveStory:[]}:{}),gift:d.gift?.enabled?d.gift:defaultGift(),photos:d.showAlbum?d.photos:[],contactEnabled:!!phone,contactPhone:phone??""}}
