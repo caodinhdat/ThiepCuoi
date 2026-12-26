@@ -142,6 +142,7 @@ test("V16 anonymous lite invitation preserves personal RSVP and offline summary"
  await guest.getByRole("link",{name:"Xem thiệp đầy đủ"}).click();expect(guest.url()).toBe(personal);
  await page.getByRole("button",{name:"Tải danh sách mới nhất"}).click();await expect(page.locator(".guest-list li").filter({hasText:"Khách riêng V16"})).toContainText("Tham dự · 1 người");
  await context.close();
+});
 test("V17 family grouping, one-time review without sign-in on phone",async({page,browser})=>{
  await page.setViewportSize({width:360,height:800});await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
  await page.getByRole("link",{name:"Hai gia đình"}).click();await expect(page.getByRole("heading",{name:"Hai gia đình, một ngày vui"})).toBeVisible();
@@ -149,6 +150,7 @@ test("V17 family grouping, one-time review without sign-in on phone",async({page
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.getByRole("button",{name:"Tạo link duyệt"}).first().click();const url=await page.getByLabel("Link riêng (chỉ hiện lúc tạo)").inputValue();expect(url).toMatch(/\/review#[A-Za-z0-9_-]{43}$/);
  const reviewer=await browser.newContext({viewport:{width:360,height:800}});const review=await reviewer.newPage();await review.goto(url);await expect(review.getByRole("heading",{name:"Minh Quân & Thanh Mai"})).toBeVisible();expect(await review.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await review.getByLabel("Ngày, giờ & địa điểm").fill("Chỉnh địa chỉ trước khi gửi");await review.getByRole("button",{name:"Gửi góp ý sửa"}).click();await expect(review.getByRole("heading",{name:"Cảm ơn gia đình!"})).toBeVisible();await page.getByRole("button",{name:"Tải lại phản hồi"}).click();await expect(page.getByText("Chỉnh địa chỉ trước khi gửi",{exact:false})).toBeVisible();await reviewer.close();
+});
 test("V19 owner activates same-link keepsake and moderates mobile guest photo",async({page,browser})=>{
  await page.setViewportSize({width:390,height:844});await page.goto("/studio");
  await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
@@ -179,6 +181,7 @@ test("V19 owner activates same-link keepsake and moderates mobile guest photo",a
   await page.getByRole("button",{name:"Ẩn ảnh",exact:true}).click();await expect(page.getByText("Đã ẩn ảnh, chỉ bạn có thể xem.")).toBeVisible();
   await guest.reload();await expect(guest.getByRole("img",{name:"Ảnh kỷ niệm 1"})).toHaveCount(0);
  }finally{await context.close()}
+});
 test("V20 studio portfolio mobile workspace and explicit safe brand publication",async({page,browser})=>{
  const baseURL="http://127.0.0.1:8173";
  await page.setViewportSize({width:360,height:800});await page.goto("/studio");
