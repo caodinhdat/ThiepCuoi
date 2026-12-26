@@ -1,3 +1,5 @@
+import {openingArt} from "../lib/opening-art";
+import "./opening-v32.css";
 import {CoupleNotesSection} from "./CoupleNotes";
 import {CollectionCover,isCollectionTemplate} from "./CollectionCover";
 import {LoveStory} from "./LoveStory";
@@ -12,8 +14,21 @@ import {GiftSection} from "./GiftSection";
 import {WeddingCalendar} from "./WeddingCalendar";
 import {photoSrc} from "../lib/client-api";
 
+function EntryBotanical(){
+ return <svg viewBox="0 0 110 180" fill="none" aria-hidden="true"><path d="M48 175C55 132 50 82 88 19M56 145C36 127 21 102 16 72M55 108C75 90 85 71 91 55" stroke="currentColor" strokeWidth="1.5"/>{[[80,32,25],[69,62,-22],[86,66,32],[56,93,-27],[32,106,-33],[20,78,-40],[46,129,-25],[73,125,38]].map(([x,y,r],i)=><ellipse key={i} cx={x} cy={y} rx="7" ry="16" transform={`rotate(${r} ${x} ${y})`} stroke="currentColor" strokeWidth="1.2"/>)}</svg>;
+}
 function Opening({wedding,template,guest,onOpen,music}:{wedding:Wedding;template:Template;guest?:string;onOpen:(withMusic:boolean)=>void;music:boolean}){
- return <section className={`opening-stage ${template}`} aria-label="Phong bì thiệp cưới"><div className="opening-fold" aria-hidden="true"/><div className="opening-paper"><div className="opening-botanical" aria-hidden="true"/><div className="opening-monogram" aria-hidden="true">Hỷ</div><p className="opening-label">Hân hạnh kính mời</p><h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="opening-date">{formatDate(wedding.date)}</p><p className="opening-guest">{guest||"Quý khách"}</p><p className="opening-text">Một lời mời trọn vẹn yêu thương</p><button type="button" className="opening-button" onClick={()=>onOpen(music)}>{music?"Mở thiệp & nghe nhạc":"Mở thiệp"}</button>{music&&<button type="button" className="opening-silent" onClick={()=>onOpen(false)}>Mở thiệp không nhạc</button>}</div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
+ const art=openingArt(wedding.details?.openingArt),custom=art!=="template",side=wedding.details?.invitedSide;
+ const sideText=side==="groom"?"LỜI MỜI NHÀ TRAI":side==="bride"?"LỜI MỜI NHÀ GÁI":"LỜI MỜI THÀNH HÔN";
+ return <section className={`opening-stage ${template}`} data-opening-art={art} aria-label="Phong bì thiệp cưới"><div className="opening-fold" aria-hidden="true"/><div className="opening-paper">
+ {custom?<div className="entry-art-decoration" aria-hidden="true"><EntryBotanical/><EntryBotanical/></div>:<div className="opening-botanical" aria-hidden="true"/>}
+ <div className="opening-monogram" aria-hidden="true">{custom?"♡":"Hỷ"}</div>
+ {custom?<p className="entry-art-eyebrow">{sideText}</p>:<p className="opening-label">Hân hạnh kính mời</p>}
+ <h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="opening-date">{formatDate(wedding.date)}</p>
+ {custom&&<p className="opening-label">Trân trọng kính mời</p>}
+ <p className="opening-guest">{guest||"Quý khách"}</p><p className="opening-text">{custom?"Đến dự ngày vui cùng chúng mình":"Một lời mời trọn vẹn yêu thương"}</p>
+ <button type="button" className="opening-button" onClick={()=>onOpen(custom?false:music)}>{custom||!music?"Mở thiệp":"Mở thiệp & nghe nhạc"}</button>
+ {music&&<button type="button" className="opening-silent" onClick={()=>onOpen(custom)}>{custom?"Mở thiệp & nghe nhạc":"Mở thiệp không nhạc"}</button>}</div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
 }
 function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;template:Template;slug?:string;opened:boolean;guest?:string}){
  const d=wedding.details??defaultDetails(),t=templates.find(t=>t.id===template)!;
@@ -29,7 +44,7 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   const coverSrc=(details.coverPhoto&&slug?photoSrc(slug,details.coverPhoto):"")||templates.find(t=>t.id===template)!.cover;
   const [badCover,setBadCover]=useState(false);useEffect(()=>setBadCover(false),[coverSrc]);
   const player=useMusicPlayer(details.music??"none");
-  const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&modern)));
+  const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&(modern||openingArt(details.openingArt)!=="template"))));
   const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null);
   useEffect(()=>setOpened(!gate),[gate,template]);
   useEffect(()=>{if(gate&&!opened&&!embedded)player.pause()},[gate,opened,embedded]);

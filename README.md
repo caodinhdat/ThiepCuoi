@@ -98,3 +98,7 @@ Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồn
 - [V29 chuyện tình](tasks/029-love-story.md): 5 mốc, biểu tượng nguyên bản, chỉnh/sắp xếp và ẩn.
 - [V30 album](tasks/030-album-gallery-layout.md): 5 kiểu bố cục + mặc định, lightbox, không autoplay.
 - [V31 3 mẫu mới & lời nhắn](tasks/031-collection-and-couple-notes.md): 12 mẫu tổng cộng, 3 lời nhắn optional, migration 0019; [audit thiết kế](docs/DESIGN-AUDIT-V31.md). Không làm thay đổi cấu hình cloud.
+
+## V32 — Bìa mở và link cá nhân hóa
+- [Bìa Lụa Ngà và Nhánh Ô-liu](tasks/032-opening-art.md): chọn riêng, hiển thị tên khách và ngày của phía nhà trai/nhà gái, xem thử tên khách không lưu.
+- [Link đẹp theo tên cặp đôi](tasks/032-readable-links.md): đường dẫn tùy chọn, mã ngẫu nhiên đầy đủ, không đưa tên khách vào URL; link cũ vẫn hoạt động.
