@@ -96,3 +96,13 @@ test("V14 admin template policy changes catalog and blocks free creation without
  await admin.getByRole("button",{name:"Kho mẫu",exact:true}).click();await lua.getByLabel("Hiển thị trong kho mẫu").uncheck();await lua.getByRole("button",{name:"Lưu mẫu"}).click();await expect(lua.getByText("Đã ẩn",{exact:true})).toBeVisible();
  const guest=await browser.newContext();const guestPage=await guest.newPage();expect((await guestPage.goto("http://127.0.0.1:8173"+href))?.status()).toBe(200);await expect(guestPage.locator(".couple-names")).toContainText("Minh Quân");await guest.close();await adminContext.close();
 });
+
+test("V15 Hỷ Check helps owner see sample warnings and safe mobile sharing card",async({page,browser})=>{
+ await page.setViewportSize({width:360,height:800});await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ await page.getByRole("button",{name:/Tạo thiệp mới/}).click();await expect(page.getByRole("heading",{name:"Ngày vui, dấu ấn của riêng bạn."})).toBeVisible();
+ const check=page.getByRole("region",{name:"Hỷ Check"});await check.getByRole("button",{name:/Xem .* mục cần kiểm tra/}).click();await expect(check.getByText("Nhà gái: địa chỉ có nội dung minh hoạ.")).toBeVisible();
+ await expect(page.locator(".share-card-shell strong")).toContainText("Minh Quân");expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole("button",{name:"Xuất bản thiệp",exact:true}).click();await expect(page.getByRole("status").filter({hasText:"Đã xuất bản"})).toBeVisible();
+ const href=await page.getByRole("link",{name:"Mở thiệp đã xuất bản"}).getAttribute("href");const c=await browser.newContext({baseURL:"http://127.0.0.1:8173",viewport:{width:360,height:800}});const guest=await c.newPage();expect((await guest.goto(href!))?.status()).toBe(200);
+ await expect(guest.locator('meta[property="og:image"]')).toHaveAttribute("content","http://127.0.0.1:8173/art/share/do-son.jpg");await expect(guest.locator('meta[property="og:url"]')).toHaveAttribute("content","http://127.0.0.1:8173"+href);await c.close();
+});

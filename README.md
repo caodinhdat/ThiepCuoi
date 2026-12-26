@@ -62,3 +62,6 @@ Phân quyền khách / user dùng thử / user cấp quyền nâng cao / admin. 
 
 ## V14
 Admin quản trị 9 mẫu: hiển thị, quyền nâng cao, nổi bật và thứ tự. Kiểm tra quyền tạo/đổi mẫu ở SQL; thiệp đã lưu hoặc công khai không bị ảnh hưởng. Migration 0009; [chi tiết](tasks/014-template-policy.md).
+
+## V15
+Hỷ Check kiểm tra nội dung, cảnh báo dữ liệu mẫu, thẻ chia sẻ SSR an toàn và bản xem trước. [Chi tiết](tasks/015-hy-check.md).

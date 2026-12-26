@@ -101,6 +101,24 @@ try{
  const personalHtml=await personal.text();assert.ok(personalHtml.includes("Đặng Thị Huyền"));assert.ok(!personalHtml.includes("Bạn bè"));assert.ok(!personalHtml.match(/<meta[^>]+Đặng Thị Huyền[^>]*>/));assert.equal(personal.headers.get("cache-control"),"no-store");
  assert.equal((await get("/i/"+slug+"?guest=invalid")).status,404);
  assert.equal((await get(personalPath+"&guest="+id)).status,404);
+ // V15: two separate fictional public snapshots, two personalized recipients, canonical public metadata and no implied RSVP.
+ const secondDraft=JSON.parse(source);secondDraft.template="ban-in";secondDraft.wedding.groom="Tuấn Hỷ kiểm thử";secondDraft.wedding.bride="An Nhiên";secondDraft.wedding.greeting="Lời mời riêng không dùng trong metadata";
+ const secondCreated=await post("/api/studio/create",{draft:secondDraft});assert.equal(secondCreated.status,201);const secondSlug=(await secondCreated.json()).slug;
+ const secondPrivate=await mf.dispatchFetch(origin+"/i/"+secondSlug);assert.equal(secondPrivate.status,404);
+ const secondGuest=(await (await post("/api/studio/"+secondSlug+"/guest-add",{name:"Người nhận B riêng",group:"Nhóm riêng B"})).json()).id;
+ const firstList=await (await post(guestPrefix+"list",{})).json();const recipientB=firstList.guests.find(g=>g.name==="Mai Anh").id;
+ assert.equal((await post("/api/studio/"+secondSlug+"/publish",{revision:1})).status,200);
+ const initialHead=html=>html.match(/<head[^>]*>([\s\S]*?)<\/head>/i)?.[1]??"";
+ const tags=html=>Array.from(initialHead(html).matchAll(/<meta property="og:([^"]+)" content="([^"]*)"\/?\s*>/g),m=>[m[1],m[2]]);
+ const anonymous=async path=>{const res=await mf.dispatchFetch(origin+path);assert.equal(res.status,200);assert.equal(res.headers.get("cache-control"),"no-store");return res.text()};
+ const mainCard=Object.fromEntries(tags(await anonymous("/i/"+slug)));
+ assert.equal(mainCard.image,origin+"/art/share/do-son.jpg");assert.equal(mainCard.url,origin+"/i/"+slug);
+ for(const token of [id,recipientB]){const html=await anonymous("/i/"+slug+"?guest="+token);assert.deepEqual(Object.fromEntries(tags(html)),mainCard);assert.ok(!initialHead(html).includes(token));assert.ok(!initialHead(html).includes("Đặng Thị Huyền"))}
+ const card2=Object.fromEntries(tags(await anonymous("/i/"+secondSlug+"?guest="+secondGuest)));
+ assert.equal(card2.url,origin+"/i/"+secondSlug);assert.equal(card2.image,origin+"/art/share/ban-in.jpg");assert.match(card2.title,/Tuấn Hỷ kiểm thử/);assert.notEqual(card2.title,mainCard.title);assert.ok(!JSON.stringify(card2).includes("Người nhận B riêng"));assert.ok(!JSON.stringify(card2).includes(secondGuest));
+ assert.deepEqual(Object.fromEntries(tags(await anonymous("/i/"+secondSlug))),card2);
+ const count=await db.prepare("SELECT SUM(response_count) AS n FROM invitations WHERE slug IN (?,?)").bind(slug,secondSlug).first();assert.equal(count.n,0);
+
  const jpegB=readFileSync(new URL("../tests/fixtures/synthetic-b.jpg",import.meta.url));const uploadedB=await upload(uploadPath,jpegB);assert.equal(uploadedB.status,201,await uploadedB.clone().text());const assetB=(await uploadedB.json()).asset;
  const bpath="/m/"+slug+"/"+assetB.id,guestB=()=>mf.dispatchFetch(origin+bpath);
  draft.wedding.details.photos=[assetB.id];assert.equal((await post("/api/studio/"+slug+"/save",{revision:3,draft})).status,200);

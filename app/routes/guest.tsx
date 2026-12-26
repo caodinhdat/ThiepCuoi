@@ -7,7 +7,7 @@ import {validSlug} from "../lib/lifecycle";
 import {Invitation} from "../components/Invitation";
 import {Wishbook} from "../components/Wishbook";
 import {RsvpForm} from "../components/RsvpForm";
-import {formatDate} from "../lib/wedding";
+import {publicShareCard} from "../lib/share-card";
 export async function loader({request,params,context}:Route.LoaderArgs){
  const {env}=context.get(pilotContext);
  if(!ready(request,env))throw new Response("Chưa sẵn sàng",{status:503});
@@ -15,15 +15,15 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const tokens=new URL(request.url).searchParams.getAll("guest");
  if(tokens.length){if(tokens.length!==1||!validSlug(tokens[0]))throw new Response("Không tìm thấy",{status:404});
   const personal=await personalInvite(env.DB!,params.slug,tokens[0]);if(!personal)throw new Response("Không tìm thấy",{status:404});
-  return {slug:params.slug,...personal,wishes:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+  return {slug:params.slug,shareOrigin:new URL(request.url).origin,...personal,wishes:await publicWishes(env.DB!,params.slug),guestId:tokens[0],sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
  }
  const draft=await publicInvite(env.DB!,params.slug);if(!draft)throw new Response("Không tìm thấy",{status:404});
- return {slug:params.slug,draft,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
+ return {slug:params.slug,shareOrigin:new URL(request.url).origin,draft,wishes:await publicWishes(env.DB!,params.slug),guestId:undefined,guestName:undefined,responded:false,sitekey:env.TURNSTILE_SITEKEY,local:localPilot(request,env)};
 }
 export function meta({loaderData:data}:Route.MetaArgs){
  if(!data)return [{title:"Thiệp không khả dụng"},{name:"robots",content:"noindex"}];
- const w=data.draft.wedding,t=`${w.groom} & ${w.bride} | ${formatDate(w.date)}`;
- return [{title:t},{property:"og:title",content:t},{property:"og:description",content:w.greeting},{name:"robots",content:"noindex,nofollow"}]
+ const card=publicShareCard(data.draft.wedding,data.draft.template,data.shareOrigin,data.slug);
+ return [{title:card.title},{property:"og:title",content:card.title},{property:"og:description",content:card.description},{property:"og:image",content:card.image},{property:"og:image:width",content:"1200"},{property:"og:image:height",content:"630"},{property:"og:image:type",content:"image/jpeg"},{property:"og:type",content:"website"},{property:"og:url",content:card.url},{name:"robots",content:"noindex,nofollow"}]
 }
 export default function Guest(){
  const {slug,draft,sitekey,local,guestId,guestName,responded,wishes}=useLoaderData<typeof loader>();
