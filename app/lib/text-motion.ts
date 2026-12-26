@@ -1,6 +1,6 @@
 // V33: bounded, declarative text entrance animations. No user-supplied CSS or JS.
 export const textMotionSections=[
- ["opening","Phong bì mở đầu"],["cover","Bìa chính"],["welcome","Lời mời & gia đình"],
+ ["opening","Phong bì mở đầu"],["cover","Bìa chính"],["welcome","Lời mời & gia đình"],["song","Bài hát yêu thích"],
  ["couple","Lời nhắn hai bạn"],["countdown","Lịch & đếm ngược"],["story","Câu chuyện tình yêu"],
  ["events","Thời gian & địa điểm"],["album","Album ảnh"],["timeline","Lịch trình"],
  ["dress","Trang phục"],["rsvp","Xác nhận tham dự"],["wishbook","Sổ lời chúc"],

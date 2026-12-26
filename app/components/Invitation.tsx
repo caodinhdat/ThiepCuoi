@@ -1,3 +1,4 @@
+import {SongLinkSection} from "./SongLinkSection";
 import {useInvitationTextMotion} from "./text-motion-runtime";
 import "./text-motion-v33.css";
 import {openingArt} from "../lib/opening-art";
@@ -65,7 +66,7 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   };
   const sectionOrder=details.sectionOrder??defaultDetails().sectionOrder;
   const quickNav=sectionOrder.filter(s=>visible[s]&&["events","story","album","rsvp","countdown"].includes(s));
-  const motionStructure=JSON.stringify([template,gate,opened,sectionOrder,visible,!!guestName,!!details.groomParents,!!details.brideParents,!!details.coupleNotes?.groom,!!details.coupleNotes?.bride,details.loveStory?.length,details.timeline.length,details.gift?.enabled,!!wishbook,details.openingArt,details.showCalendar,details.showCountdown]);
+  const motionStructure=JSON.stringify([template,gate,opened,sectionOrder,visible,!!guestName,!!details.musicLink,!!details.groomParents,!!details.brideParents,!!details.coupleNotes?.groom,!!details.coupleNotes?.bride,details.loveStory?.length,details.timeline.length,details.gift?.enabled,!!wishbook,details.openingArt,details.showCalendar,details.showCountdown]);
   useInvitationTextMotion(shell,details.textMotion,!motionDisabled,motionStructure);
   const hasMotion=!!Object.keys(details.textMotion??{}).length;
   return <div ref={shell} className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}`}>
@@ -80,6 +81,7 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
         {(details.groomParents||details.brideParents)&&<div className="family-grid"><div><strong>Gia đình nhà trai</strong><p>{details.groomParents||"—"}</p></div><div><strong>Gia đình nhà gái</strong><p>{details.brideParents||"—"}</p></div></div>}
         <div className="invite-shortcuts" aria-label="Chuyển nhanh">{quickNav.map(s=><button key={s} type="button" aria-label={"Đi đến "+navLabels[s]} onClick={()=>document.getElementById(id(s))?.scrollIntoView?.({block:"start",behavior:"auto"})}>{navLabels[s]}</button>)}{details.gift?.enabled&&<button type="button" onClick={()=>document.getElementById("gift")?.scrollIntoView?.({block:"start",behavior:"auto"})}>Mừng cưới</button>}</div>
       </section>
+      <SongLinkSection song={details.musicLink} onOpen={player.pause}/>
       <CoupleNotesSection wedding={wedding}/>
       {sectionOrder.map(s=>visible[s]?<div className="invitation-module" key={s} id={s==="events"||s==="rsvp"?undefined:id(s)}>{sections[s]}</div>:null)}
       {wishbook}{details.gift?.enabled&&<GiftSection gift={details.gift} slug={slug} preview={!published||demoMode}/>}

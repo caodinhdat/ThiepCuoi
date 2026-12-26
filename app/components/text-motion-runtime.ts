@@ -7,6 +7,7 @@ const targets:Record<MotionSection,{root:string;title:string;body:string}>={
  opening:{root:".opening-stage",title:".opening-paper h1",body:".opening-label,.entry-art-eyebrow,.opening-date,.opening-guest,.opening-text"},
  cover:{root:"article.invitation > header",title:".couple-names",body:".art-kicker,.cover-date,.modern-eyebrow,.modern-kicker,.hero-date,.hero-guest,.modern-caption,.premium-date,.premium-micro,.premium-byline,.news-masthead,.news-subhead,.news-headline,.storybook-chapter"},
  welcome:{root:".welcome-section",title:"h2",body:".invite-overline,.personal-greeting,:scope > p,.family-grid p,.family-grid strong"},
+ song:{root:".song-dedication",title:"h2",body:".invite-overline,.song-dedication-title"},
  couple:{root:".couple-notes-section",title:"h2,h3",body:".invite-overline,.couple-note-label,.couple-note-quote"},
  countdown:{root:".date-section",title:"h2",body:".invite-overline"},
  story:{root:".love-story-section",title:"h2,h3",body:".invite-overline,.love-story-intro,.love-story-period,.love-story-description"},

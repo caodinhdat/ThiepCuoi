@@ -1,3 +1,4 @@
+import {parseSongLink} from "./music-link";
 import {validCoupleNote} from "./couple-notes";
 import {STORY_MAX,validStoryField,isStorySymbol} from "./love-story";
 import {normalizeGuestContact} from "./guest-contact";
@@ -36,6 +37,7 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
  });
  add(!d.contactEnabled||!!normalizeGuestContact(d.contactPhone),2,"contactPhone","Nhập số điện thoại liên hệ hợp lệ (0... hoặc +84...).");
  d.timeline.forEach((t,i)=>{add(goodTime(t.time),2,"timeline-time-"+i,"Mốc lịch trình "+(i+1)+": chọn giờ.");add(goodText(t.label,1,70),2,"timeline-label-"+i,"Mốc lịch trình "+(i+1)+": nhập nội dung.")});
+ add(parseSongLink(d.musicLink)!==null,4,"music-link","Kiểm tra liên kết bài hát công khai.");
  add(goodText(d.dressNote,0,160),5,"dressNote","Gợi ý trang phục tối đa 160 ký tự.");
  const g=d.gift??defaultGift();
  add(!g.enabled||goodText(g.bank,1,60),6,"gift-bank","Nhập ngân hàng nhận mừng cưới.");

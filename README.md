@@ -105,3 +105,6 @@ Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồn
 
 ## V33 — Animation chữ
 Chọn nhóm chữ theo từng phần thiệp, 6 hiệu ứng xuất hiện, tốc độ và độ trễ, xem thử trực tiếp, preset và tắt hiệu ứng. Khi cuộn tới chữ, hiệu ứng chạy một lần; hỗ trợ giảm chuyển động và bản lite không hiệu ứng. Không thay đổi schema hoặc cấu hình cloud. [Chi tiết](tasks/033-text-motion.md).
+
+## V34 — Kho nhạc & bài hát yêu thích
+6 bản nhạc nền nguyên bản, lọc phong cách/tìm không dấu, nghe thử. Thêm bài hát qua link trực tiếp của nền tảng chính thức, khách chủ động mở tab mới; không phát nhạc thương mại trong thiệp hay gọi API bên ngoài. [Chi tiết](tasks/034-music-library-links.md).

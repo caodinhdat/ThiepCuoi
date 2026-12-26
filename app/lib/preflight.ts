@@ -23,6 +23,7 @@ export function preflightIssues(draft:InvitationDraft):PreflightIssue[]{
   for(let i=1;i<d.timeline.length;i++)if(d.timeline[i].time<d.timeline[i-1].time)warn(2,"timeline-time-"+i,"Lịch trình có mốc giờ đứng sau nhưng sớm hơn mốc trước (nếu qua nửa đêm, kiểm tra lại).");
  }
  for(const field of ["groom","bride"] as const)if(w[field].length>30||w[field].split(/\s+/).some(x=>x.length>18))warn(1,field,"Tên dài: cần mở xem trên màn hình nhỏ để kiểm tra ngắt dòng.");
+ if(d.musicLink)warn(4,"music-link","Mở thử liên kết bài hát công khai trên nền tảng chính thức, xác nhận đúng bài. Hỷ Studio chỉ kiểm tra định dạng URL.");
  if(d.gift.enabled)warn(6,"gift-account","Kiểm tra tên chủ tài khoản và mã QR trực tiếp trong ứng dụng ngân hàng; chưa xác minh ngân hàng.");
  return issues;
 }
