@@ -37,7 +37,7 @@ npx wrangler deploy --config build/server/wrangler.staging.json --dry-run
 npx wrangler d1 migrations apply DB --config build/server/wrangler.staging.json --remote
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
-V20 hiện có migration 0001–0013; apply tất cả còn thiếu khi triển khai staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
+Kiểm tra toàn bộ migration hiện có trong migrations/; chỉ apply các migration còn thiếu khi triển khai đúng D1 staging, không chạy migration cho demo. Script chỉ sinh config trong build đã gitignore; chưa tạo tài nguyên/tự deploy. Pha locked có workers_dev=false, preview_urls=false, PILOT_ENABLED=0, GOOGLE_OAUTH_ENABLED=0, logs disabled. Không tạo URL public. Kiểm tra namespace rate-limit 732201–732207 không trùng tài nguyên trong account; nếu trùng, điều chỉnh trước khi deploy.
 ## 4. Bảo vệ Worker bằng Access trước khi mở route
 Cloudflare Workers & Pages > thiepcuoi-staging > Access > Protect this Worker behind Access > All traffic. Chọn policy chỉ email tester cụ thể (chỉnh trong Zero Trust ở phần policies nếu cần). Không dùng email-domain gmail.com, không chọn Everyone hoặc Bypass. Worker-level Access bảo vệ mọi URL; không thay đổi Access account-wide của các Worker khác.
 Sau khi xác minh policy đã lưu mới tạo config pha access (chưa có backend):
@@ -57,7 +57,7 @@ Secret có thể đặt bằng `npx wrangler secret put TEN_SECRET --config buil
 npm run staging:prepare -- --phase active --database-id <UUID-D1-STAGING> --database-name thiepcuoi-db --subdomain <LABEL> --turnstile-sitekey <SITE_KEY_STAGING> --google-client-id <CLIENT_ID_STAGING> --access-protected --access-verified
 npx wrangler deploy --config build/server/wrangler.staging.json
 ```
-Hai cờ xác nhận không tự đo Access; chỉ cung cấp sau khi verified. Pha active yêu cầu bốn secret trong Wrangler. Không phát hành public, không tự nâng plan, lưu media riêng sau khi approved.
+Hai cờ xác nhận không tự đo Access; chỉ cung cấp sau khi verified. Pha active yêu cầu bốn secret trong Wrangler. Không phát hành public, không tự nâng plan. R2 mặc định tắt; khi operator đã được duyệt ngân sách và xác minh bucket staging riêng tư, xem hướng dẫn opt-in trong [Release checklist](RELEASE-CHECKLIST.md).
 ## 6. Nghiệm thu backend thật
 - Hai browser độc lập đều có Access. A Google login -> tạo thiệp -> sửa -> lưu -> publish. Đăng xuất app rồi Google login lại cùng subject thấy đúng thiệp. B Google login khác không thấy thiệp nháp/owner của A; không thể sửa bằng URL/API trực tiếp.
 - B hoặc một trình duyệt khác đã được Access cấp quyền, không có session app A, mở link chung/cá nhân, RSVP thật với dữ liệu minh họa. A tải phản hồi và thấy đúng số người. Copy QR quét trên thiết bị B. Unpublish hoặc xóa khách -> link tương ứng 404. Test các trường hợp denied Google, state replay, lặp RSVP, cross-tenant.

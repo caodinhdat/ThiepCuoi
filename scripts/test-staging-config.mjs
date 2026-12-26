@@ -18,3 +18,10 @@ test("public demo keeps the user URL but never enables the pilot",async()=>{
 });
 
 test("explicit D1 name preserves same UUID, binding and stage safeguards",()=>{const x=stagingConfig(base,{...opts,databaseName:"another-staging-db"});assert.equal(x.d1_databases[0].database_name,"another-staging-db");assert.equal(x.d1_databases[0].database_id,opts.databaseId);assert.equal(x.d1_databases[0].binding,"DB");assert.equal(x.workers_dev,false);for(const databaseName of ["","bad name","https://example.test","-bad"])assert.throws(()=>stagingConfig(base,{...opts,databaseName}));});
+
+test("media is opt-in, access gated, budget approved and verified private",()=>{
+ assert.equal(stagingConfig(base,active).vars.MEDIA_ENABLED,"0");
+ const media={...active,mediaBucket:"thiepcuoi-staging-media",mediaBudgetApproved:true,mediaPrivateVerified:true};
+ for(const patch of [{phase:"locked"},{phase:"access"},{mediaBudgetApproved:false},{mediaPrivateVerified:false},{mediaBucket:"production-media"},{mediaBucket:"thiepcuoi-staging-"}])assert.throws(()=>stagingConfig(base,{...media,...patch}));
+ const x=stagingConfig(base,media);assert.deepEqual(x.r2_buckets,[{binding:"PHOTOS",bucket_name:"thiepcuoi-staging-media"}]);assert.equal(x.vars.MEDIA_ENABLED,"1");assert.equal(x.preview_urls,false);assert.equal(x.observability.enabled,false);
+});
