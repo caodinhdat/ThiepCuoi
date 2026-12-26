@@ -28,3 +28,4 @@ try{
  cookie=undefined;assert.equal((await get("/studio/"+slug)).status,302);assert.equal((await post("/api/studio/"+slug+"/responses",{})).status,401);
  console.log("PASS compiled Worker: login, owner dashboard SSR, private draft, editor SSR, per-response CSP nonce, publish, public SEO metadata, RSVP, owner feedback, unpublish, auth guard.");
 }finally{sqlite.close()}
+await import("./check-memory-v19.mjs");

@@ -1,3 +1,4 @@
+import {ACTIVE_MEMORY_SQL} from "./memory-policy.server";
 import {MEDIA_MAX_BYTES,MEDIA_PER_INVITE,MEDIA_PER_OWNER,jpegDimensions,defaultProfile,parseProfile,type MediaAsset,type Profile} from "../lib/media";
 import {type PilotEnv,ready,checkLimit,clientIp,sameOrigin,sessionOwner,randomToken,HttpError,fail,json} from "./security.server";
 import {activeOwner} from "./repository.server";
@@ -51,7 +52,7 @@ export async function handlePhoto(req:Request,env:PilotEnv,slug:string,id:string
   await checkLimit(env.MEDIA_READ_LIMIT,"ip:"+clientIp(req,env));await checkLimit(env.READ_LIMIT,clientIp(req,env));
   const owner=await sessionOwner(req,env);
   // A single bounded index lookup; public visibility requires exact published snapshot reference AND album enabled.
-  const allowed=await env.DB!.prepare("SELECT m.bytes FROM invitation_media m JOIN invitations i ON i.slug=m.slug AND i.owner_id=m.owner_id JOIN creators c ON c.id=i.owner_id WHERE m.slug=? AND m.id=? AND m.state='ready' AND c.enabled=1 AND (i.owner_id=? OR (i.published_json IS NOT NULL AND ((json_extract(i.published_json,'$.wedding.details.showAlbum')=1 AND EXISTS(SELECT 1 FROM json_each(i.published_json,'$.wedding.details.photos') WHERE value=?)) OR json_extract(i.published_json,'$.wedding.details.coverPhoto')=? OR (json_extract(i.published_json,'$.wedding.details.gift.enabled')=1 AND json_extract(i.published_json,'$.wedding.details.gift.qrPhoto')=?))))").bind(slug,id,owner??"",id,id,id).first<{bytes:number}>();
+  const allowed=await env.DB!.prepare("SELECT m.bytes FROM invitation_media m JOIN invitations i ON i.slug=m.slug AND i.owner_id=m.owner_id JOIN creators c ON c.id=i.owner_id WHERE m.slug=? AND m.id=? AND m.state='ready' AND c.enabled=1 AND (i.owner_id=? OR (i.published_json IS NOT NULL AND ((json_extract(i.published_json,'$.wedding.details.showAlbum')=1 AND EXISTS(SELECT 1 FROM json_each(i.published_json,'$.wedding.details.photos') WHERE value=?)) OR json_extract(i.published_json,'$.wedding.details.coverPhoto')=? OR (NOT "+ACTIVE_MEMORY_SQL("i")+" AND json_extract(i.published_json,'$.wedding.details.gift.enabled')=1 AND json_extract(i.published_json,'$.wedding.details.gift.qrPhoto')=?))))").bind(slug,id,owner??"",id,id,id).first<{bytes:number}>();
   if(!allowed)return fail(404,"Ảnh không khả dụng.");
   const obj=await env.PHOTOS!.get(key(slug,id));if(!obj||obj.size!==allowed.bytes)return fail(404,"Ảnh không khả dụng.");
   if(req.method==="HEAD")await obj.body.cancel();

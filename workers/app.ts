@@ -1,3 +1,4 @@
+import {handleMemoryApi,handleMemoryPhoto} from "../app/server/memory.server";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { pilotContext } from "../app/server/context.server";
 import {handleGoogleOAuth} from "../app/server/oauth.server";
@@ -19,6 +20,10 @@ export default {
    if(upload)return protect(await handleUpload(request,env,upload[1]));
    const photo=/^\/m\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
    if(photo)return protect(await handlePhoto(request,env,photo[1],photo[2]));
+   const memoryApi=/^\/api\/memory\/([A-Za-z0-9_-]{22})\/(settings|upload|moderate|remove)$/.exec(url.pathname);
+   if(memoryApi)return protect(await handleMemoryApi(request,env,memoryApi[1],memoryApi[2]));
+   const memoryPhoto=/^\/memory-photo\/([A-Za-z0-9_-]{22})\/([A-Za-z0-9_-]{22})$/.exec(url.pathname);
+   if(memoryPhoto)return protect(await handleMemoryPhoto(request,env,memoryPhoto[1],memoryPhoto[2]));
    if(api)return protect(await handleApi(request,env));
    if(!["GET","HEAD"].includes(request.method))return protect(fail(405,"Phương thức không hỗ trợ."));
    if(env.READ_LIMIT)await checkLimit(env.READ_LIMIT,clientIp(request,env));

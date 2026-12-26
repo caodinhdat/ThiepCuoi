@@ -1,4 +1,5 @@
 import {weddingForGuest} from "../lib/wedding";
+import {ACTIVE_MEMORY_SQL} from "./memory-policy.server";
 import {TEMPLATE_ALLOWED_SQL} from "./template-policy.server";
 import {mediaReferences,publicDetails} from "../lib/invitation-media";
 import { type InvitationDraft, type StudioRecord, type GuestResponse, type PublicWish, type ResponsePage, RESPONSE_PAGE_SIZE, parseDraft } from "../lib/lifecycle";
@@ -65,8 +66,8 @@ export async function personalInvite(db:D1Database,slug:string,id:string){
 export async function addResponse(db:D1Database,slug:string,r:{requestId:string;name:string;attendance:"yes"|"no";guests:number;wish:string;guestId?:string;wishConsent:boolean;children?:number|null}){
  // The guest ID and published invitation must match within the same statement. Ignore submitted name for personal links.
  const res=r.guestId
- ?await db.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,guest_id,wish_consent,children) SELECT i.slug,?,g.name,?,?,?,?,g.id,?,? FROM invitations i JOIN invitation_guests g ON g.slug=i.slug WHERE i.slug=? AND g.id=? AND i.published_json IS NOT NULL AND i.response_count<500 AND json_extract(i.published_json,'$.rsvpEnabled')=1 ON CONFLICT DO NOTHING").bind(r.requestId,r.attendance,r.guests,r.wish,Date.now(),r.wishConsent?1:0,r.children??null,slug,r.guestId).run()
- :await db.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,wish_consent,children) SELECT slug,?,?,?,?,?,?,?,? FROM invitations WHERE slug=? AND published_json IS NOT NULL AND response_count<500 AND json_extract(published_json,'$.rsvpEnabled')=1 ON CONFLICT(slug,request_id) DO NOTHING").bind(r.requestId,r.name,r.attendance,r.guests,r.wish,Date.now(),r.wishConsent?1:0,r.children??null,slug).run();
+ ?await db.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,guest_id,wish_consent,children) SELECT i.slug,?,g.name,?,?,?,?,g.id,?,? FROM invitations i JOIN invitation_guests g ON g.slug=i.slug WHERE i.slug=? AND g.id=? AND i.published_json IS NOT NULL AND NOT "+ACTIVE_MEMORY_SQL("i")+" AND i.response_count<500 AND json_extract(i.published_json,'$.rsvpEnabled')=1 ON CONFLICT DO NOTHING").bind(r.requestId,r.attendance,r.guests,r.wish,Date.now(),r.wishConsent?1:0,r.children??null,slug,r.guestId).run()
+ :await db.prepare("INSERT INTO responses(slug,request_id,name,attendance,guests,wish,created_at,wish_consent,children) SELECT slug,?,?,?,?,?,?,?,? FROM invitations WHERE slug=? AND published_json IS NOT NULL AND NOT "+ACTIVE_MEMORY_SQL("invitations")+" AND response_count<500 AND json_extract(published_json,'$.rsvpEnabled')=1 ON CONFLICT(slug,request_id) DO NOTHING").bind(r.requestId,r.name,r.attendance,r.guests,r.wish,Date.now(),r.wishConsent?1:0,r.children??null,slug).run();
  if(res.meta.changes===1)return "ok";
  if(r.guestId){
   const row=await db.prepare("SELECT r.request_id FROM invitation_guests g JOIN invitations i ON i.slug=g.slug LEFT JOIN responses r ON r.slug=g.slug AND r.guest_id=g.id WHERE g.slug=? AND g.id=? AND i.published_json IS NOT NULL").bind(slug,r.guestId).first<{request_id:string|null}>();

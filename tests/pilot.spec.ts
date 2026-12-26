@@ -149,4 +149,34 @@ test("V17 family grouping, one-time review without sign-in on phone",async({page
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  await page.getByRole("button",{name:"Tạo link duyệt"}).first().click();const url=await page.getByLabel("Link riêng (chỉ hiện lúc tạo)").inputValue();expect(url).toMatch(/\/review#[A-Za-z0-9_-]{43}$/);
  const reviewer=await browser.newContext({viewport:{width:360,height:800}});const review=await reviewer.newPage();await review.goto(url);await expect(review.getByRole("heading",{name:"Minh Quân & Thanh Mai"})).toBeVisible();expect(await review.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();await review.getByLabel("Ngày, giờ & địa điểm").fill("Chỉnh địa chỉ trước khi gửi");await review.getByRole("button",{name:"Gửi góp ý sửa"}).click();await expect(review.getByRole("heading",{name:"Cảm ơn gia đình!"})).toBeVisible();await page.getByRole("button",{name:"Tải lại phản hồi"}).click();await expect(page.getByText("Chỉnh địa chỉ trước khi gửi",{exact:false})).toBeVisible();await reviewer.close();
+test("V19 owner activates same-link keepsake and moderates mobile guest photo",async({page,browser})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto("/studio");
+ await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ const origin="http://127.0.0.1:8173",headers={origin};
+ const {initialDraft}=await import("../app/lib/lifecycle");
+ const draft=initialDraft();draft.wedding.date="2020-01-02";draft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
+ const created=await page.request.post("/api/studio/create",{data:{draft},headers});expect(created.status()).toBe(201);const {slug}=await created.json();
+ const published=await page.request.post("/api/studio/"+slug+"/publish",{data:{revision:1},headers});expect(published.status()).toBe(200);
+ await page.goto("/studio/"+slug+"/album");
+ await page.getByLabel("Bật trang kỷ niệm trên link hiện tại").check();
+ await page.getByLabel("Cho khách gửi ảnh sau cưới").check();
+ await page.getByRole("button",{name:"Lưu cài đặt kỷ niệm"}).click();await expect(page.getByText("Đã bật trang kỷ niệm trên link thiệp cũ.")).toBeVisible();
+ const context=await browser.newContext({viewport:{width:360,height:800},baseURL:origin}),guest=await context.newPage();
+ try{
+  await guest.goto("/i/"+slug);await expect(guest.getByText(/^Một ngày để nhớ$/i)).toBeVisible();
+  await expect(guest.getByLabel("Tên của bạn")).toHaveCount(0);await expect(guest.getByText("Mừng cưới",{exact:true})).toHaveCount(0);
+  expect(await guest.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await guest.getByRole("button",{name:"Gửi ảnh kỷ niệm"}).click();
+  await guest.getByLabel("Chọn một ảnh").setInputFiles("tests/fixtures/synthetic.jpg");
+  await guest.getByLabel(/Tôi có quyền chia sẻ ảnh/).check();
+  await guest.getByRole("button",{name:"Gửi ảnh riêng cho cặp đôi"}).click();
+  await expect(guest.getByText(/Ảnh đã được gửi riêng cho cặp đôi/)).toBeVisible();
+  await expect(guest.getByRole("heading",{name:"Ảnh từ người thân & bạn bè"})).toHaveCount(0);
+  await page.reload();await expect(page.getByText("Chờ duyệt",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Duyệt công khai"}).click();await expect(page.getByText("Đã duyệt công khai ảnh.")).toBeVisible();
+  await guest.reload();await expect(guest.getByRole("img",{name:"Ảnh kỷ niệm 1"})).toBeVisible();
+  await page.getByRole("button",{name:"Ẩn ảnh",exact:true}).click();await expect(page.getByText("Đã ẩn ảnh, chỉ bạn có thể xem.")).toBeVisible();
+  await guest.reload();await expect(guest.getByRole("img",{name:"Ảnh kỷ niệm 1"})).toHaveCount(0);
+ }finally{await context.close()}
 });

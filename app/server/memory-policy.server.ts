@@ -1,0 +1,3 @@
+// All three dates must be earlier than today in Vietnam (do not turn off a wedding during its actual last ceremony day).
+export const PAST_WEDDING_SQL=(alias:string)=>`${alias}.published_json IS NOT NULL AND json_extract(${alias}.published_json,'$.wedding.date')<date('now','+7 hours') AND json_extract(${alias}.published_json,'$.wedding.ceremonies[0].date')<date('now','+7 hours') AND json_extract(${alias}.published_json,'$.wedding.ceremonies[1].date')<date('now','+7 hours')`;
+export const ACTIVE_MEMORY_SQL=(alias:string)=>`(${PAST_WEDDING_SQL(alias)} AND EXISTS(SELECT 1 FROM invitation_memory mm WHERE mm.slug=${alias}.slug AND mm.enabled=1))`;

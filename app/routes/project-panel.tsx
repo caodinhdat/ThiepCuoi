@@ -1,3 +1,5 @@
+import {ownerMemory} from "../server/memory.server";
+import {MemoryManager} from "../components/MemoryManager";
 import {redirect,useLoaderData} from "react-router";
 import type {Route} from "./+types/project-panel";
 import {pilotContext} from "../server/context.server";
@@ -17,7 +19,7 @@ export async function loader({request,params,context}:Route.LoaderArgs){
  const owner=await sessionOwner(request,env);if(!owner||!await activeOwner(env.DB!,owner))return redirect("/studio");
  const record=await ownerInvite(env.DB!,owner,slug);if(!record)throw new Response("Không tìm thấy",{status:404});
  const available=mediaReady(request,env);
- return {record,section,available,assets:section==="album"&&available?await listMedia(env.DB!,owner,slug):[]};
+ return {record,section,available,memory:section==="album"?await ownerMemory(env.DB!,owner,slug,available):null,assets:section==="album"&&available?await listMedia(env.DB!,owner,slug):[]};
 }
 export function meta(){return [{title:"Quản lý thiệp | Hỷ Studio"},{name:"robots",content:"noindex,nofollow"}]}
-export default function Project(){const {record,section,available,assets}=useLoaderData<typeof loader>();const w=record.draft.wedding;return <WorkspaceFrame slug={record.slug} title={section==="album"?"Album ảnh cưới":section==="guests"?"Quản lý khách mời":"Xuất bản & chia sẻ thiệp"} subtitle={w.groom+" & "+w.bride}>{section==="album"?<ProjectAlbum key={record.slug} record={record} available={available} initialAssets={assets}/>:section==="guests"?<div className="management-grid"><section className="management-panel"><GuestPlanner slug={record.slug} published={record.published}/></section><ResponseManager slug={record.slug} total={record.responseCount}/><MealPlanner key={record.slug} slug={record.slug}/></div>:<ShareManager key={record.slug} record={record}/>}</WorkspaceFrame>}
+export default function Project(){const {record,section,available,assets,memory}=useLoaderData<typeof loader>();const w=record.draft.wedding;return <WorkspaceFrame slug={record.slug} title={section==="album"?"Album ảnh cưới":section==="guests"?"Quản lý khách mời":"Xuất bản & chia sẻ thiệp"} subtitle={w.groom+" & "+w.bride}>{section==="album"?<>{memory?.eligible&&<MemoryManager key={record.slug+"-memory"} record={record} initial={memory}/>}<ProjectAlbum key={record.slug} record={record} available={available} initialAssets={assets}/>{memory&&!memory.eligible&&<MemoryManager key={record.slug+"-memory"} record={record} initial={memory}/>}</>:section==="guests"?<div className="management-grid"><section className="management-panel"><GuestPlanner slug={record.slug} published={record.published}/></section><ResponseManager slug={record.slug} total={record.responseCount}/><MealPlanner key={record.slug} slug={record.slug}/></div>:<ShareManager key={record.slug} record={record}/>}</WorkspaceFrame>}

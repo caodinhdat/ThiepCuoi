@@ -31,6 +31,7 @@ try{
  const templateSql=readFileSync(new URL("../migrations/0009_template_settings.sql",import.meta.url),"utf8");await db.batch(templateSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const familySql=readFileSync(new URL("../migrations/0010_family_reviews.sql",import.meta.url),"utf8");await db.batch(familySql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const mealSql=readFileSync(new URL("../migrations/0011_meal_planning_updates.sql",import.meta.url),"utf8");await db.batch(mealSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const memorySql=readFileSync(new URL("../migrations/0012_memory_album.sql",import.meta.url),"utf8");const memoryTrigger=memorySql.indexOf("CREATE TRIGGER");await db.batch([...memorySql.slice(0,memoryTrigger).split(";"),memorySql.slice(memoryTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -189,6 +190,23 @@ try{
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:coverAsset.id})).status,200);
  assert.equal((await post("/api/studio/"+slug+"/media-remove",{id:giftAsset.id})).status,200);
  const budget=await db.prepare("SELECT attempts FROM media_daily WHERE owner_id=?").bind(owner).first();assert.equal(budget.attempts,4);
+ // V19: past-date owner opt-in, actual R2 object and private-before-approval.
+ const keepsakeDraft=structuredClone(draft);keepsakeDraft.wedding.date="2020-01-02";keepsakeDraft.wedding.ceremonies.forEach(c=>c.date="2020-01-02");
+ const keepsake=await post("/api/studio/create",{draft:keepsakeDraft});assert.equal(keepsake.status,201,await keepsake.clone().text());const memorySlug=(await keepsake.json()).slug;
+ const memoryApi="/api/memory/"+memorySlug+"/";assert.equal((await post(memoryApi+"settings",{enabled:true,allowUpload:true,revision:0,inviteRevision:1})).status,409);
+ assert.equal((await post("/api/studio/"+memorySlug+"/publish",{revision:1})).status,200);
+ assert.equal((await post(memoryApi+"settings",{enabled:true,allowUpload:true,revision:0,inviteRevision:2})).status,200);
+ assert.match(await (await mf.dispatchFetch(origin+"/i/"+memorySlug)).text(),/Một ngày để nhớ/i);
+ const contributed=await mf.dispatchFetch(origin+memoryApi+"upload",{method:"POST",headers:{origin,"content-type":"image/jpeg","X-Photo-Consent":"1"},body:jpeg});
+ assert.equal(contributed.status,201,await contributed.clone().text());
+ const pending=await db.prepare("SELECT id,state FROM memory_photos WHERE slug=?").bind(memorySlug).first();assert.equal(pending.state,"pending");
+ const memoryPath="/memory-photo/"+memorySlug+"/"+pending.id;
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,404);assert.equal((await get(memoryPath)).status,200);
+ assert.equal((await post(memoryApi+"moderate",{id:pending.id,approved:true})).status,200);
+ const publicMemoryPhoto=await mf.dispatchFetch(origin+memoryPath);assert.equal(publicMemoryPhoto.status,200);assert.deepEqual(Buffer.from(await publicMemoryPhoto.arrayBuffer()),jpeg);
+ assert.equal((await post(memoryApi+"settings",{enabled:false,allowUpload:false,revision:1,inviteRevision:2})).status,200);
+ assert.equal((await mf.dispatchFetch(origin+memoryPath)).status,404);assert.equal((await get(memoryPath)).status,200);
+ console.log("PASS V19 Workerd: real D1 period/settings and R2 contribution/approval/revocation.");
  await db.prepare("UPDATE media_daily SET attempts=20 WHERE owner_id=?").bind(owner).run();assert.equal((await upload(uploadPath,jpeg)).status,409);
  // V17 family links and one-time reviews on native D1.
  const familyBase="/api/studio/"+slug+"/";

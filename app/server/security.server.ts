@@ -57,12 +57,12 @@ export async function sessionOwner(req:Request,env:PilotEnv):Promise<string|null
  const now=Math.floor(Date.now()/1000),exp=Number(parts[1]);if(exp<=now||exp>now+maxAge+5)return null;
  try{const ok=await crypto.subtle.verify("HMAC",await key(env.SESSION_SECRET),unb64(parts[3]),enc.encode(parts.slice(0,3).join(".")));return ok?parts[0]:null}catch{return null}
 }
-export async function verifyTurnstile(req:Request,env:PilotEnv,token:unknown,slug:string,fetcher=fetch){
+export async function verifyTurnstile(req:Request,env:PilotEnv,token:unknown,slug:string,fetcher=fetch,action="rsvp"){
  if(localPilot(req,env))return true;
  if(typeof token!=="string"||!token||token.length>2048||!env.TURNSTILE_SECRET)return false;
  try{
   const res=await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:env.TURNSTILE_SECRET,response:token,remoteip:clientIp(req,env)}),signal:AbortSignal.timeout(4000)});
-  if(!res.ok)return false;const data=await res.json() as {success?:boolean;hostname?:string;action?:string;cdata?:string};return data.success===true&&data.hostname===new URL(req.url).hostname&&data.action==="rsvp"&&data.cdata===slug;
+  if(!res.ok)return false;const data=await res.json() as {success?:boolean;hostname?:string;action?:string;cdata?:string};return data.success===true&&data.hostname===new URL(req.url).hostname&&data.action===action&&data.cdata===slug;
  }catch{return false}
 }
 export function secured(response:Response,nonce:string,privatePage=true,development=false){
