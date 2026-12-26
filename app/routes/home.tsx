@@ -6,8 +6,8 @@ import {GalleryLayoutPicker} from "../components/GalleryLayoutPicker";
 import {CoupleNotesEditor} from "../components/CoupleNotes";
 import {LoveStoryEditor} from "../components/LoveStoryEditor";
 import {PaperPalettePicker} from "../components/PaperPalettePicker";
-import { useState, useEffect, type ReactNode } from "react";
-import { Link,useSearchParams,useNavigate,useLoaderData } from "react-router";
+import { useState, useEffect, useContext, type ReactNode } from "react";
+import { Link,useSearchParams,useNavigate,useLoaderData,UNSAFE_DataRouterContext,unstable_usePrompt } from "react-router";
 import type {Route} from "./+types/home";
 import {pilotContext} from "../server/context.server";
 import "../components/template-metadata.css";
@@ -30,9 +30,13 @@ export function meta() { return [{ title: "Chỉnh thiệp | Hỷ Studio" }, { n
 export async function loader({request,context}:Route.LoaderArgs){return {policies:await requestPolicies(request,context.get(pilotContext).env)}}
 export function HomeEditor({policies=defaultPolicies()}:{policies?:TemplatePolicy[]}){const [params]=useSearchParams(),t=params.get("template"),fallback=visiblePolicies(policies).find(p=>p.id==="do-son")?.id??visiblePolicies(policies)[0]?.id??"do-son";return <WeddingEditor policies={policies} initial={{...initialDraft(),template:isTemplate(t)&&policies.some(p=>p.id===t&&p.visible)?t:fallback}}/>}
 export default function Home(){const {policies}=useLoaderData<typeof loader>();return <HomeEditor policies={policies}/>}
+const LEAVE_DRAFT_NOTICE="Bạn có thay đổi chưa lưu. Rời màn hình mà không lưu?";
+// The real SSR data router sees Back/Forward and programmatic navigation, not just clicks.
+// Keep the separate legacy anchor guard for the standalone browser-local review.
+function RouterDraftGuard({dirty}:{dirty:boolean}){unstable_usePrompt({when:dirty?({currentLocation,nextLocation})=>currentLocation.pathname!==nextLocation.pathname||currentLocation.search!==nextLocation.search:false,message:LEAVE_DRAFT_NOTICE});return null}
 const tabs=["Mẫu thiệp","Cặp đôi","Lịch cưới","Album","Nhạc nền","Tuỳ chọn","Mừng cưới"] as const;
 export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,offline=false,projectSlug,savedDraft,policies=defaultPolicies(),storyAssets=[]}:{initial?:InvitationDraft;renderControls?:(draft:InvitationDraft)=>ReactNode;publicPath?:string;offline?:boolean;projectSlug?:string;savedDraft?:InvitationDraft;policies?:TemplatePolicy[];storyAssets?:MediaAsset[]}){
- const live=!!renderControls,navigate=useNavigate(),viewer=useViewer();
+ const live=!!renderControls,navigate=useNavigate(),viewer=useViewer(),hasDataRouter=!!useContext(UNSAFE_DataRouterContext);
  // The server renders the editor for a fast first paint. Do not allow typing
  // into controlled fields until React has attached their handlers.
  const [editorReady,setEditorReady]=useState(false);useEffect(()=>setEditorReady(true),[]);
@@ -46,7 +50,7 @@ export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,
  const player=useMusicPlayer(details.music??"none");
  const issues=editorIssues(draft),invalid=issues.length>0;
  const dirty=!!savedDraft&&(!parseDraft(draft)||JSON.stringify(parseDraft(draft))!==JSON.stringify(parseDraft(savedDraft)));
- useEffect(()=>{if(!dirty)return;const before=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=""};const click=(e:MouseEvent)=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=(e.target as Element)?.closest?.("a[href]") as HTMLAnchorElement|null;if(!a||a.target==="_blank"||a.dataset.stay==="true"||a.getAttribute("href")==="#editor"||a.getAttribute("href")==="#preview"||a.getAttribute("href")==="#save-controls")return;const target=new URL(a.href,location.href);if(target.origin===location.origin&&target.href!==location.href&&!confirm("Bạn có thay đổi chưa lưu. Rời màn hình mà không lưu?")){e.preventDefault();e.stopPropagation()}};window.addEventListener("beforeunload",before);document.addEventListener("click",click,true);return()=>{window.removeEventListener("beforeunload",before);document.removeEventListener("click",click,true)}},[dirty]);
+ useEffect(()=>{if(!dirty)return;const before=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=""};const click=(e:MouseEvent)=>{if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=(e.target as Element)?.closest?.("a[href]") as HTMLAnchorElement|null;if(!a||a.target==="_blank"||a.dataset.stay==="true"||a.getAttribute("href")==="#editor"||a.getAttribute("href")==="#preview"||a.getAttribute("href")==="#save-controls")return;const target=new URL(a.href,location.href);if(target.origin===location.origin&&target.href!==location.href&&!confirm(LEAVE_DRAFT_NOTICE)){e.preventDefault();e.stopPropagation()}};window.addEventListener("beforeunload",before);if(!hasDataRouter)document.addEventListener("click",click,true);return()=>{window.removeEventListener("beforeunload",before);if(!hasDataRouter)document.removeEventListener("click",click,true)}},[dirty,hasDataRouter]);
  const goPanel=(next:number)=>{player.pause();setPanel(next);if(typeof matchMedia!=="undefined"&&matchMedia("(max-width: 900px)").matches)requestAnimationFrame(()=>document.getElementById("editor-steps")?.scrollIntoView?.({block:"start"}))};
  const focusIssue=(issue:typeof issues[number])=>{setAttempted(true);goPanel(issue.step);requestAnimationFrame(()=>{const field=document.getElementById("field-"+issue.field);if(field)field.focus();else document.getElementById("editor-steps")?.scrollIntoView?.({block:"start"})})};
  const nextStep=()=>{const issue=issues.find(i=>i.step===panel);if(issue){focusIssue(issue);return}if(panel<tabs.length-1)goPanel(panel+1);else if(issues[0])focusIssue(issues[0]);else if(live)jump("save-controls");else openFull()};
@@ -58,7 +62,7 @@ export function WeddingEditor({initial=initialDraft(),renderControls,publicPath,
  const detail = <K extends keyof WeddingDetails>(field:K,value:WeddingDetails[K])=>setWedding(prev=>({...prev,details:{...(prev.details??defaultDetails()),[field]:value}}));
  const updateVenue = (index: number, field: "time"|"date"|"venue"|"address", value: string) => setWedding(prev => ({...prev,ceremonies:prev.ceremonies.map((c,i)=> i===index?{...c,[field]:value}:c) as Wedding["ceremonies"]}));
  const toggleAlbum=(id:AlbumId)=>detail("album",details.album.includes(id)?details.album.filter(v=>v!==id):[...details.album,id]);
- return <div className="studio"><header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<button className="primary-button" onClick={startCreate}>Tạo thiệp để lưu</button>}</div></header>
+ return <div className="studio">{hasDataRouter&&<RouterDraftGuard dirty={dirty}/>}<header className="studio-bar editor-bar"><Link className="wordmark" to="/"><span>Hỷ</span><div>HỶ <b>STUDIO</b><small>TRÌNH CHỈNH THIỆP</small></div></Link><div className="studio-nav"><Link className="outline-button" to={live?"/studio":"/templates"}>{live?"Thiệp của tôi":"Kho mẫu"}</Link>{!live&&!offline&&<button className="primary-button" onClick={startCreate}>Tạo thiệp để lưu</button>}</div></header>
 {projectSlug&&<div className="editor-project-nav"><ProjectNav slug={projectSlug}/><p>Hãy lưu thay đổi trước khi chuyển sang màn hình quản lý khác.</p></div>}{transferError&&<div role="alert" className="transfer-error form-error">{transferError}</div>}
  <main className="editor-workspace v6-editor" data-editor-ready={editorReady?"true":"false"}><section className="side-panel" id="editor" inert={!editorReady} aria-busy={!editorReady}>
  <p className="label">KHÔNG GIAN SÁNG TẠO</p><h1>Ngày vui, dấu ấn của riêng bạn.</h1><p className="intro">Chỉnh sửa từng phần và xem kết quả tức thì.</p>
