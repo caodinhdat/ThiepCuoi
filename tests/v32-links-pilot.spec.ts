@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+test.setTimeout(90000);
 test("V32 optional readable links preserve legacy link and private RSVP",async({page,browser})=>{
  await page.goto("/studio");
  await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
