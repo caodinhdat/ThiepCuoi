@@ -26,4 +26,6 @@ WHEN OLD.status<>'pending' OR NEW.status='pending'
  OR NEW.quantity<>OLD.quantity OR NEW.unit_price<>OLD.unit_price
  OR NEW.packages<>OLD.packages OR NEW.total<>OLD.total
  OR NEW.settings_revision<>OLD.settings_revision OR NEW.created_at<>OLD.created_at
-BEGIN SELECT RAISE(ABORT,'immutable pilot order'); END;
+BEGIN
+ SELECT RAISE(ABORT,'immutable pilot order');
+END;
