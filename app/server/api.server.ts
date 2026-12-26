@@ -1,3 +1,5 @@
+import {parseCollaborationIssue,parseCollaborationClaim,parseCollaborationRevision,parseCollaborationEdit} from "../lib/studio-collaboration";
+import {ownerCollaboration,issueCollaboration,claimCollaboration,revokeCollaboration,collaboratorProjects,collaboratorProject,saveCollaboratorDraft} from "./studio-collaboration.server";
 import {copyFamilyDraft,validFamilySide,validReviewToken,parseReviewSubmission} from "../lib/family";
 import {familyPair,linkFamily,unlinkFamily,issueReview,revokeReview,readReview,submitReview,ownerReviews} from "./family.server";
 import {mealStats,recordPhoneResponse} from "./meal-plan.server";
@@ -29,7 +31,9 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const review=/^\/api\/review\/(read|submit)$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|guest-phone-rsvp|meal-plan|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
   const portfolio=/^\/api\/portfolio\/([A-Za-z0-9_-]{22})\/(workflow|brand)$/.exec(path);
-  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/auth/logout-all","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save","/api/studio/order-request","/api/studio/order-cancel","/api/admin/order-resolve"].includes(path))return fail(404,"Không tìm thấy.");
+  const collaboration=/^\/api\/collaboration\/([A-Za-z0-9_-]{22})\/(issue|revoke|leave|save)$/.exec(path);
+  const collaborationAccount=["/api/collaboration/accept","/api/collaboration/decline","/api/collaboration/list"].includes(path);
+  if(!guest&&!review&&!edit&&!portfolio&&!collaboration&&!collaborationAccount&&!["/api/auth/login","/api/auth/logout","/api/auth/logout-all","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save","/api/studio/order-request","/api/studio/order-cancel","/api/admin/order-resolve"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -66,6 +70,37 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    if(b.confirmed!==true||Object.keys(b).length!==1)return fail(400,"Hãy xác nhận đăng xuất tất cả thiết bị.");
    await revokeAllSessions(db,owner);
    return json({ok:true},200,{"Set-Cookie":clearSession(req,env)});
+  }
+  if(collaborationAccount){
+   if(path==="/api/collaboration/list")return json({projects:await collaboratorProjects(db,owner)});
+   const token=parseCollaborationClaim(b);if(!token)return fail(400,"Mã mời không hợp lệ.");
+   const accepted=await claimCollaboration(db,owner,token,path.endsWith("/accept"));
+   return accepted?json({ok:true}):fail(409,"Mã mời đã hết hạn, đã dùng hoặc không dành cho tài khoản này.");
+  }
+  if(collaboration){
+   const [,slug,kind]=collaboration;
+   if(kind==="issue"||kind==="revoke"){
+    // System admins also must own the project; no cross-tenant rights.
+    if(!await db.prepare("SELECT slug FROM invitations WHERE slug=? AND owner_id=?").bind(slug,owner).first())return fail(404,"Không tìm thấy thiệp.");
+    if(kind==="issue"){
+     if(!canManagePortfolio(await readViewer(db,owner)))return fail(403,"Cần quyền Studio đang hoạt động.");
+     const input=parseCollaborationIssue(b);if(!input||input.memberId===owner)return fail(400,"Mã cộng tác hoặc quyền không hợp lệ.");
+     const issued=await issueCollaboration(db,owner,slug,input);
+     return issued?json({...issued,grant:await ownerCollaboration(db,owner,slug)},201):fail(409,"Không thể mời tài khoản này hoặc quyền đã thay đổi. Kiểm tra lại mã và tải lại.");
+    }
+    const revision=parseCollaborationRevision(b);if(revision===null)return fail(400,"Phiên bản quyền không hợp lệ.");
+    return await revokeCollaboration(db,owner,slug,revision,true)?json({ok:true,grant:await ownerCollaboration(db,owner,slug)}):fail(409,"Quyền đã thay đổi. Tải lại.");
+   }
+   if(kind==="leave"){
+    const revision=parseCollaborationRevision(b);if(revision===null)return fail(400,"Phiên bản quyền không hợp lệ.");
+    return await revokeCollaboration(db,owner,slug,revision,false)?json({ok:true}):fail(409,"Quyền không còn hiệu lực hoặc đã thay đổi.");
+   }
+   const project=await collaboratorProject(db,owner,slug);if(!project)return fail(404,"Không tìm thấy dự án cộng tác.");
+   if(project.role!=="editor")return fail(403,"Bạn chỉ có quyền xem.");
+   const next=parseCollaborationEdit(b);if(!next)return fail(400,"Tên hoặc lời mời không hợp lệ.");
+   if(!await saveCollaboratorDraft(db,owner,slug,next))return fail(409,"Nội dung hoặc quyền đã thay đổi. Tải lại trước khi chỉnh.");
+   const updated=await collaboratorProject(db,owner,slug);
+   return updated?json({project:updated}):fail(409,"Quyền đã thay đổi. Tải lại.");
   }
   if(portfolio){
    if(!canManagePortfolio(await readViewer(db,owner)))return fail(403,"Cần quyền gói Studio đang hoạt động.");

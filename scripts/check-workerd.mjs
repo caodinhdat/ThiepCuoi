@@ -39,6 +39,7 @@ try{
  const orderSql=readFileSync(new URL("../migrations/0015_pilot_orders.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const orderTrigger=orderSql.indexOf("CREATE TRIGGER");await db.batch([...orderSql.slice(0,orderTrigger).split(";"),orderSql.slice(orderTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const metadataSql=readFileSync(new URL("../migrations/0018_template_metadata.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(metadataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  const ownerDataSql=readFileSync(new URL("../migrations/0016_owner_data.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");await db.batch(ownerDataSql.split(";").map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
+ const collaborationSql=readFileSync(new URL("../migrations/0017_studio_collaboration.sql",import.meta.url),"utf8").replace(/^--.*$/gm,"");const collaborationTrigger=collaborationSql.indexOf("CREATE TRIGGER");await db.batch([...collaborationSql.slice(0,collaborationTrigger).split(";"),collaborationSql.slice(collaborationTrigger)].map(x=>x.trim()).filter(Boolean).map(x=>db.prepare(x)));
  await db.prepare("INSERT INTO creators(id,access_hash) VALUES (?,?)").bind(owner,createHash("sha256").update(code).digest("hex")).run();
  let cookie;
  const get=path=>mf.dispatchFetch(origin+path,{headers:cookie?{cookie}:{}});
@@ -294,6 +295,30 @@ try{
  assert.equal((await post("/api/data/account/cancel",{revision:1,confirmed:true})).status,200);
  assert.equal((await get("/studio/data")).status,200);
  console.log("PASS V24 Workerd: archived guest and R2 revocation, private export, explicit restore and cancellation.");
+ // V25: targeted collaboration with native D1 JSON partial update and explicit revoke.
+ await db.prepare("UPDATE creators SET paid_plan='studio',paid_until=? WHERE id=?").bind(Date.now()+3600000,owner).run();
+ const collabSlug=(await (await post("/api/studio/create",{})).json()).slug;
+ const collabBase="/api/collaboration/"+collabSlug+"/";
+ const collabOwnerCookie=cookie;
+ assert.equal((await get("/studio/"+collabSlug+"/collaborators")).status,200);
+ const collabIssued=await post(collabBase+"issue",{memberId:ownerB,role:"editor",revision:0});
+ assert.equal(collabIssued.status,201,await collabIssued.clone().text());const collabToken=(await collabIssued.json()).token;
+ cookie=adminLogin.headers.get("set-cookie").split(";")[0];assert.equal((await post("/api/collaboration/accept",{token:collabToken})).status,409);
+ cookie=other.headers.get("set-cookie").split(";")[0];assert.equal((await post("/api/collaboration/accept",{token:collabToken})).status,200);
+ assert.equal((await post("/api/collaboration/accept",{token:collabToken})).status,409);
+ assert.equal((await get("/studio/"+collabSlug+"/collaborators")).status,404);
+ const collabPage=await get("/studio/collaboration");assert.equal(collabPage.status,200);assert.equal(collabPage.headers.get("cache-control"),"no-store");assert.doesNotMatch(await collabPage.text(),/Chu TK kiem thu|Ghi chú nội bộ V20|Đặng Thị Huyền/);
+ const collabProjects=(await (await post("/api/collaboration/list",{})).json()).projects;
+ assert.deepEqual(collabProjects.map(p=>p.slug),[collabSlug]);
+ const p=collabProjects[0],collabEdit={groom:"Nguyễn Native V25",bride:p.bride,greeting:p.greeting,grantRevision:p.grantRevision,draftRevision:p.draftRevision};
+ assert.equal((await post(collabBase+"save",collabEdit)).status,200);
+ assert.equal((await post(collabBase+"save",collabEdit)).status,409);
+ assert.equal((await post("/api/studio/"+collabSlug+"/publish",{revision:2})).status,404);
+ assert.equal((await db.prepare("SELECT json_extract(draft_json,'$.wedding.groom') AS groom,published_json FROM invitations WHERE slug=?").bind(collabSlug).first()).groom,"Nguyễn Native V25");
+ cookie=collabOwnerCookie;assert.equal((await post(collabBase+"revoke",{revision:p.grantRevision})).status,200);
+ cookie=other.headers.get("set-cookie").split(";")[0];assert.deepEqual((await (await post("/api/collaboration/list",{})).json()).projects,[]);
+ cookie=collabOwnerCookie;
+ console.log("PASS V25 Workerd: targeted one-time claim, narrow draft write, no cross-tenant ownership/admin override, safe SSR and revoke.");
  // V21 session revocation and admin audit, all in local native D1.
  cookie=adminLogin.headers.get("set-cookie").split(";")[0];
  const auditResult=await db.prepare("SELECT actor_id,target_id,new_plan FROM privilege_audit WHERE target_id=? ORDER BY id DESC LIMIT 1").bind(owner).first();
