@@ -2,7 +2,7 @@ import {editorIssues,type EditorIssue} from "./editor-validation";
 import {demoWedding,defaultDetails} from "./wedding";
 import type {InvitationDraft} from "./lifecycle";
 export type PreflightIssue=EditorIssue & {level:"error"|"warning"};
-const sample=/\bminh\s*h[oọ]a\b|\bví\s*dụ\b|\bdemo\b|nhập (?:tên|địa chỉ|nội dung)|\[.*?\]/iu;
+const sample=/\bminh\s*h[oọ][aạ](?=\W|$)|\bví\s*dụ\b|\bdemo\b|nhập (?:tên|địa chỉ|nội dung)|\[.*?\]/iu;
 const normalized=(s:string)=>s.trim().normalize("NFC");
 export function preflightIssues(draft:InvitationDraft):PreflightIssue[]{
  const issues:PreflightIssue[]=editorIssues(draft).map(x=>({...x,level:"error"}));
