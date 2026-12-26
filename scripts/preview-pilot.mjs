@@ -9,12 +9,12 @@ import {localBindings} from "./local-adapter.mjs";
 const {env,code,adminCode}=localBindings({code:process.env.PILOT_TEST_CODE||undefined,adminCode:process.env.PILOT_ADMIN_TEST_CODE||undefined,adminPreview:process.env.PREVIEW_ADMIN==="1",limit:!process.env.PILOT_TEST_CODE});
 const root=fileURLToPath(new URL("../build/client/",import.meta.url));
 const port=Number(process.env.PORT||5173);if(!Number.isInteger(port)||port<1024||port>65535)throw Error("Invalid port");
-const mime={".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".ico":"image/x-icon",".woff2":"font/woff2"};
+const mime={".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".png":"image/png",".ico":"image/x-icon",".woff2":"font/woff2",".ttf":"font/ttf",".mp3":"audio/mpeg",".txt":"text/plain; charset=utf-8"};
 const server=http.createServer(async(req,res)=>{
  try{
   if(![`127.0.0.1:${port}`,`localhost:${port}`].includes(req.headers.host)){res.writeHead(403).end();return}
   const url=new URL(req.url,"http://"+req.headers.host);
-  if(["GET","HEAD"].includes(req.method)&&(/^\/(?:assets|art)\//.test(url.pathname)||url.pathname==="/favicon.svg")){
+  if(["GET","HEAD"].includes(req.method)&&(/^\/(?:assets|art|fonts|music)\//.test(url.pathname)||url.pathname==="/favicon.svg")){
    const name=resolve(root,"."+decodeURIComponent(url.pathname)),type=mime[extname(name)];
    if(name.startsWith(root.endsWith(sep)?root:root+sep)&&type){try{const info=statSync(name);if(info.isFile()){res.writeHead(200,{"Content-Type":type,"Content-Length":info.size,"X-Content-Type-Options":"nosniff"});if(req.method==="HEAD")res.end();else createReadStream(name).pipe(res);return}}catch{}}
   }

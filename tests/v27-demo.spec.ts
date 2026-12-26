@@ -15,3 +15,15 @@ test("Reduced-motion Vietnamese demo and lightweight download on 360px",async({p
  const download=await downloadPromise;
  expect(download.suggestedFilename()).toBe("thong-tin-tiec-cuoi.png");
 });
+
+test("Vietnamese font and bundled original music load on local preview, play only on tap",async({page,request})=>{
+ const font=await request.get("/fonts/LiberationSerif-Regular.ttf");expect(font.status()).toBe(200);expect(font.headers()["content-type"]).toContain("font/ttf");
+ const track=await request.get("/music/binh-minh.mp3");expect(track.status()).toBe(200);expect(track.headers()["content-type"]).toContain("audio/mpeg");
+ await page.goto("/demo?template=do-son");
+ const audio=page.locator("audio");
+ expect(await audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBeTruthy();
+ await page.getByRole("button",{name:"Bật nhạc",exact:true}).click();
+ await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(false);
+ await page.getByRole("button",{name:"Tắt nhạc",exact:true}).click();
+ await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(true);
+});
