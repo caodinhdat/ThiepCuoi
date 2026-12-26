@@ -228,7 +228,8 @@ test("V23 simulated order request and admin resolution on mobile, no automatic g
  const denied=await page.goto("/admin/orders");expect(denied?.status()).toBe(403);
  const adminContext=await browser.newContext({viewport:{width:360,height:800},baseURL:"http://127.0.0.1:8173"}),admin=await adminContext.newPage();
  await admin.goto("/studio");await admin.getByLabel("Mã truy cập").fill("b".repeat(43));await admin.getByRole("button",{name:"Đăng nhập"}).click();
- await admin.goto("/admin/config");await admin.getByRole("button",{name:"Gói & giá"}).click();
+ await expect(admin.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ await admin.getByRole("link",{name:"⚙ Cấu hình"}).click();await admin.getByRole("button",{name:"Gói & giá"}).click();
  await admin.getByRole("link",{name:"Quản trị yêu cầu thử nghiệm"}).click();
  const row=admin.locator(".admin-account").filter({hasText:"Studio · 6 thiệp dự kiến"});await expect(row).toHaveCount(1);
  await row.getByLabel("Chỉ ghi nhận kết quả thử nghiệm",{exact:false}).check();await row.getByRole("button",{name:"Duyệt mô phỏng"}).click();
