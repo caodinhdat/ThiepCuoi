@@ -13,11 +13,11 @@ export function liteDraft(draft:GuestDraft):GuestDraft{
  return {scheduleChangedAt:draft.scheduleChangedAt,template:draft.template,rsvpEnabled:draft.rsvpEnabled,wedding:{bride:w.bride,groom:w.groom,date:w.date,greeting:w.greeting,story:"",ceremonies:w.ceremonies,details:{...defaultDetails(),showStory:false,showCountdown:false,showMaps:w.details?.showMaps===true,showAlbum:false,album:[],contactEnabled:!!phone,contactPhone:phone??"",invitedSide:w.details?.invitedSide??"both"}}};
 }
 
-export function guestViewPath(slug:string,guestId?:string,lite=false){
+export function guestViewPath(slug:string,guestId?:string,lite=false,label?:string){
  const params=new URLSearchParams();
- if(guestId)params.set("guest",guestId);
+ if(guestId&&!label)params.set("guest",guestId);
  if(lite)params.set("view","lite");
- const query=params.toString();return "/i/"+slug+(query?"?"+query:"");
+ const query=params.toString();return "/i/"+(label?label+"~":"")+slug+(label&&guestId?"/"+guestId:"")+(query?"?"+query:"");
 }
 export function demoViewPath(template:string,lite=false){return "/demo?template="+encodeURIComponent(template)+(lite?"&view=lite":"")}
 

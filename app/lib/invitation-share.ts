@@ -1,3 +1,5 @@
+import {prettyInvitationPath} from "./invitation-link";
+import type {Wedding} from "./wedding";
 import qrcode from "qrcode-generator";
 import {validSlug} from "./lifecycle";
 
@@ -10,6 +12,11 @@ export function invitationUrl(pageHref:string,slug:string,guestId?:string,isDemo
  const url=new URL(isDemo?page.pathname:"/",page.origin);
  if(isDemo)url.hash=path;else return new URL(path,page.origin).href;
  return url.href;
+}
+export function prettyInvitationUrl(pageHref:string,slug:string,w:Wedding,guestId?:string){
+ const page=new URL(pageHref);
+ if(!["http:","https:"].includes(page.protocol))throw Error("Không thể tạo link thiệp từ trang này.");
+ return new URL(prettyInvitationPath(slug,w,guestId),page.origin).href;
 }
 export function personalInvitationText(name:string,url:string){
  return "Trân trọng kính mời "+name+" đến chung vui cùng gia đình chúng mình. Mời bạn xem thiệp và xác nhận tham dự tại:\n"+url;
