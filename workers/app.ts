@@ -1,3 +1,4 @@
+import {isInvitationDocumentPath} from "../app/lib/invitation-link";
 import {handleMemoryApi,handleMemoryPhoto} from "../app/server/memory.server";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { pilotContext } from "../app/server/context.server";
@@ -29,7 +30,7 @@ export default {
    if(api)return protect(await handleApi(request,env));
    if(!["GET","HEAD"].includes(request.method))return protect(fail(405,"Phương thức không hỗ trợ."));
    if(env.READ_LIMIT)await checkLimit(env.READ_LIMIT,clientIp(request,env));
-   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing|review)(?:\.data)?|\/admin\/(?:config|operations|orders)(?:\.data)?|\/studio(?:\.data)?|\/studio\/(?:account|billing|albums|portfolio|orders|data|collaboration)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}\/(?:album|guests|share|family|collaborators)(?:\.data)?|\/(?:studio|i)\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname))return protect(fail(404,"Không tìm thấy."));
+   if(!/^(?:\/|\/_root\.data|\/(?:demo|templates|editor|guide|pricing|review)(?:\.data)?|\/admin\/(?:config|operations|orders)(?:\.data)?|\/studio(?:\.data)?|\/studio\/(?:account|billing|albums|portfolio|orders|data|collaboration)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}\/(?:album|guests|share|family|collaborators)(?:\.data)?|\/studio\/[A-Za-z0-9_-]{22}(?:\.data)?|\/__manifest)$/.test(url.pathname)&&!isInvitationDocumentPath(url.pathname))return protect(fail(404,"Không tìm thấy."));
    if(url.pathname.startsWith("/i/") && !ready(request,env))return protect(fail(503,"Thiệp chưa sẵn sàng."));
    const context=new RouterContextProvider();context.set(pilotContext,{env,nonce});
    return protect(await requestHandler(request,context));
