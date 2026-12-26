@@ -211,3 +211,31 @@ test("V20 studio portfolio mobile workspace and explicit safe brand publication"
  expect((await page.reload())?.status()).toBe(403);expect((await guestPage.reload())?.status()).toBe(200);await expect(guestPage.locator(".studio-brand-credit")).toHaveCount(0);
  await guest.close();await adminContext.close();
 });
+
+test("V23 simulated order request and admin resolution on mobile, no automatic grant",async({page,browser})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto("/studio");await page.getByLabel("Mã truy cập").fill("a".repeat(43));await page.getByRole("button",{name:"Đăng nhập"}).click();
+ await expect(page.getByRole("heading",{name:"Thiệp của bạn"})).toBeVisible();
+ await page.goto("/studio/billing");
+ await page.getByRole("link",{name:"Yêu cầu gói thử nghiệm"}).click();
+ await page.getByLabel("Gói dự kiến").selectOption("studio");
+ await page.getByLabel("Số thiệp dự kiến mỗi tháng").selectOption("6");
+ await page.getByLabel("Tôi hiểu đây chỉ là yêu cầu mô phỏng", {exact:false}).check();
+ await page.getByRole("button",{name:"Gửi yêu cầu thử nghiệm"}).click();
+ await expect(page.getByText("Chờ quản trị duyệt",{exact:true})).toBeVisible();
+ await page.reload();await expect(page.getByText("Chờ quản trị duyệt",{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ const denied=await page.goto("/admin/orders");expect(denied?.status()).toBe(403);
+ const adminContext=await browser.newContext({viewport:{width:360,height:800},baseURL:"http://127.0.0.1:8173"}),admin=await adminContext.newPage();
+ await admin.goto("/studio");await admin.getByLabel("Mã truy cập").fill("b".repeat(43));await admin.getByRole("button",{name:"Đăng nhập"}).click();
+ await admin.goto("/admin/config");await admin.getByRole("button",{name:"Gói & giá"}).click();
+ await admin.getByRole("link",{name:"Quản trị yêu cầu thử nghiệm"}).click();
+ const row=admin.locator(".admin-account").filter({hasText:"Studio · 6 thiệp dự kiến"});await expect(row).toHaveCount(1);
+ await row.getByLabel("Chỉ ghi nhận kết quả thử nghiệm",{exact:false}).check();await row.getByRole("button",{name:"Duyệt mô phỏng"}).click();
+ await expect(admin.getByText("Không có yêu cầu trong trang này.")).toBeVisible();
+ await admin.getByRole("link",{name:"Tất cả yêu cầu"}).click();await expect(admin.getByText("Đã duyệt thử nghiệm",{exact:true})).toBeVisible();
+ expect(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.goto("/studio/orders");await expect(page.getByText("Đã duyệt thử nghiệm",{exact:true})).toBeVisible();await expect(page.getByText("Không có giao dịch, hoá đơn, thu phí hoặc tự động cấp quyền.",{exact:true})).toBeVisible();
+ await page.getByLabel("Tôi hiểu đây chỉ là yêu cầu mô phỏng",{exact:false}).check();await page.getByRole("button",{name:"Gửi yêu cầu thử nghiệm"}).click();await expect(page.getByText("Chờ quản trị duyệt",{exact:true})).toBeVisible();
+ page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Hủy yêu cầu"}).click();await expect(page.getByText("Đã hủy",{exact:true})).toBeVisible();await adminContext.close();
+});

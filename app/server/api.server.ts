@@ -11,6 +11,8 @@ import {parseTemplatePolicy} from "../lib/template-policy";
 import {canOwnerSelectTemplate,saveTemplatePolicy} from "./template-policy.server";
 import {parseAccessChange,parseSettingsSave,canExportAll} from "../lib/access";
 import {readViewer,productSettings,saveProductSettings,updateAccess,exportResponses} from "./access.server";
+import {parseOrderRequest,parseOrderCancel,parseOrderResolve} from "../lib/orders";
+import {requestOrder,cancelOrder,resolveOrder} from "./orders.server";
 import {parsePlanSave} from "../lib/plans";
 import {readPlan,savePlan} from "./plans.server";
 import {parseProfile} from "../lib/media";
@@ -27,7 +29,7 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
   const review=/^\/api\/review\/(read|submit)$/.exec(path);
   const edit=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/(save|publish|unpublish|responses|response-moderate|response-update|response-export|guest-list|guest-add|guest-import|guest-update|guest-remove|guest-phone-rsvp|meal-plan|media-list|media-remove|family-get|family-link|family-unlink|family-copy|review-issue|review-revoke)$/.exec(path);
   const portfolio=/^\/api\/portfolio\/([A-Za-z0-9_-]{22})\/(workflow|brand)$/.exec(path);
-  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save"].includes(path))return fail(404,"Không tìm thấy.");
+  if(!guest&&!review&&!edit&&!portfolio&&!["/api/auth/login","/api/auth/logout","/api/studio/create","/api/studio/profile-get","/api/studio/profile-save","/api/studio/plan-save","/api/studio/plan-get","/api/admin/settings-save","/api/admin/access-save","/api/admin/template-save","/api/studio/order-request","/api/studio/order-cancel","/api/admin/order-resolve"].includes(path))return fail(404,"Không tìm thấy.");
   // All mutating traffic passes a coarse per-location ceiling and type-specific limit before reading body or D1.
   await checkLimit(env.GLOBAL_WRITE_LIMIT,"all-writes");
   await checkLimit(path==="/api/auth/login"?env.LOGIN_LIMIT:guest?env.RSVP_LIMIT:env.WRITE_LIMIT,ip);
@@ -68,8 +70,11 @@ export async function handleApi(req:Request,env:PilotEnv,verify=verifyTurnstile)
    if((await readViewer(db,owner)).kind!=="admin")return fail(403,"Chỉ quản trị hệ thống được phép.");
    if(path==="/api/admin/settings-save"){const next=parseSettingsSave(b);if(!next)return fail(400,"Cấu hình không hợp lệ.");return await saveProductSettings(db,owner,next)?json({settings:await productSettings(db)}):fail(409,"Cấu hình đã thay đổi. Tải lại.");}
    if(path==="/api/admin/template-save"){const next=parseTemplatePolicy(b);if(!next)return fail(400,"Cấu hình mẫu không hợp lệ.");return await saveTemplatePolicy(db,owner,next)?json({ok:true}):fail(409,"Mẫu đã thay đổi hoặc cần giữ ít nhất một mẫu miễn phí đang hiển thị. Tải lại.");}
+   if(path==="/api/admin/order-resolve"){const next=parseOrderResolve(b);if(!next)return fail(400,"Xác nhận thao tác thử nghiệm không hợp lệ.");return await resolveOrder(db,owner,next)?json({ok:true}):fail(409,"Yêu cầu không khả dụng hoặc đã xử lý. Tải lại.");}
    const next=parseAccessChange(b);if(!next)return fail(400,"Quyền gói không hợp lệ.");return await updateAccess(db,owner,next)?json({ok:true}):fail(409,"Tài khoản không khả dụng hoặc đã thay đổi. Tải lại.");
   }
+  if(path==="/api/studio/order-request"){const next=parseOrderRequest(b);if(!next)return fail(400,"Yêu cầu thử nghiệm không hợp lệ.");const order=await requestOrder(db,owner,next);return order?json({order},201):fail(409,"Giá hoặc trạng thái đã thay đổi, hoặc đã đạt giới hạn yêu cầu. Tải lại.");}
+  if(path==="/api/studio/order-cancel"){const next=parseOrderCancel(b);if(!next)return fail(400,"Mã yêu cầu không hợp lệ.");return await cancelOrder(db,owner,next.id)?json({ok:true}):fail(409,"Yêu cầu không khả dụng hoặc đã xử lý. Tải lại.");}
   if(path==="/api/studio/plan-get")return json({choice:await readPlan(db,owner)});
   if(path==="/api/studio/plan-save"){const input=parsePlanSave(b);if(!input)return fail(400,"Lựa chọn gói không hợp lệ.");if(!(await productSettings(db)).acceptInterest)return fail(409,"Tạm dừng ghi nhận nhu cầu gói.");const choice=await savePlan(db,owner,input);return choice?json({choice}):fail(409,"Lựa chọn đã thay đổi. Tải lại trước khi lưu.")}
   if(path==="/api/studio/profile-get")return json({profile:await profile(db,owner)});
