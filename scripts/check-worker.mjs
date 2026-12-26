@@ -16,6 +16,8 @@ try{
  const dashboard=await get("/studio");assert.equal(dashboard.status,200);assert.match(await dashboard.text(),/Thiệp của bạn/);
  const newInvite=await post("/api/studio/create",{});assert.equal(newInvite.status,201);const {slug}=await newInvite.json();
  const pretty="/i/cap-doi-hai-nha~"+slug;
+ assert.equal((await worker.fetch(new Request(origin+pretty),locked)).status,503);
+ assert.equal((await worker.fetch(new Request(origin+pretty),{...env,READ_LIMIT:{limit:async()=>({success:false})}})).status,429);
  let guest=await get("/i/"+slug);assert.equal(guest.status,404);assert.equal((await get(pretty)).status,404);
  let studio=await get("/studio/"+slug);assert.equal(studio.status,200);const editorHtml=await studio.text();assert.match(editorHtml,/Xuất bản thiệp/);assert.match(editorHtml,/Minh Quân/);
  const nonce=studio.headers.get("content-security-policy").match(/'nonce-([^']+)'/)[1];
