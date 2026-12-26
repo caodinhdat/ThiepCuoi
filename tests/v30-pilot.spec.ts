@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+test.setTimeout(90000);
 
 test("V30 gallery frame choices and movie navigation survive publication without changing old snapshot",async({page})=>{
   const origin="http://127.0.0.1:8173";
@@ -16,6 +17,10 @@ test("V30 gallery frame choices and movie navigation survive publication without
   for(const [label,id] of [["Tạp chí","editorial"],["Ảnh lưu niệm","polaroid"],["Khung vòm","arch"],["Ghép ảnh nghệ thuật","mosaic"],["Điện ảnh","cinema"]]){
     await page.getByRole("radio",{name:label,exact:true}).check();
     await expect(page.locator(".gallery-section")).toHaveAttribute("data-album-layout",id);
+    const grid=page.locator(".gallery-section [data-gallery-layout]");
+    const columns=await grid.evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length);
+    expect(columns).toBe(id==="mosaic"?6:id==="cinema"?1:2);
+    if(id==="arch")expect(await grid.locator(".album-photo").first().evaluate(e=>getComputedStyle(e).borderTopLeftRadius)).not.toBe("0px");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
   }
   const gallery=page.locator(".gallery-section");

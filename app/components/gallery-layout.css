@@ -1,23 +1,23 @@
 /* Local, original wedding album presentations. Theme colors follow the
  * existing paper palette. No photo filtering, externally sourced frames, or
  * arbitrary CSS supplied by the invitation author. */
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]){
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])){
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
   gap:clamp(8px,2.5vw,18px);max-width:620px;margin-inline:auto;padding:3px;
 }
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]) .album-photo{
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])) .album-photo{
   color:inherit;min-width:0;display:block;width:100%;height:auto;padding:0;
   border:0;background:none;border-radius:0;position:relative;
 }
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]) .album-photo:focus-visible,
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])) .album-photo:focus-visible,
 .album-cinema-controls button:focus-visible,.album-film-choices button:focus-visible{
   outline:3px solid var(--ink,#7e283e);outline-offset:3px;
 }
 .gallery-section .album-photo-image{display:block;min-width:0}
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]) .album-photo-image{
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])) .album-photo-image{
   overflow:hidden;width:100%;background:var(--soft,#ece1d1);position:relative;aspect-ratio:4/5;
 }
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]) .album-photo img{
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])) .album-photo img{
   width:100%;height:100%;max-height:none;display:block;object-fit:cover;border:0;padding:0;
 }
 /* Editorial: a full-width statement photo, then paired supporting memories. */
@@ -60,7 +60,7 @@
 .gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo{
   grid-column:span 3;display:flex;border:1px solid color-mix(in srgb,var(--accent,#ad927b),transparent 15%);padding:3px;background:var(--paper,#fffdf7);
 }
-.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo .album-photo-image{aspect-ratio:4/5;flex:1;min-height:100%}
+.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo .album-photo-image{aspect-ratio:4/5;flex:1;min-height:0}
 .gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+1){grid-column:span 4}
 .gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+2){grid-column:span 2}
 .gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+3){grid-column:span 2}
@@ -89,7 +89,7 @@
 .album-film-choices{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:4px 0}
 .album-film-choices button{min-width:44px;min-height:44px;font-size:.95rem}
 .album-film-choices button[aria-current="true"]{color:var(--paper,#fffdf7);background:var(--ink,#713744);font-weight:bold}
-.gallery-section .gallery-grid[data-gallery-layout]:not([data-gallery-layout="template"]) .album-photo:only-child{grid-column:1/-1;width:100%;justify-self:center;max-width:450px;transform:none;margin-top:0}
+.gallery-section .gallery-grid:where([data-gallery-layout]:not([data-gallery-layout="template"])) .album-photo:only-child{grid-column:1/-1;width:100%;justify-self:center;max-width:450px;transform:none;margin-top:0}
 .gallery-section .gallery-grid[data-gallery-layout="arch"] .album-photo:only-child{max-width:270px}
 .gallery-section .gallery-grid[data-gallery-layout="polaroid"] .album-photo:only-child{max-width:290px}
 .album-image-unavailable{display:grid;place-content:center;text-align:center;gap:4px;min-width:0;min-height:100px;aspect-ratio:4/3;padding:10px;color:var(--ink,#713744);background:var(--soft,#f5eee3);overflow-wrap:anywhere}
@@ -127,3 +127,5 @@
 .gallery-layout-sample[data-gallery-sample="cinema"] i:not(:first-child){display:none}
 .gallery-layout-sample[data-gallery-sample="mosaic"]{grid-template-columns:1fr 2fr;grid-template-rows:1fr 1fr}
 .gallery-layout-sample[data-gallery-sample="mosaic"] i:first-child{grid-row:span 2}
+
+@media(max-width:420px){.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+2) .album-photo-image,.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+3) .album-photo-image{aspect-ratio:3/4}.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+1) .album-photo-image,.gallery-section .gallery-grid[data-gallery-layout="mosaic"] .album-photo:nth-child(4n+4) .album-photo-image{aspect-ratio:4/3}}

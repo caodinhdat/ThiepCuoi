@@ -1,3 +1,4 @@
+import {validCoupleNote} from "./couple-notes";
 import {STORY_MAX,validStoryField,isStorySymbol} from "./love-story";
 import {normalizeGuestContact} from "./guest-contact";
 import {parseDraft,type InvitationDraft} from "./lifecycle";
@@ -16,6 +17,7 @@ export function editorIssues(draft:InvitationDraft):EditorIssue[]{
  add(goodDate(w.date),1,"date","Chọn ngày cưới hợp lệ.");
  add(goodText(w.greeting,1,300),1,"greeting","Nhập lời mời (1–300 ký tự).");
  add(goodText(w.story,0,500),1,"story","Câu chuyện tối đa 500 ký tự.");
+ if(d.coupleNotes)for(const [key,label] of [["groom","Lời nhắn chú rể"],["bride","Lời nhắn cô dâu"],["thanks","Lời cảm ơn"]] as const)add(validCoupleNote(d.coupleNotes[key]),1,"couple-"+key,label+" tối đa 220 ký tự.");
  add((d.loveStory??[]).length<=STORY_MAX,1,"love-story-add","Tối đa "+STORY_MAX+" mốc chuyện tình.");
  for(const [i,m] of (d.loveStory??[]).entries()){
   add(validStoryField("period",m.period),1,"love-story-period-"+i,"Mốc "+(i+1)+": nhập ngày/mốc thời gian (1–30 ký tự).");

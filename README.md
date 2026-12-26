@@ -89,7 +89,12 @@ Quyền Studio nâng cao hoặc admin có Dự án khách hàng, tìm theo tên,
 - V26: admin cấu hình tên, mô tả và nhóm mẫu; tìm không dấu, lọc; giữ nguyên renderer, ID và snapshot đã xuất bản. Migration 0018. [Chi tiết](tasks/026-template-metadata.md).
 - V27: admin xem tổng hợp hạn mức nội bộ, không xem danh tính/thiệp riêng, chuẩn bị R2 staging opt-in; local/CI chạy toàn bộ migration theo thứ tự. [Chi tiết](tasks/027-operations-staging-media.md).
 
-Dùng Node 24 và chạy `npm run verify:local` để kiểm tra chính trước triển khai; kiểm thêm browser `npx playwright install chromium` rồi `npm run test:e2e:pilot`. Checklist release: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md). Tính năng đã test local không đồng nghĩa có backend cloud; vẫn giữ public demo khóa. Hiện có migrations 0001–0018.
+Dùng Node 24 và chạy `npm run verify:local` để kiểm tra chính trước triển khai; kiểm thêm browser `npx playwright install chromium` rồi `npm run test:e2e:pilot`. Checklist release: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md). Tính năng đã test local không đồng nghĩa có backend cloud; vẫn giữ public demo khóa. Hiện có migrations 0001–0019.
 
 ## V28
 Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồng đất, Xanh ô-liu, Xanh khói, Vàng champagne. Preview tức thì, giữ nguyên ảnh bìa/bố cục và dữ liệu, draft/published snapshot độc lập. Không nhập code CSS hoặc URL tùy ý. [Chi tiết](tasks/028-paper-palette.md).
+
+## V29–V31 — thiết kế thiệp đáng trả tiền
+- [V29 chuyện tình](tasks/029-love-story.md): 5 mốc, biểu tượng nguyên bản, chỉnh/sắp xếp và ẩn.
+- [V30 album](tasks/030-album-gallery-layout.md): 5 kiểu bố cục + mặc định, lightbox, không autoplay.
+- [V31 3 mẫu mới & lời nhắn](tasks/031-collection-and-couple-notes.md): 12 mẫu tổng cộng, 3 lời nhắn optional, migration 0019; [audit thiết kế](docs/DESIGN-AUDIT-V31.md). Không làm thay đổi cấu hình cloud.

@@ -28,5 +28,5 @@ it("V26 catalog search ignores Vietnamese marks and honors category override",()
  expect(container.querySelectorAll("article")).toHaveLength(1);expect(screen.getByRole("heading",{name:"Đồi Mây"})).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Tối giản"}));expect(container.querySelectorAll("article")).toHaveLength(0);
  fireEvent.click(screen.getByRole("button",{name:"Lãng mạn"}));expect(container.querySelectorAll("article")).toHaveLength(1);
- fireEvent.click(screen.getByRole("button",{name:"Xoá bộ lọc"}));expect(container.querySelectorAll("article")).toHaveLength(8);
+ fireEvent.click(screen.getByRole("button",{name:"Xoá bộ lọc"}));expect(container.querySelectorAll("article")).toHaveLength(11);
 });

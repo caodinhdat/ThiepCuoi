@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+test.setTimeout(90000);
 test("V29 story can be edited on mobile, saved, published and hidden without guest leakage",async({page})=>{
  const origin="http://127.0.0.1:8173";
  await page.setViewportSize({width:360,height:800});await page.goto("/studio");

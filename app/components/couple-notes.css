@@ -1,0 +1,12 @@
+.couple-notes-editor{margin-top:20px;border:1px solid #dfd0c3;border-radius:12px;padding:12px;min-width:0}
+.couple-notes-editor legend{font-weight:700;color:#652d36;padding-inline:5px}
+.couple-notes-section{background:var(--paper);border-block:1px solid color-mix(in srgb,var(--accent),transparent 45%)}
+.couple-note-grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:24px auto 0}
+.couple-note-card{flex:1 1 min(100%,220px);max-width:310px;min-width:0;padding:25px 18px 23px;border:1px solid var(--accent);border-radius:48% 48% 3px 3px / 13% 13% 3px 3px;background:var(--paper);overflow-wrap:anywhere}
+.couple-note-initial{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;border:3px double var(--accent);font-size:2rem;color:var(--ink);margin:0 auto 14px;font-style:italic}
+.couple-note-card .couple-note-label{margin:8px auto!important;font-size:.88rem!important;text-transform:uppercase;letter-spacing:.12em;color:var(--ink)}
+.couple-note-card h3{font-size:1.6rem;font-weight:400;margin:6px 0 12px;line-height:1.2}
+.couple-note-quote{white-space:pre-wrap;font-style:italic;margin:16px auto 0!important;line-height:1.6}
+.couple-note-quote:before{content:"“";font-size:1.65em;line-height:.6;vertical-align:-.15em;color:var(--accent);margin-right:.08em}
+.couple-note-quote:after{content:"”";font-size:1.65em;line-height:.6;vertical-align:-.15em;color:var(--accent);margin-left:.08em}
+.invite-footer .personal-thanks{white-space:pre-wrap;overflow-wrap:anywhere;max-width:38ch;margin-inline:auto}

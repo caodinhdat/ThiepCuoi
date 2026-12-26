@@ -1,3 +1,4 @@
+import {CoupleNotesSection} from "./CoupleNotes";
 import {CollectionCover,isCollectionTemplate} from "./CollectionCover";
 import {LoveStory} from "./LoveStory";
 import {paperPalette} from "../lib/paper-palette";
@@ -39,13 +40,13 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
     countdown:<div className="date-section">{details.showCountdown&&<Countdown date={wedding.date}/>}{details.showCalendar&&<section className="invite-section calendar-section"><p className="invite-overline">HẸN NGÀY CHUNG ĐÔI</p><h2>Ngày vui đã định</h2><WeddingCalendar wedding={wedding}/></section>}</div>,
     story:<LoveStory story={wedding.story} milestones={details.loveStory}/>,
     events:<section className="invite-section events-section" id={id("events")}><p className="invite-overline">THỜI GIAN &amp; ĐỊA ĐIỂM</p><h2>Hẹn gặp bạn</h2><div className="ceremony-grid">{wedding.ceremonies.map(c=><div className="ceremony-card" key={c.side}><div className="ceremony-title"><span>{c.side}</span><strong>{c.time}</strong></div><p className="ceremony-date">{dayInVietnam(c.date)} · {formatDate(c.date)}</p><h3>{c.venue}</h3><p>{c.address}</p>{details.showMaps?<a className="map-button" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.venue+" "+c.address)} target="_blank" rel="noopener noreferrer">Chỉ đường</a>:<span className="map-label">{published?"Địa chỉ do chủ thiệp cung cấp":"Địa điểm minh hoạ"}</span>}</div>)}</div></section>,
-    album:<Album ids={details.album} uploaded={details.photos} slug={slug}/>,
+    album:<Album ids={details.album} uploaded={details.photos} slug={slug} layout={details.albumLayout??(template==="bao-hy"?"editorial":template==="buu-thiep"?"polaroid":template==="chuyen-minh"?"mosaic":"template")}/>,
     timeline:<section className="invite-section timeline-section"><p className="invite-overline">NGÀY CỦA CHÚNG MÌNH</p><h2>Lịch trình ngày cưới</h2><ol className="wedding-timeline">{details.timeline.map((t,i)=><li key={i}><span className="timeline-time">{t.time}</span><span className="timeline-mark" aria-hidden="true"/><strong>{t.label}</strong></li>)}</ol></section>,
     dress:<section className="invite-section dress-section"><p className="invite-overline">DRESS CODE</p><h2>Trang phục dự tiệc</h2><p>{details.dressNote}</p><div className="dress-swatches">{details.dressColors.map(c=><div key={c}><span style={{background:c}} aria-hidden="true"/><small>{dressPalette.find(x=>x[0]===c)?.[1]}</small></div>)}</div></section>,
     rsvp:isValidElement(guestForm)?cloneElement(guestForm as ReactElement<{active?:boolean}>,{active:!gate||opened}):guestForm
   };
   const sectionOrder=details.sectionOrder??defaultDetails().sectionOrder;
-  const quickNav=sectionOrder.filter(s=>visible[s]&&["events","album","rsvp","countdown"].includes(s));
+  const quickNav=sectionOrder.filter(s=>visible[s]&&["events","story","album","rsvp","countdown"].includes(s));
   return <div className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}`}>
     {player.media}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded}/>}
     {(!gate||opened)&&<MusicButton player={player}/>}
@@ -58,8 +59,9 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
         {(details.groomParents||details.brideParents)&&<div className="family-grid"><div><strong>Gia đình nhà trai</strong><p>{details.groomParents||"—"}</p></div><div><strong>Gia đình nhà gái</strong><p>{details.brideParents||"—"}</p></div></div>}
         <div className="invite-shortcuts" aria-label="Chuyển nhanh">{quickNav.map(s=><button key={s} type="button" aria-label={"Đi đến "+navLabels[s]} onClick={()=>document.getElementById(id(s))?.scrollIntoView?.({block:"start",behavior:"auto"})}>{navLabels[s]}</button>)}{details.gift?.enabled&&<button type="button" onClick={()=>document.getElementById("gift")?.scrollIntoView?.({block:"start",behavior:"auto"})}>Mừng cưới</button>}</div>
       </section>
+      <CoupleNotesSection wedding={wedding}/>
       {sectionOrder.map(s=>visible[s]?<div className="invitation-module" key={s} id={s==="events"||s==="rsvp"?undefined:id(s)}>{sections[s]}</div>:null)}
       {wishbook}{details.gift?.enabled&&<GiftSection gift={details.gift} slug={slug} preview={!published||demoMode}/>}
-      <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Hẹn gặp trong ngày vui!</h2><p>Cảm ơn vì đã là một phần câu chuyện của chúng mình.</p>{published&&studioBrand&&<p className="studio-brand-credit" style={{overflowWrap:"anywhere"}}>Thiết kế bởi <strong>{studioBrand}</strong></p>}<small>{published?"Tạo với Hỷ Studio":"Thiệp demo · Dữ liệu hư cấu"}</small></footer>
+      <footer className="invite-footer"><span aria-hidden="true">囍</span><h2>Hẹn gặp trong ngày vui!</h2><p className="personal-thanks">{details.coupleNotes?.thanks.trim()||"Cảm ơn vì đã là một phần câu chuyện của chúng mình."}</p>{published&&studioBrand&&<p className="studio-brand-credit" style={{overflowWrap:"anywhere"}}>Thiết kế bởi <strong>{studioBrand}</strong></p>}<small>{published?"Tạo với Hỷ Studio":"Thiệp demo · Dữ liệu hư cấu"}</small></footer>
     </article></div></div>
 }
