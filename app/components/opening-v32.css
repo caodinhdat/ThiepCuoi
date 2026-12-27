@@ -74,3 +74,6 @@
 .embedded-shell .opening-stage[data-opening-art]:not([data-opening-art="template"]) .opening-paper{padding:28px 16px}
 .embedded-shell .opening-stage[data-opening-art]:not([data-opening-art="template"]) .opening-paper h1{font-size:2rem}
 @media(prefers-reduced-motion:reduce){.opening-stage[data-opening-art],.opening-stage[data-opening-art] *{animation:none!important;transition:none!important}}
+/* Avoid losing the guest's first tap before the interactive bundle is ready. */
+.opening-stage :is(.opening-button,.opening-silent):disabled{opacity:.68;cursor:wait}
+.opening-loading{display:block;margin:8px auto 0;font-size:.9rem;color:inherit}

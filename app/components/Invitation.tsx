@@ -23,6 +23,8 @@ function EntryBotanical(){
  return <svg viewBox="0 0 110 180" fill="none" aria-hidden="true"><path d="M48 175C55 132 50 82 88 19M56 145C36 127 21 102 16 72M55 108C75 90 85 71 91 55" stroke="currentColor" strokeWidth="1.5"/>{[[80,32,25],[69,62,-22],[86,66,32],[56,93,-27],[32,106,-33],[20,78,-40],[46,129,-25],[73,125,38]].map(([x,y,r],i)=><ellipse key={i} cx={x} cy={y} rx="7" ry="16" transform={`rotate(${r} ${x} ${y})`} stroke="currentColor" strokeWidth="1.2"/>)}</svg>;
 }
 function Opening({wedding,template,guest,onOpen,music,linkedAudio=false,external=false}:{wedding:Wedding;template:Template;guest?:string;onOpen:(withMusic:boolean)=>void;music:boolean;linkedAudio?:boolean;external?:boolean}){
+ // SSR shows the envelope immediately, but a tap must wait for hydration.
+ const [ready,setReady]=useState(false);useEffect(()=>setReady(true),[]);
  const art=openingArt(wedding.details?.openingArt),custom=art!=="template",side=wedding.details?.invitedSide;
  const sideText=side==="groom"?"LỜI MỜI NHÀ TRAI":side==="bride"?"LỜI MỜI NHÀ GÁI":"LỜI MỜI THÀNH HÔN";
  return <section className={`opening-stage ${template}`} data-opening-art={art} aria-label="Phong bì thiệp cưới"><div className="opening-fold" aria-hidden="true"/><div className="opening-paper">
@@ -32,8 +34,8 @@ function Opening({wedding,template,guest,onOpen,music,linkedAudio=false,external
  <h1><span>{wedding.groom}</span><em>&amp;</em><span>{wedding.bride}</span></h1><p className="opening-date">{formatDate(wedding.date)}</p>
  {custom&&<p className="opening-label">Trân trọng kính mời</p>}
  <p className="opening-guest">{guest||"Quý khách"}</p><p className="opening-text">{custom?"Đến dự ngày vui cùng chúng mình":"Một lời mời trọn vẹn yêu thương"}</p>
- <button type="button" className="opening-button" onClick={()=>onOpen(custom&&!linkedAudio?false:music)}>{(custom&&!linkedAudio)||!music?"Mở thiệp":"Mở thiệp & nghe nhạc"}</button>
- {music&&<button type="button" className="opening-silent" onClick={()=>onOpen(custom&&!linkedAudio)}>{custom&&!linkedAudio?"Mở thiệp & nghe nhạc":"Mở thiệp không nhạc"}</button>}{external&&music&&<small className="opening-audio-source">Nếu nghe nhạc, thiết bị sẽ kết nối với nguồn âm thanh bên ngoài.</small>}</div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
+ <button type="button" className="opening-button" disabled={!ready} onClick={()=>onOpen(custom&&!linkedAudio?false:music)}>{(custom&&!linkedAudio)||!music?"Mở thiệp":"Mở thiệp & nghe nhạc"}</button>
+ {music&&<button type="button" className="opening-silent" disabled={!ready} onClick={()=>onOpen(custom&&!linkedAudio)}>{custom&&!linkedAudio?"Mở thiệp & nghe nhạc":"Mở thiệp không nhạc"}</button>}{!ready&&<small className="opening-loading" role="status">Đang chuẩn bị thiệp…</small>}{external&&music&&<small className="opening-audio-source">Nếu nghe nhạc, thiết bị sẽ kết nối với nguồn âm thanh bên ngoài.</small>}</div><span className="opening-footnote">HỶ STUDIO · THIỆP MỜI</span></section>
 }
 function ModernCover({wedding,template,slug,opened,guest}:{wedding:Wedding;template:Template;slug?:string;opened:boolean;guest?:string}){
  const d=wedding.details??defaultDetails(),t=templates.find(t=>t.id===template)!;

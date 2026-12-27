@@ -16,3 +16,6 @@ CaoDatA's screenshot of the owner dashboard showed disconnected buttons, an over
 - Dashboard: no redundant shortcut row or large full-width account banner; creation CTA, metrics, search/list visible in readable order. Verify viewport 320, 390, 768, 1024, 1365, keyboard and role navigation.
 - Catalog: direct Atelier URL, clear restores all policy-visible results, collection choice reflected in URL, reload and Back restore collection.
 - Existing create/edit/save/publish, owner/admin and guest tests continue passing. Preserve public locked backend.
+
+### Follow-up regression
+On a slower local Chromium run the first envelope tap occasionally arrived before hydration. Keep SSR artwork visible but mark opening controls disabled with a loading cue until handlers mount; test delayed JavaScript, then first enabled tap. No change to music selection or playback.

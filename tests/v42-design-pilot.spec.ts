@@ -35,3 +35,15 @@ test("V42 Atelier filter clear and collection URL survive reload and Back",async
  await page.goBack();await expect(page.getByLabel("Bộ sưu tập")).toHaveValue("classic");await expect(page.locator(".template-product")).toHaveCount(12);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test("V42 guest opening waits for hydration and first enabled tap opens the card",async({page})=>{
+ let unblock!:()=>void;const jsReady=new Promise<void>(resolve=>{unblock=resolve});
+ await page.route("**/assets/*.js",async route=>{await jsReady;await route.continue()});
+ try{
+  await page.goto(origin+"/demo?template=oai-huong",{waitUntil:"commit"});
+  const silent=page.getByRole("button",{name:"Mở thiệp không nhạc"});
+  await expect(silent).toBeDisabled();
+  await expect(page.getByText("Đang chuẩn bị thiệp…")).toBeVisible();
+  unblock();await expect(silent).toBeEnabled();await silent.click();
+  await expect(page.locator(".atelier-hero")).toBeVisible();
+ }finally{unblock()}
+});
