@@ -29,6 +29,7 @@ test("V33 animation pane, live entrance, independent text group, published snaps
  await page.getByRole("radio",{name:"Lụa Ngà",exact:true}).check();
  await page.locator(".motion-editor summary").click();
  const area=page.locator(".motion-editor");
+ await area.getByRole("button",{name:"Tắt toàn bộ hiệu ứng"}).click();
  await area.getByLabel("Hiệu ứng xuất hiện").selectOption("left");
  await area.getByLabel(/Thời lượng/).fill("1200");
  await area.getByLabel(/Độ trễ/).fill("300");

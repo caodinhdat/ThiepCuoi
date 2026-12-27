@@ -11,7 +11,7 @@ import {motionElements} from "../app/components/text-motion-runtime";
 afterEach(cleanup);
 describe("V33 animation configuration",()=>{
  it("keeps old drafts static, validates independent bounded rules and canonicalizes them",()=>{
-  const d=initialDraft();expect(parseDraft(d)?.wedding.details?.textMotion).toBeUndefined();
+  const d=initialDraft();expect(Object.keys(parseDraft(d)?.wedding.details?.textMotion??{}).length).toBeGreaterThan(0);delete d.wedding.details!.textMotion;expect(parseDraft(d)?.wedding.details?.textMotion).toBeUndefined();
   d.wedding.details!.textMotion={};expect(parseDraft(d)?.wedding.details?.textMotion).toBeUndefined();
   d.wedding.details!.textMotion=gentleTextMotion();
   const parsed=parseDraft(d);expect(parsed?.wedding.details?.textMotion).toEqual(d.wedding.details!.textMotion);
@@ -28,6 +28,7 @@ describe("V33 animation configuration",()=>{
   render(<MemoryRouter><HomeEditor/></MemoryRouter>);
   fireEvent.click(screen.getByRole("button",{name:"Tuỳ chọn",exact:true}));
   fireEvent.click(screen.getByText("✧ Hiệu ứng chữ (Animation)"));
+  fireEvent.click(screen.getByRole("button",{name:"Tắt toàn bộ hiệu ứng"}));
   const effect=screen.getByLabelText("Hiệu ứng xuất hiện");
   fireEvent.change(effect,{target:{value:"left"}});
   expect((effect as HTMLSelectElement).value).toBe("left");

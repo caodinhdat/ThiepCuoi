@@ -27,7 +27,7 @@ export function playTextMotion(el:HTMLElement,rule:TextMotionRule):Animation|und
  // partially visible during the entrance, with no hidden pre-scroll state.
  const from:Keyframe={opacity:0.22},to:Keyframe={opacity:1};
  switch(rule.effect){
-  case "rise":from.translate="0 14px";to.translate="0 0";break;
+  case "rise":from.translate="0 28px";to.translate="0 0";break;
   case "left":from.translate="-12px 0";to.translate="0 0";break;
   case "right":from.translate="12px 0";to.translate="0 0";break;
   case "zoom":from.scale="0.94";to.scale="1";break;
@@ -59,7 +59,7 @@ export function useInvitationTextMotion(root:RefObject<HTMLDivElement|null>,valu
      observer?.unobserve(el);
      // Enter once per visit. Skip focused text and ensure the guest can read
      // immediately if their system requests reduced motion.
-     if(el.contains(document.activeElement)&&el.matches(":focus-visible"))continue;
+     if(el.contains(document.activeElement)&&el.matches(":focus-visible")&&el.matches("a,button,input,select,textarea"))continue;
      const animation=playTextMotion(el,rule);if(animation){active.add(animation);animation.onfinish=()=>active.delete(animation);animation.oncancel=()=>active.delete(animation)}
     }
    },{threshold:0.12});

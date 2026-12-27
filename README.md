@@ -123,3 +123,6 @@ Luồng chọn mẫu → chỉnh thử → lưu, điều hướng khách mời m
 
 ## V39 — Thiệp dạng ảnh & hai gia đình
 Ảnh PNG từ bản xuất bản, hai kiểu viền, lời xưng hô, QR chung ở pilot thật và dấu minh hoạ ở review; lọc khách theo trạng thái/tìm không dấu/cách xưng hô; review ghép hai thiệp và duyệt nội dung riêng. [Đối chiếu đối thủ & roadmap](tasks/039-competitive-feature-completion.md). Review /review-v39, backend vẫn khóa.
+
+## V40 — Trình chiếu & hiệu ứng
+/trinh-chieu và màn Trình chiếu LED trong từng thiệp: bốn phông nền nguyên bản, bốn tỷ lệ, cảnh chào/album/cảm ơn, chạy lặp/toàn màn hình. Thiệp mới và demo bật preset animation chữ, có phát lại, giảm chuyển động. [Chi tiết](tasks/040-led-and-visible-motion.md). Review /review-v40.

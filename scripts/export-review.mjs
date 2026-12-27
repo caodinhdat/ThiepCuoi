@@ -55,11 +55,12 @@ const result=await build({entryPoints:[path.join(app,"review/main.tsx")],bundle:
 const js=result.outputFiles[0].text;
 // Version query avoids stale browsers when the worker changes asset content.
 const sha=createHash("sha256").update(js).update(css).digest("hex").slice(0,12);
-const html=`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';"><meta name="referrer" content="no-referrer"><title>Hỷ Studio · Review V39</title><link rel="stylesheet" href="/review-v36.css?v=${sha}"></head><body><div id="root"></div><noscript>Bản review cần JavaScript để chạy dữ liệu giả lập.</noscript><script src="/review-v36.js?v=${sha}" defer></script></body></html>`;
+const html=`<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';"><meta name="referrer" content="no-referrer"><title>Hỷ Studio · Review V40</title><link rel="stylesheet" href="/review-v36.css?v=${sha}"></head><body><div id="root"></div><noscript>Bản review cần JavaScript để chạy dữ liệu giả lập.</noscript><script src="/review-v36.js?v=${sha}" defer></script></body></html>`;
 await writeFile(path.join(output,"review-v36.html"),html);
 await writeFile(path.join(output,"review-v37.html"),html);
 await writeFile(path.join(output,"review-v38.html"),html);
 await writeFile(path.join(output,"review-v39.html"),html);
+await writeFile(path.join(output,"review-v40.html"),html);
 await writeFile(path.join(output,"review-v36.css"),css);
 await writeFile(path.join(output,"review-v36.js"),js);
 console.log("Created isolated build/client/review-v36.html");

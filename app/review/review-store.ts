@@ -34,7 +34,7 @@ function seedEntry(slug:string,owner:OwnerRole,published:boolean):RecordEntry{
  // opt-in animation. No external song or real guest data is seeded.
  draft.wedding.details!.openingArt=owner==="paid"?"ivory-folds":"olive-paper";
  draft.wedding.details!.loveStory![0].photo={kind:"sample",id:"couple",frame:"arch",caption:"Những chuyến đi cùng nhau (minh hoạ)"};
- draft.wedding.details!.textMotion={"opening:title":{effect:"fade",duration:700,delay:100},"cover:title":{effect:"rise",duration:800,delay:0},"story:title":{effect:"fade",duration:700,delay:0}};
+ // Default entrance effects are provided by initialDraft; do not replace them.
  const parsed=parseDraft(draft)!;
  return {owner,record:{slug,draft:parsed,published,revision:1,responseCount:0,updatedAt:Date.now(),publishedDraft:published?clone(parsed):null,archivedAt:null},guests:published?[{id:"G".repeat(22),name:"Bạn An Nhiên (minh hoạ)",group:"Bạn bè",invited:true,attendance:null}]:[],responses:[],assets:[]};
 }

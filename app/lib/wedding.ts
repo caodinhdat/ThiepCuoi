@@ -1,6 +1,6 @@
 import type {BackgroundAudio} from "./background-audio";
 import type {SongLink} from "./music-link";
-import type {TextMotion} from "./text-motion";
+import {weddingEntranceMotion,type TextMotion} from "./text-motion";
 import type {OpeningArt} from "./opening-art";
 import type {GalleryLayout} from "./gallery-layout";
 import type {CoupleNotes} from "./couple-notes";
@@ -36,7 +36,7 @@ export const templates: { id: Template; name: string; description: string; cover
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
-  details:{...defaultDetails(),loveStory:demoLoveStory,music:"binh-minh",showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
+  details:{...defaultDetails(),textMotion:weddingEntranceMotion(),loveStory:demoLoveStory,music:"binh-minh",showCalendar:true,showTimeline:true,timeline:[{time:"08:30",label:"Đón khách"},{time:"09:00",label:"Làm lễ"},{time:"11:00",label:"Dự tiệc"},{time:"12:30",label:"Chụp ảnh kỷ niệm"}],showDress:true,dressNote:"Gợi ý trang phục: thanh lịch, màu nhẹ nhàng. Sự có mặt của bạn là điều đáng quý nhất.",dressColors:["#f4efe5","#b58e71","#783c49"]},
   greeting: "Trân trọng kính mời bạn đến chung vui cùng gia đình trong ngày trọng đại của chúng mình.",
   story: "Một cuộc gặp tình cờ, một tình yêu giản dị. Sau những tháng năm cùng nhau, chúng mình chọn nắm tay và viết tiếp câu chuyện ấy.",
   ceremonies: [

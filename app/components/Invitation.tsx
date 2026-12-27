@@ -50,7 +50,7 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   const player=useMusicPlayer(details.music??"none",details.backgroundAudio);
   const gate=simulateOpening||(!embedded&&(details.opening==="card"||(details.opening==="template"&&(modern||!!details.backgroundAudio||openingArt(details.openingArt)!=="template"))));
   const [opened,setOpened]=useState(!gate),body=useRef<HTMLDivElement>(null),shell=useRef<HTMLDivElement>(null);
-  const [motionDisabled,setMotionDisabled]=useState(false);
+  const [motionDisabled,setMotionDisabled]=useState(false),[motionReplay,setMotionReplay]=useState(0);
   useEffect(()=>setOpened(!gate),[gate,template]);
   useEffect(()=>{if(gate&&!opened&&!embedded)player.pause()},[gate,opened,embedded]);
   const open=(withMusic:boolean)=>{if(withMusic)player.play();setOpened(true);requestAnimationFrame(()=>{body.current?.scrollIntoView?.({block:"start",behavior:"auto"});body.current?.querySelector<HTMLElement>("h1")?.focus({preventScroll:true})})};
@@ -74,11 +74,11 @@ export function Invitation({ wedding:sourceWedding, template, embedded = false, 
   };
   const sectionOrder=details.sectionOrder??defaultDetails().sectionOrder;
   const quickNav=sectionOrder.filter(s=>visible[s]&&["events","story","album","rsvp","countdown"].includes(s));
-  const motionStructure=JSON.stringify([template,gate,opened,sectionOrder,visible,!!guestName,!!details.musicLink,!!details.groomParents,!!details.brideParents,!!details.coupleNotes?.groom,!!details.coupleNotes?.bride,details.loveStory?.length,details.timeline.length,details.gift?.enabled,!!wishbook,details.openingArt,details.showCalendar,details.showCountdown]);
+  const motionStructure=JSON.stringify([motionReplay,template,gate,opened,sectionOrder,visible,!!guestName,!!details.musicLink,!!details.groomParents,!!details.brideParents,!!details.coupleNotes?.groom,!!details.coupleNotes?.bride,details.loveStory?.length,details.timeline.length,details.gift?.enabled,!!wishbook,details.openingArt,details.showCalendar,details.showCountdown]);
   useInvitationTextMotion(shell,details.textMotion,!motionDisabled,motionStructure);
   const hasMotion=!!Object.keys(details.textMotion??{}).length,showDock=!embedded&&(!gate||opened);
   return <div ref={shell} className={`invitation-shell ${template} ${modern?"modern-shell":""}${embedded?" embedded-shell":""}${showDock?" has-guest-dock":""}`}>
-    {player.media}{hasMotion&&<button type="button" className="text-motion-toggle" aria-pressed={motionDisabled} onClick={()=>setMotionDisabled(v=>!v)}>{motionDisabled?"Bật lại hiệu ứng chữ":"Tắt hiệu ứng chữ"}</button>}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded} linkedAudio={!!details.backgroundAudio} external={player.external}/>}
+    {player.media}{hasMotion&&<div className="text-motion-controls"><button type="button" className="text-motion-toggle" aria-pressed={motionDisabled} onClick={()=>setMotionDisabled(v=>!v)}>{motionDisabled?"Bật lại hiệu ứng chữ":"Tắt hiệu ứng chữ"}</button>{!motionDisabled&&<button type="button" className="text-motion-toggle text-motion-replay" onClick={()=>{setMotionReplay(v=>v+1);const target=gate&&!opened?shell.current?.querySelector(".opening-stage"):body.current?.querySelector("article.invitation > header");target?.scrollIntoView({block:"start",behavior:"auto"})}}>Phát lại hiệu ứng</button>}</div>}{gate&&!opened&&<Opening wedding={wedding} template={template} guest={guestName} onOpen={open} music={!!player.track&&!embedded} linkedAudio={!!details.backgroundAudio} external={player.external}/>}
     {(!gate||opened)&&<MusicButton player={player}/>}
     <noscript><style>{".opening-stage,.text-motion-toggle,.guest-dock{display:none!important}.invitation-content[hidden]{display:block!important}"}</style></noscript>
     <div ref={body} className="invitation-content" hidden={gate&&!opened}>

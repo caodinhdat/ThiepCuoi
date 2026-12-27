@@ -40,3 +40,9 @@ export function gentleTextMotion():TextMotion{
  for(const k of motionKeys)motion[k]=k.endsWith(":title")?{effect:"rise",duration:700,delay:0}:{effect:"fade",duration:800,delay:100};
  return motion;
 }
+
+/** Default for new invitations and template demos only; existing snapshots keep
+ * their saved custom configuration or intentionally static state. */
+export function weddingEntranceMotion():TextMotion{
+ return {"opening:title":{effect:"rise",duration:1200,delay:100},"opening:body":{effect:"fade",duration:1000,delay:100},"cover:title":{effect:"rise",duration:1300,delay:100},"cover:body":{effect:"fade",duration:1100,delay:200},"welcome:title":{effect:"rise",duration:1100,delay:0},"story:title":{effect:"rise",duration:1100,delay:0},"events:title":{effect:"rise",duration:1100,delay:0},"album:title":{effect:"rise",duration:1100,delay:0},"footer:title":{effect:"rise",duration:1100,delay:0}};
+}

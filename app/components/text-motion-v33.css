@@ -25,3 +25,5 @@
 .motion-play{width:100%;min-height:44px}
 .motion-notice{font-size:.86rem;color:#72574e;min-height:1.2em;margin:5px 0}
 .text-motion-toggle{display:block;margin:6px auto;padding:8px 14px;border:1px solid #baa99b;border-radius:99px;background:#fffaf4;color:#5e3c40;min-height:40px;font:inherit;font-size:.9rem;cursor:pointer}
+
+.text-motion-controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;padding:4px 10px}.text-motion-controls .text-motion-toggle{margin:0;min-height:44px}.text-motion-controls .text-motion-replay{background:#f2e5de;border-color:#bfa39c;font-weight:700}
