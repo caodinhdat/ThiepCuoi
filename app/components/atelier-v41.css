@@ -106,3 +106,11 @@
 .atelier-deco .atelier-names .atelier-caption{color:var(--v6-paper)}
 .atelier-nep-xua .atelier-photo img[data-sample=true],.atelier-kinh-anh .atelier-photo img[data-sample=true],.atelier-vang-nguyet .atelier-photo img[data-sample=true]{object-position:center 76%}
 .atelier-ve-hen .atelier-photo img[data-sample=true],.atelier-bien-hen .atelier-photo img[data-sample=true],.atelier-mua-nang .atelier-photo img[data-sample=true]{object-position:center 73%}
+/* A fixed portrait preview has less vertical room than the editable invitation.
+   Keep all thumbnail elements inside the frame, including arch photos. */
+.atelier-mini .atelier-content{gap:1.5%;padding:4%}
+.atelier-mini .atelier-photo{max-height:62cqw}
+.atelier-mini.atelier-arch .atelier-photo{max-height:58cqw}
+.atelier-mini.atelier-arch .atelier-medal{width:11cqw;font-size:5cqw}
+.atelier-mini.atelier-arch .atelier-names{padding:1%}
+.atelier-mini.atelier-deco .atelier-content{padding:5%}
