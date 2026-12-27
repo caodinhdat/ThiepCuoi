@@ -129,3 +129,6 @@ Luồng chọn mẫu → chỉnh thử → lưu, điều hướng khách mời m
 
 ## V41 — Kho 30 mẫu cưới
 18 thiết kế Atelier nguyên bản, 10 bố cục mới, 7 nhóm phong cách, hình nền/ảnh chia sẻ riêng. [Chi tiết](tasks/041-atelier-collection.md). Review /review-v41, migration 0020 chỉ local/CI; backend vẫn khóa.
+
+## V42 — Hệ thống UI/UX
+Tổ chức lại dashboard, sidebar quản lý và các thẻ thống kê, danh sách thiệp, bộ lọc kho mẫu theo URL; đồng nhất điều hướng, form và bố cục responsive. [Tiêu chí thiết kế và kiểm thử](tasks/042-visual-design-system.md). Review /review-v42; không thay đổi nội dung thiệp, migration hoặc cấu hình backend.

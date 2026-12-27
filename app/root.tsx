@@ -17,3 +17,5 @@ export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
   const missing=status===404;
   return <main className="p-8"><h1>{missing?"Thiệp không khả dụng":status===403?"Bạn không có quyền truy cập":status===503?"Hệ thống tạm nghỉ":"Có lỗi xảy ra"}</h1><p><a href="/">Quay lại trang tạo thiệp</a></p></main>;
 }
+
+import "./components/ui-v42.css";

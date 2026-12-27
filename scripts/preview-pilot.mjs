@@ -16,7 +16,7 @@ const server=http.createServer(async(req,res)=>{
  try{
   if(![`127.0.0.1:${port}`,`localhost:${port}`].includes(req.headers.host)){res.writeHead(403).end();return}
   const url=new URL(req.url,"http://"+req.headers.host);
-  if(["GET","HEAD"].includes(req.method)&&(/^\/(?:assets|art|fonts|music)\//.test(url.pathname)||url.pathname==="/favicon.svg"||/^\/review-v36\.(?:html|js|css)$/.test(url.pathname)||/^\/review-v(?:3[789]|4[01])\.html$/.test(url.pathname))){
+  if(["GET","HEAD"].includes(req.method)&&(/^\/(?:assets|art|fonts|music)\//.test(url.pathname)||url.pathname==="/favicon.svg"||/^\/review-v36\.(?:html|js|css)$/.test(url.pathname)||/^\/review-v(?:3[789]|4[012])\.html$/.test(url.pathname))){
    const name=resolve(root,"."+decodeURIComponent(url.pathname)),type=mime[extname(name)];
    if(name.startsWith(root.endsWith(sep)?root:root+sep)&&type){try{const info=statSync(name);if(info.isFile()){res.writeHead(200,{"Content-Type":type,"Content-Length":info.size,"X-Content-Type-Options":"nosniff"});if(req.method==="HEAD")res.end();else createReadStream(name).pipe(res);return}}catch{}}
   }
