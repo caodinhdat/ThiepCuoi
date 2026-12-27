@@ -1,0 +1,108 @@
+/* Shared original vector artwork and nine composition families; thumbnail and
+   actual invitation use the same design + live HTML text. */
+.atelier-cover{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;min-width:0;color:var(--v6-ink);background:var(--v6-paper);text-align:center;font-family:var(--font-vietnamese);display:grid;align-items:center}
+.atelier-hero.premium-hero{padding:clamp(20px,5vw,44px);min-height:480px}
+.atelier-cover .atelier-background{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none;max-height:none!important}
+.atelier-content{position:relative;display:grid;grid-template-areas:"kicker" "medal" "photo" "names";justify-items:center;gap:clamp(7px,2.1cqw,18px);align-items:center;padding:5%;min-width:0}
+.atelier-kicker{grid-area:kicker;letter-spacing:.22em;font-size:clamp(.65rem,2.35cqw,1.05rem)!important;color:var(--v6-ink);font-weight:700;text-align:center}
+.atelier-medal{grid-area:medal;display:grid;place-items:center;border:3px double var(--v6-accent);border-radius:50%;color:var(--v6-ink);background:color-mix(in srgb,var(--v6-paper),white 35%);font-size:clamp(1.3rem,7cqw,3.6rem);width:clamp(46px,18cqw,112px);aspect-ratio:1;line-height:1}
+.atelier-cover .atelier-photo{grid-area:photo;display:block;width:72%;max-width:340px;aspect-ratio:4/3;margin:0 auto;padding:5px;border:1px solid var(--v6-accent);background:#fff9;overflow:hidden;box-shadow:0 8px 30px #3223171c}
+.atelier-cover .atelier-photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 43%}
+.atelier-names{grid-area:names;width:100%;max-width:100%;padding:3% 2%;min-width:0;overflow-wrap:anywhere;color:var(--v6-ink)}
+.atelier-caption{font-weight:400!important;font-size:clamp(.64rem,2.5cqw,1rem)!important;letter-spacing:.12em!important;line-height:1.4}
+.atelier-cover :is(.couple-names,.atelier-mini-name){display:block;font:400 clamp(1.9rem,8cqw,4.2rem)/1.1 var(--font-vietnamese);letter-spacing:-.015em;margin:10px auto;color:var(--v6-ink);overflow-wrap:anywhere}
+.atelier-cover :is(.couple-names,.atelier-mini-name) span{display:block;min-width:0}
+.atelier-cover :is(.couple-names,.atelier-mini-name) em{color:var(--v6-ink);display:block;opacity:.78;font-size:.65em;margin:3px auto;line-height:1}
+.atelier-cover .atelier-date{font-size:clamp(1rem,4cqw,1.6rem);letter-spacing:.16em;margin:14px auto 0;color:var(--v6-ink);border-block:1px solid var(--v6-accent);padding:8px;width:max-content;max-width:100%}
+.atelier-cover .hero-guest{font-size:clamp(1rem,3.5cqw,1.35rem);margin:12px auto 2px;color:var(--v6-ink)}
+/* Distinct hero arrangements, not merely recolours. */
+.atelier-seal .atelier-content{grid-template-areas:"kicker" "medal" "names" "photo";min-height:400px;align-content:center}
+.atelier-seal .atelier-medal{width:clamp(70px,24cqw,145px);background:var(--v6-stage);color:var(--v6-paper);box-shadow:0 0 0 8px color-mix(in srgb,var(--v6-accent),transparent 82%);font-size:clamp(2.4rem,9cqw,4.8rem)}
+.atelier-seal .atelier-names{border-block:1px solid var(--v6-accent);margin-top:3%;padding:5% 2%}
+.atelier-seal .atelier-photo{width:55%;aspect-ratio:3/2}
+.atelier-arch .atelier-content{grid-template-areas:"kicker" "photo" "names" "medal"}
+.atelier-arch .atelier-photo{width:65%;aspect-ratio:3/4;border-radius:48% 48% 6px 6px / 29% 29% 6px 6px;padding:4px;outline:1px solid var(--v6-accent);outline-offset:3px}
+.atelier-arch .atelier-photo img{border-radius:inherit}
+.atelier-arch .atelier-medal{width:clamp(27px,10cqw,58px);font-size:clamp(1.1rem,4cqw,2rem)}
+.atelier-bouquet .atelier-content{grid-template-areas:"kicker" "names" "photo" "medal";padding-block:12%}
+.atelier-bouquet .atelier-names{background:color-mix(in srgb,var(--v6-paper),transparent 14%);border-radius:100px 100px 16px 16px}
+.atelier-bouquet .atelier-photo{width:55%;aspect-ratio:4/3;border-radius:48% 48% 48% 48%;border:3px double var(--v6-accent)}
+.atelier-bouquet .atelier-photo img{border-radius:inherit}
+.atelier-round .atelier-content{grid-template-areas:"kicker" "photo" "medal" "names";padding-block:8%}
+.atelier-round .atelier-photo{width:75%;aspect-ratio:1;border-radius:50%;border:5px double var(--v6-accent);padding:4px}
+.atelier-round .atelier-photo img{border-radius:50%}
+.atelier-round .atelier-medal{margin-top:-13%;width:clamp(36px,13cqw,75px)}
+.atelier-folio .atelier-content{grid-template-areas:"kicker kicker" "photo names" "medal medal";grid-template-columns:1fr 1fr;gap:5%;padding:6%}
+.atelier-folio .atelier-photo{width:100%;aspect-ratio:3/4;border:1px solid var(--v6-ink);padding:7px}
+.atelier-folio .atelier-names{border-block:2px solid var(--v6-accent);padding-block:10%}
+.atelier-folio :is(.couple-names,.atelier-mini-name){font-size:clamp(1.4rem,6cqw,3.25rem)}
+.atelier-kinh-anh .atelier-photo img{filter:grayscale(1)}
+.atelier-folio .atelier-medal{width:clamp(30px,12cqw,65px)}
+.atelier-poster .atelier-content{grid-template-areas:"kicker" "photo" "medal" "names";padding:4%}
+.atelier-poster .atelier-photo{width:100%;max-width:100%;aspect-ratio:4/3;border:0;box-shadow:none;padding:0}
+.atelier-poster .atelier-medal{margin-top:-8%;z-index:1}
+.atelier-poster .atelier-names{background:var(--v6-paper);padding:7%;box-shadow:0 5px 20px #0001}
+.atelier-deco .atelier-content{grid-template-areas:"kicker" "medal" "names" "photo";border:3px double var(--v6-accent);background:var(--v6-stage);color:var(--v6-paper);padding:9%;margin:4%}
+.atelier-deco .atelier-kicker,.atelier-deco .atelier-names,.atelier-deco :is(.couple-names,.atelier-mini-name),.atelier-deco :is(.couple-names,.atelier-mini-name) em,.atelier-deco .atelier-date,.atelier-deco .hero-guest{color:var(--v6-paper)}
+.atelier-deco .atelier-medal{border-radius:2px;transform:rotate(45deg);width:clamp(40px,14cqw,72px);background:var(--v6-accent);color:var(--v6-stage)}
+.atelier-deco .atelier-photo{width:85%;aspect-ratio:16/10;border:3px double var(--v6-accent);background:var(--v6-stage)}
+.atelier-ticket .atelier-content{grid-template-areas:"kicker" "names" "photo" "medal";border:1px solid var(--v6-accent);border-radius:22px;padding:6%;background:color-mix(in srgb,var(--v6-paper),white 20%)}
+.atelier-ticket .atelier-kicker{border-bottom:2px dashed var(--v6-accent);padding-bottom:4%;width:100%}
+.atelier-ticket .atelier-names{padding-block:3%}
+.atelier-ticket .atelier-photo{width:100%;aspect-ratio:16/10;max-width:100%;border:none;padding:0}
+.atelier-ticket .atelier-medal{width:clamp(35px,12cqw,60px);border-radius:8px}
+.atelier-postmark .atelier-content{grid-template-areas:"kicker" "photo" "names" "medal";padding-block:6%}
+.atelier-postmark .atelier-photo{width:73%;aspect-ratio:4/5;transform:rotate(-3deg);border:1px solid var(--v6-accent);padding:7px 7px 17px;background:white}
+.atelier-postmark .atelier-names{border:1px dashed var(--v6-accent);background:color-mix(in srgb,var(--v6-paper),white 20%);transform:rotate(1deg)}
+.atelier-postmark .atelier-medal{width:clamp(32px,10cqw,58px);font-size:clamp(.9rem,4.5cqw,2rem)}
+.atelier-scene .atelier-content{grid-template-areas:"kicker" "names" "photo" "medal";padding-block:10%}
+.atelier-scene .atelier-photo{width:100%;max-width:100%;aspect-ratio:16/9;border-radius:50% 50% 3px 3px / 12% 12% 3px 3px;padding:3px}
+.atelier-scene .atelier-photo img{border-radius:inherit}
+.atelier-scene .atelier-medal{width:clamp(32px,10cqw,60px);font-size:clamp(1rem,4cqw,2rem)}
+/* Match the miniature to the actual composition without loading huge cards. */
+.atelier-cover.atelier-mini{aspect-ratio:2/3;width:100%;height:100%;border-radius:inherit;min-height:0;max-height:none}
+.atelier-mini .atelier-content{min-height:0;gap:3%;padding:6%;height:100%;width:100%;align-content:center}
+.atelier-mini.atelier-seal .atelier-content{min-height:0}
+.atelier-mini .atelier-kicker,.atelier-mini .atelier-caption{font-size:4.2cqw!important;letter-spacing:.08em!important;line-height:1.25}
+.atelier-mini .atelier-caption{font-size:3.7cqw!important}
+.atelier-mini .atelier-medal{width:16cqw;max-width:none;font-size:7cqw;border-width:1px}
+.atelier-mini.atelier-seal .atelier-medal{width:31cqw;font-size:16cqw}
+.atelier-mini .atelier-photo{max-width:100%;padding:2px;border-width:1px}
+.atelier-mini .atelier-photo img{border-radius:inherit}
+.atelier-mini :is(.couple-names,.atelier-mini-name){font-size:9cqw;line-height:1.08;margin:4% 0}
+.atelier-mini :is(.couple-names,.atelier-mini-name) em{margin:0}
+.atelier-mini .atelier-date{font-size:4.6cqw;letter-spacing:.08em;margin:3% auto 0;padding:3px}
+.atelier-mini.atelier-folio :is(.couple-names,.atelier-mini-name){font-size:6.7cqw}
+.atelier-mini.atelier-deco .atelier-content{height:88%;width:92%;margin:4%;padding:5%}
+.atelier-mini.atelier-folio .atelier-content{grid-template-areas:"kicker" "photo" "names" "medal";grid-template-columns:1fr}
+.atelier-mini.atelier-folio .atelier-photo{width:72%;aspect-ratio:4/3}
+.atelier-mini.atelier-folio :is(.couple-names,.atelier-mini-name){font-size:9cqw}
+.atelier-mini.atelier-folio .atelier-names{padding-block:2%}
+.atelier-mini.atelier-arch .atelier-photo{aspect-ratio:4/5;width:60%}
+.atelier-mini.atelier-postmark .atelier-photo{aspect-ratio:4/3;width:74%}
+.atelier-mini.atelier-round .atelier-photo{width:65%}
+.atelier-mini.atelier-poster .atelier-photo{aspect-ratio:4/3}
+.atelier-mini.atelier-bouquet .atelier-names{padding:1% 2%}
+.atelier-mini.atelier-deco .atelier-photo{width:76%}
+.atelier-mini.atelier-seal .atelier-names{padding:4% 2%}
+.atelier-mini.atelier-poster .atelier-names{padding:2%}
+.atelier-mini.atelier-ticket .atelier-content{height:90%;width:90%;margin:5%}
+.atelier-mini.atelier-ticket .atelier-medal,.atelier-mini.atelier-scene .atelier-medal{width:12cqw;font-size:5.5cqw}
+.atelier-shell .opening-paper{background:var(--v6-paper) var(--atelier-art) center/100% 100%;border:2px solid var(--v6-accent)}
+.atelier-shell .opening-botanical{display:none}
+.atelier-shell .invitation{background-color:var(--paper);color:var(--ink)}
+.atelier-shell .invite-section{border-top:1px solid color-mix(in srgb,var(--accent),transparent 55%)}
+.atelier-shell .invite-section:nth-of-type(even){background:color-mix(in srgb,var(--paper),var(--accent) 5%)}
+.atelier-shell .ceremony-card{background:color-mix(in srgb,var(--paper),white 30%);border:1px solid color-mix(in srgb,var(--accent),transparent 14%)}
+.atelier-shell .invite-footer{background:var(--v6-stage);color:var(--v6-paper)}
+.atelier-shell .invite-footer h2,.atelier-shell .invite-footer p,.atelier-shell .invite-footer small{color:var(--v6-paper)}
+@container(max-width:440px){.atelier-hero.atelier-folio .atelier-content{grid-template-areas:"kicker" "photo" "names" "medal";grid-template-columns:1fr;gap:12px;}.atelier-hero.atelier-folio .atelier-photo{width:68%;aspect-ratio:4/3}.atelier-hero.atelier-folio :is(.couple-names,.atelier-mini-name){font-size:clamp(1.8rem,8cqw,2.5rem)}}
+@media(max-width:400px){.atelier-hero.premium-hero{padding:14px;min-height:400px}.atelier-hero .atelier-content{padding:4%}.atelier-hero.atelier-seal .atelier-content{min-height:360px}}
+
+/* Catalog keeps the full portrait centered even when desktop cards are wide. */
+.template-product>a.catalog-cover{width:100%;display:flex;justify-content:center}
+.template-product>a>.atelier-mini{width:min(100%,293px);height:100%;flex-shrink:0}
+.atelier-cover .atelier-names .atelier-caption{color:var(--v6-ink)}
+.atelier-deco .atelier-names .atelier-caption{color:var(--v6-paper)}
+.atelier-nep-xua .atelier-photo img[data-sample=true],.atelier-kinh-anh .atelier-photo img[data-sample=true],.atelier-vang-nguyet .atelier-photo img[data-sample=true]{object-position:center 76%}
+.atelier-ve-hen .atelier-photo img[data-sample=true],.atelier-bien-hen .atelier-photo img[data-sample=true],.atelier-mua-nang .atelier-photo img[data-sample=true]{object-position:center 73%}

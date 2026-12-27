@@ -44,7 +44,7 @@ export function seedStore():ReviewStore{
 }
 function storage(){try{if(typeof localStorage==="undefined")return null;return localStorage}catch{return null}}
 export function readStore():ReviewStore{
- const s=storage();if(s&&persistent){try{const raw=s.getItem(STORE_KEY);if(raw){const parsed=JSON.parse(raw) as ReviewStore;if(parsed.version===36&&parsed.entries&&parsed.accounts&&parsed.policies&&parsed.profiles&&parsed.choices&&parsed.settings&&parsed.orders){memory=parsed;return clone(parsed)}}else{const initial=seedStore();s.setItem(STORE_KEY,JSON.stringify(initial));memory=initial;return clone(initial)}}catch{persistent=false}}
+ const s=storage();if(s&&persistent){try{const raw=s.getItem(STORE_KEY);if(raw){const parsed=JSON.parse(raw) as ReviewStore;if(parsed.version===36&&parsed.entries&&parsed.accounts&&parsed.policies&&parsed.profiles&&parsed.choices&&parsed.settings&&parsed.orders){const missing=defaultPolicies().filter(p=>!parsed.policies.some(old=>old.id===p.id));if(missing.length){parsed.policies.push(...missing);try{s.setItem(STORE_KEY,JSON.stringify(parsed))}catch{/* keep new policies in memory for this visit */}}memory=parsed;return clone(parsed)}}else{const initial=seedStore();s.setItem(STORE_KEY,JSON.stringify(initial));memory=initial;return clone(initial)}}catch{persistent=false}}
  memory??=seedStore();return clone(memory);
 }
 export function writeStore(next:ReviewStore){

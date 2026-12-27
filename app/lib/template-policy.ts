@@ -1,10 +1,14 @@
 import {templates,isTemplate,type Template} from "./wedding";
+import {atelierTemplates} from "./atelier-templates";
 import type {Viewer} from "./access";
 export const templateCategories=[
- {id:"traditional",label:"Truyền thống",templates:["do-son"]},
- {id:"romantic",label:"Lãng mạn",templates:["giay-hoa","vuon-hoa","dong-co","buu-thiep","chuyen-minh"]},
- {id:"minimal",label:"Tối giản",templates:["trang-moc","ban-in","suong-mai","bao-hy"]},
- {id:"modern",label:"Hiện đại",templates:["lua-son","da-tiec","suong-mai","bao-hy"]},
+ {id:"traditional",label:"Truyền thống",templates:["do-son",...atelierTemplates.filter(t=>t.group==="traditional").map(t=>t.id)]},
+ {id:"romantic",label:"Lãng mạn",templates:["giay-hoa","vuon-hoa","dong-co","buu-thiep","chuyen-minh",...atelierTemplates.filter(t=>t.group==="romantic").map(t=>t.id)]},
+ {id:"minimal",label:"Tối giản",templates:["trang-moc","ban-in","suong-mai","bao-hy",...atelierTemplates.filter(t=>t.group==="minimal").map(t=>t.id)]},
+ {id:"modern",label:"Hiện đại",templates:["lua-son","da-tiec","suong-mai","bao-hy",...atelierTemplates.filter(t=>t.group==="modern").map(t=>t.id)]},
+ {id:"luxury",label:"Sang trọng",templates:["lua-son","da-tiec",...atelierTemplates.filter(t=>t.group==="luxury").map(t=>t.id)]},
+ {id:"nature",label:"Thiên nhiên",templates:["dong-co","vuon-hoa",...atelierTemplates.filter(t=>t.group==="nature").map(t=>t.id)]},
+ {id:"illustration",label:"Minh hoạ",templates:["chuyen-minh",...atelierTemplates.filter(t=>t.group==="illustration").map(t=>t.id)]},
 ] as const;
 export type TemplateCategory=""|typeof templateCategories[number]["id"];
 // Optional values keep V14 clients and old fixtures compatible. Empty string restores the original label(s).

@@ -10,7 +10,7 @@ export async function canOwnerSelectTemplate(db:D1Database,owner:string,id:Templ
 export async function templatePolicies(db:D1Database,includeHiddenMetadata=false):Promise<TemplatePolicy[]>{
  const {results}=await db.prepare("SELECT template_id AS id,visible,tier,featured,sort_order AS sortOrder,revision,display_name AS displayName,display_description AS displayDescription,category FROM template_settings ORDER BY sort_order,template_id LIMIT ?").bind(defaultPolicies().length+1).all<Omit<TemplatePolicy,"visible"|"featured">&{visible:number;featured:number}>();
  const parsed=results.map(p=>parseTemplatePolicy({...p,visible:p.visible===1,featured:p.featured===1}));
- if(parsed.length!==defaultPolicies().length||parsed.some(p=>!p))throw Error("Template policy data incomplete; apply migrations through 0019.");
+ if(parsed.length!==defaultPolicies().length||parsed.some(p=>!p))throw Error("Template policy data incomplete; apply migrations through 0020.");
  return (parsed as TemplatePolicy[]).map(p=>{
   if(p.visible||includeHiddenMetadata)return p;
   const {displayName:_,displayDescription:__,category:___,...policy}=p;

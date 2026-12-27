@@ -89,7 +89,7 @@ Quyền Studio nâng cao hoặc admin có Dự án khách hàng, tìm theo tên,
 - V26: admin cấu hình tên, mô tả và nhóm mẫu; tìm không dấu, lọc; giữ nguyên renderer, ID và snapshot đã xuất bản. Migration 0018. [Chi tiết](tasks/026-template-metadata.md).
 - V27: admin xem tổng hợp hạn mức nội bộ, không xem danh tính/thiệp riêng, chuẩn bị R2 staging opt-in; local/CI chạy toàn bộ migration theo thứ tự. [Chi tiết](tasks/027-operations-staging-media.md).
 
-Dùng Node 24 và chạy `npm run verify:local` để kiểm tra chính trước triển khai; kiểm thêm browser `npx playwright install chromium` rồi `npm run test:e2e:pilot`. Checklist release: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md). Tính năng đã test local không đồng nghĩa có backend cloud; vẫn giữ public demo khóa. Hiện có migrations 0001–0019.
+Dùng Node 24 và chạy `npm run verify:local` để kiểm tra chính trước triển khai; kiểm thêm browser `npx playwright install chromium` rồi `npm run test:e2e:pilot`. Checklist release: [RELEASE-CHECKLIST](docs/RELEASE-CHECKLIST.md). Tính năng đã test local không đồng nghĩa có backend cloud; vẫn giữ public demo khóa. Hiện có migrations 0001–0020.
 
 ## V28
 Cho phép cặp đôi chọn 4 bảng màu nội dung ngoài bảng gốc: Hồng đất, Xanh ô-liu, Xanh khói, Vàng champagne. Preview tức thì, giữ nguyên ảnh bìa/bố cục và dữ liệu, draft/published snapshot độc lập. Không nhập code CSS hoặc URL tùy ý. [Chi tiết](tasks/028-paper-palette.md).
@@ -126,3 +126,6 @@ Luồng chọn mẫu → chỉnh thử → lưu, điều hướng khách mời m
 
 ## V40 — Trình chiếu & hiệu ứng
 /trinh-chieu và màn Trình chiếu LED trong từng thiệp: bốn phông nền nguyên bản, bốn tỷ lệ, cảnh chào/album/cảm ơn, chạy lặp/toàn màn hình. Thiệp mới và demo bật preset animation chữ, có phát lại, giảm chuyển động. [Chi tiết](tasks/040-led-and-visible-motion.md). Review /review-v40.
+
+## V41 — Kho 30 mẫu cưới
+18 thiết kế Atelier nguyên bản, 10 bố cục mới, 7 nhóm phong cách, hình nền/ảnh chia sẻ riêng. [Chi tiết](tasks/041-atelier-collection.md). Review /review-v41, migration 0020 chỉ local/CI; backend vẫn khóa.

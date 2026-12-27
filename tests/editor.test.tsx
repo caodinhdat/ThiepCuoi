@@ -19,15 +19,15 @@ describe("editor components",()=>{
    fireEvent.click(screen.getByRole("button",{name:"Đặt lại dữ liệu demo"}));
    expect(container.querySelector(".couple-names")?.textContent).toContain("Minh Quân");
  });
- it("renders twelve visual covers and keeps edited names for each selection",()=>{
+ it("renders thirty visual covers and keeps edited names for each selection",()=>{
    const {container}=render(<MemoryRouter><Home/></MemoryRouter>);
    fireEvent.change(screen.getByLabelText("Chú rể"),{target:{value:"Đức Anh"}});
    fireEvent.click(screen.getByRole("button",{name:"Mẫu thiệp",exact:true}));
-   expect(container.querySelectorAll(".catalog-cover img")).toHaveLength(12);
+   expect(container.querySelectorAll(".catalog-cover")).toHaveLength(30);
    for(const t of templates){
      fireEvent.click(screen.getByRole("button",{name:new RegExp(t.name)}));
      expect(container.querySelector(".invitation")?.classList.contains(t.id)).toBe(true);
-     expect(container.querySelector(t.modern?".modern-photo-frame img":".cover-art")?.getAttribute("src")).toBe(t.cover);
+     expect(container.querySelector(t.modern==="atelier"?".atelier-hero .atelier-background":t.modern?".modern-photo-frame img":".cover-art")?.getAttribute("src")).toBe(t.cover);
      expect(container.querySelector(".couple-names")?.textContent).toContain("Đức Anh");
      expect(container.querySelectorAll(".ceremony-card")).toHaveLength(2);
    }

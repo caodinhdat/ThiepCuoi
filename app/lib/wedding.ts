@@ -1,3 +1,4 @@
+import {atelierTemplates,type AtelierId} from "./atelier-templates";
 import type {BackgroundAudio} from "./background-audio";
 import type {SongLink} from "./music-link";
 import {weddingEntranceMotion,type TextMotion} from "./text-motion";
@@ -19,8 +20,8 @@ export type InvitedSide="both"|"groom"|"bride";
 export type WeddingDetails={backgroundAudio?:BackgroundAudio;musicLink?:SongLink;textMotion?:TextMotion;openingArt?:OpeningArt;albumLayout?:GalleryLayout;coupleNotes?:CoupleNotes;loveStory?:StoryMilestone[];paperPalette?:PaperPalette;invitedSide?:InvitedSide;groomParents:string;brideParents:string;showStory:boolean;showCountdown:boolean;showMaps:boolean;showAlbum:boolean;album:AlbumId[];photos:string[];opening:OpeningStyle;sectionOrder:SectionKey[];showTimeline:boolean;timeline:{time:string;label:string}[];showDress:boolean;dressNote:string;dressColors:string[];showCalendar:boolean;music:MusicId;coverPhoto:string|null;gift:GiftDetails;contactEnabled?:boolean;contactPhone?:string};
 export const defaultDetails=():WeddingDetails=>({invitedSide:"both",groomParents:"",brideParents:"",showStory:true,showCountdown:true,showMaps:false,showAlbum:true,album:["couple","lotus"],photos:[],opening:"template",sectionOrder:[...sectionKeys],showTimeline:false,timeline:[],showDress:false,dressNote:"",dressColors:[],showCalendar:false,music:"none",coverPhoto:null,gift:defaultGift(),contactEnabled:false,contactPhone:""});
 export type Wedding = { bride: string; groom: string; date: string; greeting: string; story: string; ceremonies: Ceremony[]; details?: WeddingDetails };
-export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec" | "bao-hy" | "buu-thiep" | "chuyen-minh";
-export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"|"broadsheet"|"postcard"|"storybook"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [
+export type Template = "do-son" | "trang-moc" | "ban-in" | "giay-hoa" | "vuon-hoa" | "dong-co" | "lua-son" | "suong-mai" | "da-tiec" | "bao-hy" | "buu-thiep" | "chuyen-minh" | AtelierId;
+export const templates: { id: Template; name: string; description: string; cover: string; tones: string[]; modern?: "ribbon"|"arch"|"editorial"|"broadsheet"|"postcard"|"storybook"|"atelier"; style?:"Hiện đại"|"Tối giản"|"Lãng mạn" }[] = [
   { id: "lua-son", name: "Lụa Son", description: "Hiện đại · Đỏ rượu & lụa kem", cover: "/art/modern/studio-portrait.webp", tones: ["#672938","#C39570","#FAF3E9"], modern:"ribbon", style:"Hiện đại" },
   { id: "suong-mai", name: "Sương Mai", description: "Tối giản · Mộc xanh & ngà", cover: "/art/modern/studio-portrait.webp", tones: ["#415A4D","#9CA889","#FAF8F1"], modern:"arch", style:"Tối giản" },
   { id: "da-tiec", name: "Dạ Tiệc", description: "Hiện đại · Xanh đêm & ánh đồng", cover: "/art/modern/studio-portrait.webp", tones: ["#172E40","#D3A76B","#F4EEE5"], modern:"editorial", style:"Hiện đại" },
@@ -33,6 +34,7 @@ export const templates: { id: Template; name: string; description: string; cover
   { id: "bao-hy", name: "Báo Hỷ", description: "Tạp chí · Bản tin ngày vui", cover: "/art/modern/studio-portrait.webp", tones: ["#3A3532","#94785B","#FAF6ED"], modern:"broadsheet", style:"Hiện đại" },
   { id: "buu-thiep", name: "Bưu Thiếp", description: "Vintage · Bưu thiếp và ảnh lưu niệm", cover: "/art/covers/dong-co.webp", tones: ["#495749","#8E735F","#F9F1E6"], modern:"postcard", style:"Lãng mạn" },
   { id: "chuyen-minh", name: "Chuyện Mình", description: "Minh họa · Cuốn truyện hai người", cover: "/art/cartoon/adventure-together.webp", tones: ["#684331","#BF7754","#FFF3DC"], modern:"storybook", style:"Lãng mạn" },
+  ...atelierTemplates.map(t=>({id:t.id,name:t.name,description:t.description,cover:"/art/atelier/"+t.id+".svg",tones:[...t.tones],modern:"atelier" as const})),
 ];
 export const demoWedding: Wedding = {
   bride: "Thanh Mai", groom: "Minh Quân", date: "2027-03-14",
