@@ -17,7 +17,7 @@ test("V40 default animation on real public demo; envelope, cover, scroll heading
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:"no-preference"});
  await page.addInitScript(()=>{const l:MotionLog[]=[];(window as any).motionLogs=l;const prev=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(Array.isArray(frames)&&typeof options==="object"&&options&&typeof options.duration==="number")l.push({cls:typeof this.className==="string"?this.className:"",text:(this.textContent??"").trim(),duration:options.duration,translate:frames[0]?.translate as string});return prev.call(this,frames,options)}});
  const logs=()=>page.evaluate(()=>(window as any).motionLogs as MotionLog[]);
- await page.goto("/demo?template=lua-son");
+ await page.goto("http://127.0.0.1:8174/demo?template=lua-son");
  await expect(page.getByRole("button",{name:"Tắt hiệu ứng chữ"})).toBeVisible();await expect.poll(async()=>(await logs()).some(x=>x.duration===1200&&x.translate==="0 28px")).toBe(true);
  await page.getByRole("button",{name:"Mở thiệp không nhạc"}).click();await page.locator(".couple-names").scrollIntoViewIfNeeded();
  await expect.poll(async()=>(await logs()).some(x=>x.cls==="couple-names"&&x.duration===1300&&x.translate==="0 28px")).toBe(true);
