@@ -18,8 +18,9 @@ export function prettyInvitationUrl(pageHref:string,slug:string,w:Wedding,guestI
  if(!["http:","https:"].includes(page.protocol))throw Error("Không thể tạo link thiệp từ trang này.");
  return new URL(prettyInvitationPath(slug,w,guestId),page.origin).href;
 }
-export function personalInvitationText(name:string,url:string){
- return "Trân trọng kính mời "+name+" đến chung vui cùng gia đình chúng mình. Mời bạn xem thiệp và xác nhận tham dự tại:\n"+url;
+export function personalInvitationText(name:string,url:string,salutation:"formal"|"friendly"|"family"="formal"){
+ const prefix=salutation==="friendly"?"Thân mời":salutation==="family"?"Kính mời":"Trân trọng kính mời";
+ return prefix+" "+name+" đến chung vui cùng gia đình chúng mình. Mời bạn xem thiệp và xác nhận tham dự tại:\n"+url;
 }
 /** QR Model 2, ECC M, 4-module white quiet zone, 8 integer pixels/module. */
 export function invitationQrPixels(url:string){

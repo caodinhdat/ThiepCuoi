@@ -120,3 +120,6 @@ Nhạc nền phát khi mở thiệp: chọn thư viện Hỷ Studio hoặc URL t
 
 ## V38
 Luồng chọn mẫu → chỉnh thử → lưu, điều hướng khách mời mobile, album vuốt, giữ RSVP bản dễ đọc, review lưu trữ và studio portfolio. [Review V38](https://thiepcuoi.caodat2210.workers.dev/review-v38) · [Chi tiết](tasks/038-guest-ux-review-completion.md).
+
+## V39 — Thiệp dạng ảnh & hai gia đình
+Ảnh PNG từ bản xuất bản, hai kiểu viền, lời xưng hô, QR chung ở pilot thật và dấu minh hoạ ở review; lọc khách theo trạng thái/tìm không dấu/cách xưng hô; review ghép hai thiệp và duyệt nội dung riêng. [Đối chiếu đối thủ & roadmap](tasks/039-competitive-feature-completion.md). Review /review-v39, backend vẫn khóa.

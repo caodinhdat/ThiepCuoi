@@ -10,6 +10,8 @@ import {parseProfile,jpegDimensions,MEDIA_MAX_BYTES,MEDIA_PER_OWNER} from "../li
 import {readStore,writeStore,getViewer,requireOwner,requireEntry,newId,setRole,ownerRole,ids,photoVisible,ownerEntry,reviewDataRecords,reviewPortfolioProject,type ReviewStore} from "./review-store";
 import {parseArchiveChange,parseDeletionChange,cleanTextExportDraft} from "../lib/owner-data";
 import {canManagePortfolio,parsePortfolioBrand,parsePortfolioWorkflow} from "../lib/studio-portfolio";
+import {copyFamilyDraft,validFamilySide,validReviewToken,parseReviewSubmission,emptyNotes,reviewView,REVIEW_LIFETIME_MS} from "../lib/family";
+import {reviewFamilyPair,reviewFamilySummaries} from "./review-store";
 import {scheduleDifference,weddingSchedule} from "../lib/meal-plan";
 const fail=(message:string):never=>{throw Error(message)};
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
@@ -30,6 +32,14 @@ export async function post<T>(path:string,input:unknown):Promise<T>{
   const response={...r,name:g?.name??r.name,createdAt:Date.now(),wishApproved:false,revision:1,correctedAt:null,originalAttendance:null,originalGuests:null,source:"online" as const};
   entry.responses.unshift(response);entry.record.responseCount=entry.responses.length;
   if(g)Object.assign(g,{attendance:r.attendance,rsvpGuests:r.guests,rsvpChildren:r.children,rsvpSource:"online"});return save({ok:true});
+ }
+ if(path==="/api/review/read"||path==="/api/review/submit"){
+  if(!validReviewToken(b.token))return fail("Link duyệt không hợp lệ.");
+  const entry=Object.values(d.entries).find(e=>e.reviews?.some(r=>r.token===b.token)),r=entry?.reviews?.find(r=>r.token===b.token);
+  if(!entry||!r||r.revoked||r.expiresAt<=Date.now()||r.revision!==entry.record.revision||entry.record.archivedAt)return fail("Link duyệt đã hết hiệu lực. Hãy nhờ chủ thiệp tạo link mới.");
+  if(path.endsWith("/read"))return returnData({side:r.side,revision:r.revision,expiresAt:r.expiresAt,decision:r.decision,content:reviewView(entry.record.draft)});
+  const submission=parseReviewSubmission(b);if(!submission||r.decision)return fail("Góp ý chưa hợp lệ hoặc link đã phản hồi.");
+  Object.assign(r,submission,{repliedAt:Date.now()});return save({ok:true});
  }
  const owner=requireOwner();
  if(path.startsWith("/api/admin/")){
@@ -80,6 +90,27 @@ export async function post<T>(path:string,input:unknown):Promise<T>{
  const match=/^\/api\/studio\/([A-Za-z0-9_-]{22})\/([a-z-]+)$/.exec(path);
  if(!match)return fail("Tác vụ này chưa có trong bản review; không gửi yêu cầu lên máy chủ.");
  const [,slug,action]=match,entry=requireEntry(d,slug),rec=entry.record;
+ if(action==="family-get")return returnData({pair:reviewFamilyPair(d,slug),reviews:reviewFamilySummaries(entry)});
+ if(action==="family-copy"){
+  if(!validFamilySide(b.side)||b.revision!==rec.revision)return fail("Bản nháp đã thay đổi.");
+  const draft=parseDraft(copyFamilyDraft(rec.draft,b.side));if(!draft||!canSelectTemplate(d.policies.find(p=>p.id===draft.template),getViewer(d))||Object.values(d.entries).filter(e=>e.owner===owner).length>=20)return fail("Không thể tạo thiệp thứ hai với quyền hoặc hạn mức hiện tại.");
+  const id=newId();d.entries[id]={owner,record:{slug:id,draft,revision:1,published:false,publishedDraft:null,responseCount:0,updatedAt:Date.now(),archivedAt:null},guests:[],responses:[],assets:[]};return save({slug:id});
+ }
+ if(action==="family-link"||action==="family-unlink"){
+  const {groomSlug,brideSlug}=b;if(!validSlug(groomSlug)||!validSlug(brideSlug)||groomSlug===brideSlug||![groomSlug,brideSlug].includes(slug))return fail("Chọn hai thiệp khác nhau.");
+  if(action==="family-link"){
+   requireEntry(d,groomSlug);requireEntry(d,brideSlug);if(reviewFamilyPair(d,groomSlug)||reviewFamilyPair(d,brideSlug))return fail("Một thiệp đã được ghép.");
+   d.pairs??=[];d.pairs.push({groomSlug,brideSlug});
+  }else{const pair=reviewFamilyPair(d,slug);if(!pair||pair.groomSlug!==groomSlug||pair.brideSlug!==brideSlug)return fail("Liên kết đã thay đổi.");d.pairs=d.pairs?.filter(p=>p!==pair)}
+  return save({ok:true});
+ }
+ if(action==="review-issue"||action==="review-revoke"){
+  if(!validFamilySide(b.side))return fail("Chọn nhà trai hoặc nhà gái.");entry.reviews??=[];
+  if(action==="review-revoke"){const previous=entry.reviews.find(r=>r.side===b.side&&!r.revoked);if(!previous)return fail("Link đã thay đổi.");previous.revoked=true;return save({ok:true})}
+  if(b.revision!==rec.revision)return fail("Bản nháp đã thay đổi.");
+  const token=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll("/","_").replaceAll("+","-").replace(/=+$/,""),expiresAt=Date.now()+REVIEW_LIFETIME_MS;
+  entry.reviews=entry.reviews.filter(r=>r.side!==b.side);entry.reviews.push({token,side:b.side,revision:rec.revision,expiresAt,revoked:false,decision:null,notes:emptyNotes(),repliedAt:null});return save({token,expiresAt});
+ }
  if(action==="save"||action==="publish"||action==="unpublish"){
   if(b.revision!==rec.revision)return fail("Bản nháp đã thay đổi. Tải lại trước khi lưu.");
   if(action==="save"){const next=parseDraft(b.draft);if(!next||mediaReferences(next.wedding.details).some(id=>!entry.assets.some(a=>a.id===id))||(next.template!==rec.draft.template&&!canSelectTemplate(d.policies.find(p=>p.id===next.template),getViewer(d))))return fail("Nội dung hoặc ảnh thử chưa hợp lệ.");rec.draft=next}

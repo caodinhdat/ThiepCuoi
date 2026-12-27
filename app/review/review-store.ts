@@ -7,6 +7,7 @@ import type {AdminPilotOrder} from "../lib/orders";
 import {publicDetails,publicMediaReferences} from "../lib/invitation-media";
 import type {OwnerDataRecord,DeletionRequest} from "../lib/owner-data";
 import {canManagePortfolio,type PortfolioProject} from "../lib/studio-portfolio";
+import type {FamilyPair,ReviewSummary} from "../lib/family";
 import {weddingForGuest} from "../lib/wedding";
 export const STORE_KEY="hy-studio-review-v36-fictional";
 export const ROLE_KEY=STORE_KEY+":role";
@@ -21,8 +22,8 @@ export const roles: {id:Role;label:string;hint:string}[]=[
 ];
 export const ids={free:"F".repeat(22),paid:"P".repeat(22),admin:"A".repeat(22)};
 type StoredResponse=GuestResponse&{guestId?:string};
-type RecordEntry={owner:OwnerRole;record:StudioRecord;guests:PlannedGuest[];responses:StoredResponse[];assets:MediaAsset[];portfolio?:Pick<PortfolioProject,"status"|"privateNote"|"publicBrand"|"revision">};
-export type ReviewStore={version:36;entries:Record<string,RecordEntry>;accounts:Record<OwnerRole,AdminAccount>;profiles:Record<OwnerRole,Profile>;choices:Record<OwnerRole,SavedPlan>;policies:TemplatePolicy[];settings:ProductSettings;orders:AdminPilotOrder[];lastPublished:string|null;deletions?:Partial<Record<OwnerRole,NonNullable<DeletionRequest>>>};
+type RecordEntry={owner:OwnerRole;record:StudioRecord;guests:PlannedGuest[];responses:StoredResponse[];assets:MediaAsset[];reviews?:Array<ReviewSummary&{token:string}>;portfolio?:Pick<PortfolioProject,"status"|"privateNote"|"publicBrand"|"revision">};
+export type ReviewStore={version:36;entries:Record<string,RecordEntry>;accounts:Record<OwnerRole,AdminAccount>;profiles:Record<OwnerRole,Profile>;choices:Record<OwnerRole,SavedPlan>;policies:TemplatePolicy[];settings:ProductSettings;orders:AdminPilotOrder[];lastPublished:string|null;deletions?:Partial<Record<OwnerRole,NonNullable<DeletionRequest>>>;pairs?:FamilyPair[]};
 let memory:ReviewStore|undefined;let persistent=true;
 export const clone=<T,>(v:T):T=>structuredClone(v);
 const days=(n:number)=>Date.now()+n*86400000;
@@ -74,3 +75,6 @@ export function photoVisible(entry:RecordEntry,id:string){return entry.owner===o
 export function reviewDataRecords(store=readStore()):OwnerDataRecord[]{return ownedRecords(store).map(r=>({slug:r.slug,groom:r.draft.wedding.groom,bride:r.draft.wedding.bride,date:r.draft.wedding.date,published:r.published,revision:r.revision,archivedAt:r.archivedAt??null,responseCount:r.responseCount})).sort((a,b)=>Number(!!a.archivedAt)-Number(!!b.archivedAt))}
 export function reviewPortfolioProject(entry:RecordEntry):PortfolioProject{const r=entry.record;return {slug:r.slug,groom:r.draft.wedding.groom,bride:r.draft.wedding.bride,date:r.draft.wedding.date,published:r.published,...(entry.portfolio??{status:"new",privateNote:"",publicBrand:"",revision:0})}}
 export function reviewPortfolio(store=readStore()){return ownedRecords(store).filter(r=>!r.archivedAt).map(r=>reviewPortfolioProject(store.entries[r.slug]))}
+
+export function reviewFamilyPair(store:ReviewStore,slug:string){return store.pairs?.find(p=>p.groomSlug===slug||p.brideSlug===slug)??null}
+export function reviewFamilySummaries(entry:RecordEntry):ReviewSummary[]{return (entry.reviews??[]).map(({token,...r})=>r)}
